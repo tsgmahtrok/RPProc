@@ -877,7 +877,7 @@ RPProc_SeedData = {
         messages = {
             "Die da wandeln im Licht, sollen wie Könige sein, {ziel}.",
             "Ich segne dich, {ziel}, mit der Kraft, die sonst nur Königen zu teil wird.",
-            "Licht segne {ziel} mit der Kraft der Könige.",
+            "Licht, segne {ziel} mit der Kraft der Könige.",
             "Das Licht gebe dir die Kraft der Könige, {ziel}.",
             "Das Licht schenke dir die Kraft der Könige, {ziel}.",
             "Empfange die Kraft der Könige, {ziel}.",
@@ -909,7 +909,7 @@ RPProc_SeedData = {
         mode = "friend",
         messages = {
             "Ich segne dich, {ziel}, das Licht möge dich retten.",
-            "Licht segne {ziel} und errette seine Seele.",
+            "Licht, segne {ziel} und errette seine Seele.",
             "Das Licht errette dich, {ziel}.",
             "Empfange Rettung, {ziel}, durch die Kraft des Lichts.",
             "Wandele in Licht und sei Frei, {ziel}.",
