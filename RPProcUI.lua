@@ -35,7 +35,7 @@ local SETS_PER_PAGE = 14
 local MSGS_PER_PAGE = 7
 
 -- Font-Objekte mit Fallback (falls einer auf dem Client fehlt)
-RPProcUI_VERSION = "2.12.5-PoolLabel"
+RPProcUI_VERSION = "2.17.3-GoldFrame"
 
 local F_NORMAL = GameFontNormal or GameFontHighlight
 local F_HIGH = GameFontHighlight or F_NORMAL
@@ -63,6 +63,19 @@ local function SetBG(tex, r, g, b, a)
     else
         tex:SetTexture(r, g, b, a)
     end
+end
+
+-- 2.15.0: Tint-Helfer: Hover- und Grundfarbe je Button, damit auch
+-- AddTip-Buttons (die OnEnter/OnLeave ueberschreiben) die semanti-
+-- schen Tints korrekt zeigen. Fallback = klassische Neutralwerte.
+local function HoverBG(btn)
+    local c = btn._tintHover or { 0.35, 0.35, 0.15 }
+    SetBG(btn.tex, c[1], c[2], c[3], 1.0)
+end
+
+local function BaseBG(btn)
+    local c = btn._tintBase or { 0.15, 0.15, 0.15 }
+    SetBG(btn.tex, c[1], c[2], c[3], 1.0)
 end
 
 ---------------------------------------------------------------------
@@ -114,7 +127,7 @@ end
 local function AddTip(btn, title, body, example)
     if not btn or not GameTooltip then return end
     btn:SetScript("OnEnter", function(self)
-        SetBG(self.tex, 0.35, 0.35, 0.15, 0.95)
+        HoverBG(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText(title, 1, 0.82, 0)
         GameTooltip:AddLine(body, 1, 1, 1, 1)
@@ -122,7 +135,7 @@ local function AddTip(btn, title, body, example)
         GameTooltip:Show()
     end)
     btn:SetScript("OnLeave", function(self)
-        SetBG(self.tex, 0.15, 0.15, 0.15, 0.9)
+        BaseBG(self)
         GameTooltip:Hide()
     end)
 end
@@ -132,7 +145,22 @@ local function MakeButton(parent, text, width, x, y, onClick, align)
     b:SetWidth(width)
     b:SetHeight(22)
     b:SetPoint("TOPLEFT", x, y)
-    b.tex = MakeBG(b, 0.15, 0.15, 0.15, 0.9)
+    -- 2.15.0: Semantische Farb-Tints (Vorbild: Forever-Questlog mit
+    -- farbcodierten frameless Buttons). Rot = destruktiv (X, Löschen),
+    -- Gruen = erstellen (Neu, Hinzufügen), Rest neutral-dunkel wie gehabt.
+    -- Nur die tex-Farben, null neue Mechanik, null Client-Risiko.
+    local baseC = { 0.15, 0.15, 0.15 }
+    local hovC  = { 0.35, 0.35, 0.15 }
+    if text == "X" or string.find(text, "ösch") or string.find(text, "oesch") then
+        baseC = { 0.22, 0.11, 0.11 }
+        hovC  = { 0.40, 0.18, 0.14 }
+    elseif text == "Neu" or string.find(text, "Hinzuf") then
+        baseC = { 0.13, 0.20, 0.11 }
+        hovC  = { 0.25, 0.38, 0.15 }
+    end
+    b.tex = MakeBG(b, baseC[1], baseC[2], baseC[3], 1.0)
+    b._tintBase = baseC
+    b._tintHover = hovC
     if b.SetNormalFontObject then b:SetNormalFontObject(F_HIGH) end
     if b.SetHighlightFontObject then b:SetHighlightFontObject(F_NORMAL) end
     b:SetText(text)
@@ -153,8 +181,42 @@ local function MakeButton(parent, text, width, x, y, onClick, align)
         end
     end
     b:SetScript("OnClick", onClick)
-    b:SetScript("OnEnter", function(self) SetBG(self.tex, 0.35, 0.35, 0.15, 0.95) end)
-    b:SetScript("OnLeave", function(self) SetBG(self.tex, 0.15, 0.15, 0.15, 0.9) end)
+    -- 2.14.3: Button-Skin KOMPLETT ENTFERNT (Nutzer-Entscheidung
+    -- nach Silber-Test: Rahmen wirken zu offensiv, die schlichten
+    -- frameless Buttons wirken besser). WoW-Look-Odyssee beendet:
+    -- Client kann SetBackdrop/SetTexCoord eh nicht rendern; das
+    -- schlichte dunkle Design ist die endgueltige Loesung.
+    -- 2.17.1: Buttons bekommen DUENNE Gold-Frames wie die Slots im
+    -- Berufs-Menue (Nutzer-Zielbild). Farb-Texturen (rendern auf dem
+    -- Client zuverlaessig), nur 1px stark, Layer ARTWORK unter dem
+    -- Text. Dezent getoentes Gold (0.75, 0.6, 0.25, 0.9) - nicht das
+    -- aggressive Vollgold von 2.13.11. Listenzeilen (Text "") bleiben
+    -- rahmenlos: deren Auswahl-Highlight soll das Bild nicht
+    -- konkurrenzieren. Tints von 2.15.0 bleiben erhalten.
+    if text ~= "" then
+        pcall(function()
+            local function edgeTex(w, h, point)
+                local t = b:CreateTexture(nil, "ARTWORK")
+                if t.SetColorTexture then
+                    t:SetColorTexture(0.55, 0.45, 0.22, 0.85)
+                else
+                    t:SetTexture(0.55, 0.45, 0.22, 0.85)
+                end
+                t:SetWidth(w)
+                t:SetHeight(h)
+                t:SetPoint(point, b, point, 0, 0)
+                return t
+            end
+            local hw = (b.GetWidth and b:GetWidth()) or width
+            local hh = (b.GetHeight and b:GetHeight()) or 22
+            edgeTex(hw, 2, "TOPLEFT")
+            edgeTex(hw, 2, "BOTTOMLEFT")
+            edgeTex(2, hh, "TOPLEFT")
+            edgeTex(2, hh, "TOPRIGHT")
+        end)
+    end
+    b:SetScript("OnEnter", function(self) HoverBG(self) end)
+    b:SetScript("OnLeave", function(self) BaseBG(self) end)
     return b
 end
 
@@ -174,7 +236,7 @@ local function MakeEditBox(parent, width, x, y)
     e:SetWidth(width)
     e:SetHeight(24)
     e:SetPoint("TOPLEFT", x, y)
-    e.tex = MakeBG(e, 0, 0, 0, 0.9)
+    e.tex = MakeBG(e, 0, 0, 0, 1.0)
     if e.SetFontObject then e:SetFontObject(F_HIGH) end
     if e.SetTextInsets then e:SetTextInsets(10, 0, 0, 0) end -- 10px Text-Offset links
     e:SetAutoFocus(false)
@@ -255,7 +317,7 @@ local function RefreshSetList()
             if key == selectedSet then
                 SetBG(row.tex, 0.45, 0.35, 0.10, 1)
             else
-                SetBG(row.tex, 0.12, 0.12, 0.12, 0.9)
+                SetBG(row.tex, 0.12, 0.12, 0.12, 1.0)
             end
         else
             row.key = nil
@@ -315,7 +377,7 @@ local function RefreshMessages()
             if idx == selectedMsg then
                 SetBG(row.tex, 0.45, 0.35, 0.10, 1)
             else
-                SetBG(row.tex, 0.12, 0.12, 0.12, 0.9)
+                SetBG(row.tex, 0.12, 0.12, 0.12, 1.0)
             end
         else
             row.idx = nil
@@ -721,7 +783,16 @@ end
 ---------------------------------------------------------------------
 
 local function BuildFrame()
-    frame = CreateFrame("Frame", "RPProcUIFrame", UIParent)
+    -- 2.13.1: Frame mit BackdropTemplate anlegen. Moderne Clients
+    -- vergeben SetBackdrop NUR ueber dieses Template; alte/Custom-
+    -- Clients ignorieren unbekannte Templates stumm. pcall-Deckel
+    -- gegen exotische Fehlschlaege, sonst plain wie bisher.
+    local okF, f = pcall(CreateFrame, "Frame", "RPProcUIFrame", UIParent, "BackdropTemplate")
+    if okF and f then
+        frame = f
+    else
+        frame = CreateFrame("Frame", "RPProcUIFrame", UIParent)
+    end
     frame:SetWidth(950)
     frame:SetHeight(485)
     frame:SetPoint("CENTER", UIParent, "CENTER")
@@ -732,11 +803,33 @@ local function BuildFrame()
     frame:SetScript("OnDragStart", frame.StartMoving)
     frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
     frame:SetClampedToScreen(true)
-    MakeBG(frame, 0.05, 0.05, 0.05, 0.95)
+    -- 2.17.2: Side-by-Side-Feinschliff (Nutzer-Vergleich Crafting
+    -- links / RPProc rechts): 1) Rand duenner/ornamentiger -> edgeSize
+    -- 16 -> 12. 2) Hintergrund leicht durchlaessig wie das Crafting-
+    -- Fenster -> Basis-Alpha 1.0 -> 0.9 (subtil, nicht der alte
+    -- Schleier). 3) Button-Goldrahmen sichtbarer (separater Block
+    -- unten, 2px statt 1px, helleres Gold).
+    MakeBG(frame, 0.04, 0.04, 0.04, 0.9)
+    if frame.SetBackdrop then
+        pcall(frame.SetBackdrop, frame, {
+            bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
+            edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+            edgeSize = 12,
+            insets = { left = 4, right = 4, top = 4, bottom = 4 },
+        })
+        if frame.SetBackdropColor then frame:SetBackdropColor(1, 1, 1, 1) end
+        if frame.SetBackdropBorderColor then frame:SetBackdropBorderColor(1, 0.78, 0.25, 1) end
+    end
     frame:EnableKeyboard(false)
     tinsert(UISpecialFrames, "RPProcUIFrame") -- ESC schliesst das Fenster
 
     -- Titel + Close
+    -- Titel (2.13.2): zurueck auf die bewaehrte alte Position oben
+    -- links. Die goldene Header-Platte zeigte auf dem Custom-Client
+    -- in zwei Iterationen weder Ornament noch Titel-Text -> Experiment
+    -- beendet, der Dialog-Rahmen ist der eigentliche Gewinn.
+    local header = nil
+    local tw = 0
     MakeLabel(frame, "RPProc Editor " .. RPProcUI_VERSION, 15, -12, F_LARGE)
     local closeBtn = MakeButton(frame, "X", 26, 909, -10, function() frame:Hide() end)
 
@@ -761,6 +854,26 @@ local function BuildFrame()
 
     widgets.debugBtn = MakeButton(frame, "Debug", 90, 735, -40, function()
         CFG.debug = not CFG.debug RefreshConfig() end)
+
+    -- 2.12.6: Reseed-Button (Engine 2.9.7: RPProc_Reseed())
+    widgets.reseedBtn = MakeButton(frame, "Reseed", 90, 580, -40, function()
+        if not RPProc_Reseed then
+            DEFAULT_CHAT_FRAME:AddMessage("RPProcUI [error]: Reseed nicht verfuegbar, Engine 2.9.7+ noetig")
+            return
+        end
+        local n = RPProc_Reseed()
+        -- Anzeige auf die neuen Daten zuruecksetzen (statt UI zu schliessen)
+        selectedSet = nil
+        selectedMsg = nil
+        setPage = 1
+        msgPage = 1
+        RefreshAll()
+        DEFAULT_CHAT_FRAME:AddMessage("RPProc: Seed neu eingespielt: " .. n .. " Sets ueberschrieben. Eigene Sets unangetastet.")
+    end)
+    AddTip(widgets.reseedBtn, "Reseed",
+        "Spielt die Seed-Sets aus RPProcData.lua neu in die Datenbank ein. UEBERSCHREIBT alle In-Game-Aenderungen an Seed-Sets (Chancen, Sprueche)! Selbst angelegte Sets bleiben unberuehrt.",
+        "Nach Addon-Updates in RPProcData.lua druecken, damit neue Sets/Zeilen erscheinen.")
+
     widgets.powerBtn = MakeButton(frame, "Addon", 100, 835, -40, function()
         CFG.enabled = not CFG.enabled RefreshConfig() end)
 

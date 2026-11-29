@@ -26,7 +26,7 @@
     Platzhalter: {ziel} oder {name} = Zielname, {me} = dein Name.
 =========================================================================]]--
 
-RPProc_DataVersion = "2026-11-26a" -- /run print(RPProc_DataVersion) zum Pruefen
+RPProc_DataVersion = "2026-11-28a" -- /run print(RPProc_DataVersion) zum Pruefen
 
 RPProc_SeedData = {
     -- << General >>
@@ -720,6 +720,19 @@ RPProc_SeedData = {
             "Dein Weg ist noch nicht zu Ende, {ziel}, ersteh' im Glanz eines neuen Tages!",
         },
     },
+    ["Exorzismus"] = {
+        cat = "Paladin",
+        chance = 10,
+        selfCast = false,
+        mode = "enemy",
+        excludeAnimals = true,
+        messages = {
+            "Weiche, {ziel}!",
+            "Kehre zurück in die Finsternis, {ziel}!",
+            "Das Licht wird dich bestrafen, {ziel}!",
+            "Ich übergebe dich dem Licht, {ziel}!",
+        },
+    },
     ["Göttlicher Schutz"] = {
         cat = "Paladin",
         chance = 95,
@@ -977,6 +990,16 @@ RPProc_SeedData = {
             "Die Rechtschaffenden sollen wandeln im Licht!",
             "Die Rechtschaffenden sollen nicht wandeln in der Finsternis!",
             "Ich trage das Siegel der Rechtschaffenheit!",
+        },
+    },
+    ["Weihe"] = {
+        cat = "Paladin",
+        chance = 10,
+        selfCast = true,
+        messages = {
+            "Die Finsternis wird nicht bestehen, auf geweihtem Boden!",
+            "Wer wandelt den finsteren Pfad, wird nicht bestehen auf heiligem Boden!",
+            "Ich weihe diesen Flecken Erde dem Licht, die Finsternis wird nicht bestehen!",
         },
     },
     ["Zorn der Gerechtigkeit"] = {
@@ -1291,7 +1314,9 @@ RPProc_SeedData = {
         mode = "enemy",
         excludeAnimals = true,
         messages = {
-			"Der Schatten legt sich über {ziel}.",
+			"Die Finsternis legt sich über {ziel}.",
+			"Ich spüre die Finsternis wuchern in dir, {ziel}.",
+			"Die Finsternis, in dir, wächst wie eine Krankheit, {ziel}.",
         },
     },
     ["Verzweifeltes Gebet"] = {

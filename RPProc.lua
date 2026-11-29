@@ -95,7 +95,7 @@
       /rpp langtest 5          -- Sprach-ID testen: sendet SAY in dieser Sprache
 =========================================================================]]--
 
-RPProc_Version = "2.9.6-ZielAlias" -- /run print(RPProc_Version) zum Pruefen
+RPProc_Version = "2.9.7-ReseedBtn" -- /run print(RPProc_Version) zum Pruefen
 -- Daten-File: /run print(RPProc_DataVersion) zeigt die Seed-Version an
 
 ---------------------------------------------------------------------
@@ -515,6 +515,20 @@ end
 
 SLASH_RPPROC1 = "/rpp"
 
+-- 2.9.7: Reseed als globale Funktion, damit /rpp reseed und der
+-- Reseed-Button im UI dieselbe Logik nutzen. Ueberschreibt ALLE
+-- Seed-Sets in der DB (inkl. eigener In-Game-Aenderungen an
+-- diesen Sets!); selbst angelegte Sets bleiben unberuehrt.
+-- Rueckgabe: Anzahl der ueberschriebenen Sets.
+function RPProc_Reseed()
+    local n = 0
+    for k, v in pairs(RPProc_Seed) do
+        RPProcDB.sets[k] = RPProc_DeepCopy(v)
+        n = n + 1
+    end
+    return n
+end
+
 -- Hilfsfunktion: ersten Namen (ggf. in Anführungszeichen) vom Rest trennen
 local function RPProc_SplitName(args)
     local setName, rest = string.match(args, '^"([^"]+)"%s*(.*)$')
@@ -653,15 +667,10 @@ local function RPProc_EditHandler(args)
 
     if sub == "reseed" then
         -- Wartungsmodus bis Release: Der Seed in RPProc.lua ist die
-        -- Quelle der Wahrheit. Ueberschreibt ALLE Seed-Sets in der DB
-        -- (inkl. eigener In-Game-Aenderungen an diesen Sets!); selbst
-        -- angelegte Sets bleiben unberuehrt. UI offen? Schliessen + neu
-        -- oeffnen, damit die Anzeige die neuen Daten liest.
-        local n = 0
-        for k, v in pairs(RPProc_Seed) do
-            RPProcDB.sets[k] = RPProc_DeepCopy(v)
-            n = n + 1
-        end
+        -- Quelle der Wahrheit. Logik in RPProc_Reseed() (2.9.7),
+        -- UI offen? Schliessen + neu oeffnen, damit die Anzeige die
+        -- neuen Daten liest (Reseed-Button im UI macht das selbst).
+        local n = RPProc_Reseed()
         RPProc_Msg("Seed neu eingespielt: " .. n .. " Sets ueberschrieben. Eigene Sets unangetastet.")
         return true
     end
