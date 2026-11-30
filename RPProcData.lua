@@ -26,7 +26,7 @@
     Platzhalter: {ziel} oder {name} = Zielname, {me} = dein Name.
 =========================================================================]]--
 
-RPProc_DataVersion = "2026-11-28a" -- /run print(RPProc_DataVersion) zum Pruefen
+RPProc_DataVersion = "2026-11-30a" -- /run print(RPProc_DataVersion) zum Pruefen
 
 RPProc_SeedData = {
     -- << General >>
@@ -1547,17 +1547,34 @@ RPProc_SeedData = {
 	
 
     -- << Schurke >>
-    ["Verstohlenheit"] = {
+    ["Ausweiden"] = {
         cat = "Schurke",
         chance = 25,
-        selfCast = true,
+        selfCast = false,
+        mode = "enemy",
         messages = {
-            "Pssst! Kein Wort. Ich bin gar nich' da.",
-            "Und da bin ich weg.",
-            "Und weg.",
-            "Ich bin dann ma' weg.",
-            "Ich war nie hier.",
-            "Nicht gesehen, nicht gehört, nicht bezahlt.",
+            "Sch'nehm' dich aus wie'n Karpf'n, {ziel}!",
+            "Das is'es End' für dich, {ziel}!",
+            "Jetz' stirbs'te, {ziel}!",
+            "Jetz' mach'mer de' Sack zu, {ziel}.",
+            "Ich glaub' mir beend'n dat, {ziel}, jetz' un' hier.",
+        },
+    },
+    ["Entrinnen"] = {
+        cat = "Schurke",
+        chance = 65,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "In Ordnung, {ziel}, tanz'n wir!",
+            "Du willst tanz'n, {ziel}? Awa Ich führ!",
+            "Alles klar, {ziel}, geh'n wir's an!",
+            "Zu langsam, {ziel}!",
+            "Dann zeig' ma' was'e kannst, {ziel}!",
+            "Bin wohl zu schnell für dich, {ziel}!",
+            "Wer mich treff'n will, muss früher uffsteh'n!",
+            "Nich' ma' gestreift!",
+            "Daneb'n!",
         },
     },
     ["Finsterer Stoß"] = {
@@ -1568,6 +1585,7 @@ RPProc_SeedData = {
         messages = {
             "Sch'zerhack' dich, {ziel}!",
             "Sch'mach' Kleinholz aus dir, {ziel}!",
+            "Sch'schlitz dich auf, {ziel}!",
         },
     },
     ["Finte"] = {
@@ -1576,52 +1594,12 @@ RPProc_SeedData = {
         selfCast = false,
         mode = "enemy",
         messages = {
-            "Von unten, {ziel}! Hausregel im Viertel.",
-            "Das war eine Finte, {ziel}. Die nächste ist echt.",
-            "Kostenpflichtige Lektion, {ziel}. Du zahlst in Zähnen.",
-            "Erst die Finte, dann die Faust, {ziel}.",
-        },
-    },
-    ["Meucheln"] = {
-        cat = "Schurke",
-        chance = 10,
-        selfCast = false,
-        mode = "enemy",
-        messages = {
-            "Zwisch'n die Ripp'n!",
-            "In die Niere'n!",
-            "Und noch'n Stich!",
-            "Jetzt mach'sch Nier'nspieß!",
-            "Genau da! ..tut es am meist'n weh.",
-        },
-    },
-    ["Ausweiden"] = {
-        cat = "Schurke",
-        chance = 25,
-        selfCast = false,
-        mode = "enemy",
-        messages = {
-            "Das is' dein Ende, {ziel}!",
-            "Das is' das Ende für dich, {ziel}!",
-            "Jetzt stirbst du, {ziel}!",
-            "Jetz' mach'n wir den Sack zu, {ziel}.",
-            "Ich glaub' wir beend'n das, {ziel}, jetzt und hier.",
-        },
-    },
-    ["Kopfnuss"] = {
-        cat = "Schurke",
-        chance = 90,
-        selfCast = false,
-        mode = "enemy",
-        messages = {
-            "Schlaf gut, {ziel}.",
-            "Gute Nacht, {ziel}.",
-            "Träum, nich' so schön, {ziel}.",
-            "Unangenehme Träume, {ziel}.",
-            "Unsanfte Träume g'wünscht, {ziel}.",
-            "Voll auf'e Zwölfe.",
-			"Nock, nock, nock-Aus.",
-            "Uh, der wird weh tun, wenner nachher aufwacht.",
+            "So jeht dat, siehst' {ziel}?!",
+            "So macht ma' dat, guck, {ziel}.",
+            "Von unne, {ziel}!",
+            "Dat war 'ne Finte, {ziel}. Die nächst' iss echt.",
+            "Kostenpflicht'ge Lektion, {ziel}. Du zahlst, in Zähnen.",
+            "Erst 'e Finte, dann'e Faust, {ziel}.",
         },
     },
     ["Kick"] = {
@@ -1634,10 +1612,39 @@ RPProc_SeedData = {
             "Wirst du wohl?!",
             "Schweig'!",
             "Ruhe!",
-            "Bist du ruhig?!",
+            "Bist'e ruhig?!",
             "Maul halt'n!",
             "Ah ah ah!",
-            "Will keiner hör'n!",
+            "Will keener hör'n!",
+        },
+    },
+    ["Kopfnuss"] = {
+        cat = "Schurke",
+        chance = 90,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Licht aus jetz', {ziel}.",
+            "Schlaf jut, {ziel}.",
+            "G'Nacht, {ziel}.",
+            "Träum, nich' so schön, {ziel}.",
+            "Unang'nehme Träume, {ziel}.",
+            "Unsanfte Träume g'wünscht, {ziel}.",
+			"Nock, nock, nock-Aus.",
+            "Uh, der wird weh tun, wenn'er nachher aufwacht.",
+        },
+    },
+    ["Meucheln"] = {
+        cat = "Schurke",
+        chance = 10,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Zwisch'n die Ripp'n!",
+            "In'ne Niere'n!",
+            "Und noch'n Stich!",
+            "Jetzt mach'sch Nier'nspieß!",
+            "Jenau da! ..tut es am meist'n weh.",
         },
     },
     ["Solarplexus"] = {
@@ -1648,7 +1655,7 @@ RPProc_SeedData = {
         messages = {
             "Uund Schluß!",
             "Lichter aus!",
-            "Voll 'uffe Zwölf!",
+            "Voll uff'e Zwölfe.",
         },
     },
     ["Sprint"] = {
@@ -1658,25 +1665,23 @@ RPProc_SeedData = {
         messages = {
             "Muss geh'n, auf dann.",
             "Flinke Füße!",
-            "Auf die Socken.",
+            "Auf die Sock'n.",
             "Bin schon weg.",
+            "Sch'mach'n Fuß.",
             "Keine Zeit, keine Zeit.",
         },
     },
-    ["Entrinnen"] = {
+    ["Verstohlenheit"] = {
         cat = "Schurke",
-        chance = 65,
-        selfCast = false,
-        mode = "enemy",
+        chance = 25,
+        selfCast = true,
         messages = {
-            "In Ordnung, {ziel}, tanzen wir!",
-            "Alles klar, {ziel}, geh'n wir's an!",
-            "Zu langsam!",
-            "Dann zeig' ma' was'e kannst, {ziel}!",
-            "Bin wohl zu schnell für dich, {ziel}!",
-            "Wer mich treff'n will, muss früher aufstehen!",
-            "Nich' ma' gestreift!",
-            "Daneb'n!",
+            "Pssst! Kee Wort. Sch'bin gar nich' da.",
+            "Un' da bin'sch wech.",
+            "Un' wech.",
+            "Sch'bin dann ma' wech.",
+            "Sch'war nie hier.",
+            "Nich' g'sehn, nich' g'hört, nich' b'zahlt.",
         },
     },
     -- << Todesritter >>
