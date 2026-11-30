@@ -58,7 +58,7 @@ local SETS_PER_PAGE = 14
 local MSGS_PER_PAGE = 7
 
 -- Font-Objekte mit Fallback (falls einer auf dem Client fehlt)
-RPProcUI_VERSION = "2.18.9-ClassColors"
+RPProcUI_VERSION = "2.18.10-ClassColors"
 
 local F_NORMAL = GameFontNormal or GameFontHighlight
 local F_HIGH = GameFontHighlight or F_NORMAL
@@ -934,10 +934,10 @@ local function BuildFrame()
     -- links. Die goldene Header-Platte zeigte auf dem Custom-Client
     -- in zwei Iterationen weder Ornament noch Titel-Text -> Experiment
     -- beendet, der Dialog-Rahmen ist der eigentliche Gewinn.
-    local header = nil
-    local tw = 0
+    -- (2.18.10-Cleanup: die unbenutzten Experiment-Locals header/tw
+    --  und die closeBtn-Referenz entfernt.)
     MakeLabel(frame, "RPProc Editor " .. RPProcUI_VERSION, 15, -12, F_LARGE)
-    local closeBtn = MakeButton(frame, "X", 26, 909, -10, function() frame:Hide() end)
+    MakeButton(frame, "X", 26, 909, -10, function() frame:Hide() end)
 
     -- Config-Zeile
     MakeLabel(frame, "Global Cooldown", 15, -40)
