@@ -58,7 +58,7 @@ local SETS_PER_PAGE = 14
 local MSGS_PER_PAGE = 7
 
 -- Font-Objekte mit Fallback (falls einer auf dem Client fehlt)
-RPProcUI_VERSION = "2.18.10-ClassColors"
+RPProcUI_VERSION = "2.18.14-ClassColors"
 
 local F_NORMAL = GameFontNormal or GameFontHighlight
 local F_HIGH = GameFontHighlight or F_NORMAL
@@ -92,13 +92,34 @@ end
 -- AddTip-Buttons (die OnEnter/OnLeave ueberschreiben) die semanti-
 -- schen Tints korrekt zeigen. Fallback = klassische Neutralwerte.
 local function HoverBG(btn)
+    if btn._grayed then return end -- 2.18.13: ausgegraute Buttons nicht aufhellen
     local c = btn._tintHover or { 0.35, 0.35, 0.15 }
     SetBG(btn.tex, c[1], c[2], c[3], 1.0)
 end
 
 local function BaseBG(btn)
+    -- 2.18.13: Grau-Zustand auch beim OnLeave-Repaint halten
+    if btn._grayed then
+        SetBG(btn.tex, 0.06, 0.06, 0.06, 0.45)
+        return
+    end
     local c = btn._tintBase or { 0.15, 0.15, 0.15 }
     SetBG(btn.tex, c[1], c[2], c[3], 1.0)
+end
+
+-- 2.18.13: Button visuell ausgrauen. Der Custom-Client graut selbst
+-- gezeichnete Buttons bei :Disable() naemlich NICHT ab. Setzt das
+-- _grayed-Flag, damit Hover/Leave-Repaints den Zustand nicht
+-- ueberschreiben (siehe Guards oben).
+local function BtnGray(btn, gray)
+    if not btn or not btn.tex then return end
+    btn._grayed = gray or nil
+    if gray then
+        SetBG(btn.tex, 0.06, 0.06, 0.06, 0.45)
+    else
+        local c = btn._tintBase or { 0.15, 0.15, 0.15 }
+        SetBG(btn.tex, c[1], c[2], c[3], 1.0)
+    end
 end
 
 ---------------------------------------------------------------------
@@ -427,6 +448,13 @@ local function RefreshMessages()
         widgets.msgCountLbl:SetText("Sprüche: (kein Set gewählt)")
         widgets.msgEditBox:SetText("")
         widgets.msgEditBox:Disable()
+        -- 2.18.12: Aktions-Zeile komplett disablen, solange kein Set
+        -- gewaehlt ist (sichtbar-aber-inaktiv vermeiden)
+        if widgets.saveBtn then widgets.saveBtn:Disable() BtnGray(widgets.saveBtn, true) end
+        if widgets.addMsgBtn then widgets.addMsgBtn:Disable() BtnGray(widgets.addMsgBtn, true) end
+        if widgets.delMsgBtn then widgets.delMsgBtn:Disable() BtnGray(widgets.delMsgBtn, true) end
+        if widgets.zielBtn then widgets.zielBtn:Disable() BtnGray(widgets.zielBtn, true) end
+        if widgets.meBtn then widgets.meBtn:Disable() BtnGray(widgets.meBtn, true) end
         for i = 1, MSGS_PER_PAGE do msgRows[i]:Hide() end
         widgets.msgPageLbl:SetText("-")
         return
@@ -471,6 +499,12 @@ local function RefreshMessages()
         end
     end
     widgets.msgEditBox:Enable()
+    -- 2.18.12: Gegenstueck zum Disable oben
+    if widgets.saveBtn then widgets.saveBtn:Enable() BtnGray(widgets.saveBtn, false) end
+    if widgets.addMsgBtn then widgets.addMsgBtn:Enable() BtnGray(widgets.addMsgBtn, false) end
+    if widgets.delMsgBtn then widgets.delMsgBtn:Enable() BtnGray(widgets.delMsgBtn, false) end
+    if widgets.zielBtn then widgets.zielBtn:Enable() BtnGray(widgets.zielBtn, false) end
+    if widgets.meBtn then widgets.meBtn:Enable() BtnGray(widgets.meBtn, false) end
     if selectedMsg and pool and pool[selectedMsg] then
         if not widgets.msgEditBox:HasFocus() then
             widgets.msgEditBox:SetText(pool[selectedMsg])
@@ -601,6 +635,25 @@ local function DoMsgPage(delta)
     RefreshMessages()
 end
 
+-- 2.18.14: Seite ermitteln, auf der ein Set-Name in der (ggf.
+-- gefilterten) Liste liegt. NewSet springt so direkt auf die Seite
+-- MIT dem neuen Set, statt blind auf die letzte Seite ( unter
+-- Kat-Sortierung steht ein neues Set oft in der Mitte).
+local function PageOfSet(name)
+    local keys = SortedSetNames()
+    if catFilter then
+        local f = {}
+        for _, k in ipairs(keys) do
+            if CatOf(k) == catFilter then table.insert(f, k) end
+        end
+        keys = f
+    end
+    for i, k in ipairs(keys) do
+        if k == name then return math.ceil(i / SETS_PER_PAGE) end
+    end
+    return nil
+end
+
 local function NewSet()
     local name = Trim(widgets.newSetBox:GetText())
     if name == "" then Msg("Bitte links im Eingabefeld einen Namen eingeben") return end
@@ -612,7 +665,10 @@ local function NewSet()
     widgets.newSetBox:SetText("")
     selectedSet = name
     selectedMsg = nil
-    msgPage, setPage = 1, math.ceil(SetCount() / SETS_PER_PAGE)
+    -- 2.18.14: auf die Seite des neuen Sets springen (nicht blind auf
+    -- die letzte), damit es sofort sichtbar UND ausgewaehlt ist
+    msgPage = 1
+    setPage = PageOfSet(name) or math.ceil(SetCount() / SETS_PER_PAGE)
     RefreshAll()
     Msg("Set angelegt: " .. name .. (catFilter and (" (" .. catFilter .. ")") or ""))
     -- 2.18.8: Vanilla-Clients speichern SavedVariables NICHT bei
@@ -1111,17 +1167,31 @@ local function BuildFrame()
     -- Spruch-Editbox + Aktionen
     widgets.msgEditBox = MakeEditBox(frame, 567, 230, -415)
     widgets.msgEditBox:SetScript("OnEnterPressed", function(self) SaveMsg() self:ClearFocus() end)
-    MakeButton(frame, "Übernehmen", 105, 830, -415, SaveMsg)
-    MakeButton(frame, "Hinzufügen", 100, 230, -443, NewMsg)
-    MakeButton(frame, "Löschen", 70, 335, -443, DeleteMsg)
+    -- 2.18.12: Aktions-Buttons als widgets refs, damit RefreshMessages
+    -- sie bei "kein Set gewaehlt" mit der EditBox zusammen disablen kann.
+    widgets.saveBtn   = MakeButton(frame, "Übernehmen", 105, 830, -415, SaveMsg)
+    widgets.addMsgBtn = MakeButton(frame, "Hinzufügen", 100, 230, -443, NewMsg)
+    widgets.delMsgBtn = MakeButton(frame, "Löschen", 70, 335, -443, DeleteMsg)
 
     -- 2.12.4: {ziel}-Platzhalter-Button (fuer Nicht-Programmierer)
-    local nameBtn = MakeButton(frame, "{ziel}", 70, 415, -443, function()
+    -- 2.18.12: als widgets ref, siehe Dis/Enable in RefreshMessages
+    widgets.zielBtn = MakeButton(frame, "{ziel}", 70, 415, -443, function()
         widgets.msgEditBox:Insert("{ziel}")
     end)
-    AddTip(nameBtn, "{ziel}-Platzhalter",
+    AddTip(widgets.zielBtn, "{ziel}-Platzhalter",
         "Fuegt {ziel} an der Cursor-Position in die Spruchzeile ein (oder haengt es am Ende an). Die Engine ersetzt {ziel} beim Aussprechen durch den Namen des aktuellen Ziels. {name} ist ein aequivalenter Alias und funktioniert genauso.",
         "Beispiel: 'Eine Gnade fuer {ziel}.' -> 'Eine Gnade fuer Gromdir.'")
+
+    -- 2.18.11: {me}-Platzhalter-Button (Nutzer-Wunsch), direkt rechts
+    -- neben {ziel}. Die Engine ersetzt {me} beim Aussprechen durch den
+    -- Namen des EIGENEN Charakters (UnitName("player")).
+    local meBtn = MakeButton(frame, "{me}", 70, 490, -443, function()
+        widgets.msgEditBox:Insert("{me}")
+    end)
+    widgets.meBtn = meBtn
+    AddTip(meBtn, "{me}-Platzhalter",
+        "Fuegt {me} an der Cursor-Position in die Spruchzeile ein (oder haengt es am Ende an). Die Engine ersetzt {me} beim Aussprechen durch den Namen deines EIGENEN Charakters.",
+        "Beispiel: 'War nich {me}!' -> 'War nich Brok!'")
 
     RefreshAll()
 end
@@ -1145,6 +1215,24 @@ function RPProcUI_Toggle()
     if frame:IsShown() then
         frame:Hide()
     else
+        -- 2.18.12: Beim Oeffnen automatisch das erste (ggf. gefilterte)
+        -- Set waehlen. Nie wieder eine sichtbare, aber inaktive
+        -- Spruch-Zeile ohne Auswahl.
+        if not selectedSet then
+            local keys = SortedSetNames()
+            if catFilter then
+                local f = {}
+                for _, k in ipairs(keys) do
+                    if CatOf(k) == catFilter then table.insert(f, k) end
+                end
+                keys = f
+            end
+            if table.getn(keys) > 0 then
+                selectedSet = keys[1]
+                selectedMsg = nil
+                msgPage = 1
+            end
+        end
         RefreshAll()
         frame:Show()
     end

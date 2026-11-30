@@ -26,7 +26,7 @@
     Platzhalter: {ziel} oder {name} = Zielname, {me} = dein Name.
 =========================================================================]]--
 
-RPProc_DataVersion = "2026-11-30a" -- /run print(RPProc_DataVersion) zum Pruefen
+RPProc_DataVersion = "2026-11-30b" -- /run print(RPProc_DataVersion) zum Pruefen
 
 RPProc_SeedData = {
     -- << General >>
@@ -1554,10 +1554,13 @@ RPProc_SeedData = {
         mode = "enemy",
         messages = {
             "Sch'nehm' dich aus wie'n Karpf'n, {ziel}!",
-            "Das is'es End' für dich, {ziel}!",
+            "Das iss's End' für dich, {ziel}!",
+            "Dein Tod heißt {me}, {ziel}!",
             "Jetz' stirbs'te, {ziel}!",
-            "Jetz' mach'mer de' Sack zu, {ziel}.",
+            "Jetz' mache 'mer de' Sack zu, {ziel}.",
             "Ich glaub' mir beend'n dat, {ziel}, jetz' un' hier.",
+            "Sch'bring dich unner die Erd', {ziel}.",
+            "Ma' nennt mich {me}, un' dich glei' dot, {ziel}.",
         },
     },
     ["Entrinnen"] = {
@@ -1575,6 +1578,7 @@ RPProc_SeedData = {
             "Wer mich treff'n will, muss früher uffsteh'n!",
             "Nich' ma' gestreift!",
             "Daneb'n!",
+            "Geht doch nix, über 'ne ord'ntliche Keilerei!",
         },
     },
     ["Finsterer Stoß"] = {
@@ -1584,8 +1588,10 @@ RPProc_SeedData = {
         mode = "enemy",
         messages = {
             "Sch'zerhack' dich, {ziel}!",
-            "Sch'mach' Kleinholz aus dir, {ziel}!",
             "Sch'schlitz dich auf, {ziel}!",
+            "Sch'hack dich in handliche Stüke, {ziel}!",
+            "Friss Zwerg'nstahl!",
+            "Sch'mach dich kalt!",
         },
     },
     ["Finte"] = {
@@ -1643,7 +1649,7 @@ RPProc_SeedData = {
             "Zwisch'n die Ripp'n!",
             "In'ne Niere'n!",
             "Und noch'n Stich!",
-            "Jetzt mach'sch Nier'nspieß!",
+            "Jetzt mach'sch Nier'nspieße!",
             "Jenau da! ..tut es am meist'n weh.",
         },
     },
@@ -1658,7 +1664,7 @@ RPProc_SeedData = {
             "Voll uff'e Zwölfe.",
         },
     },
-    ["Sprint"] = {
+    ["Sprinten"] = {
         cat = "Schurke",
         chance = 35,
         selfCast = true,
@@ -1668,7 +1674,7 @@ RPProc_SeedData = {
             "Auf die Sock'n.",
             "Bin schon weg.",
             "Sch'mach'n Fuß.",
-            "Keine Zeit, keine Zeit.",
+            "Kei' Zeit, kei' Zeit.",
         },
     },
     ["Verstohlenheit"] = {
@@ -1682,6 +1688,19 @@ RPProc_SeedData = {
             "Sch'bin dann ma' wech.",
             "Sch'war nie hier.",
             "Nich' g'sehn, nich' g'hört, nich' b'zahlt.",
+        },
+    },
+    ["Zerhäckseln"] = {
+        cat = "Schurke",
+        chance = 25,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Jetz' rasier'sch dich, {ziel}!",
+			"Sch'mach' Kleinholz aus dir, {ziel}!",
+            "Sch'mach G'hacktes aus dir, {ziel}!",
+			"Aus dir mach'sch Gulasch, {ziel}!",
+            "Heut' gibt's Geschnetzeltes, bist eingelad'n, {ziel}!",
         },
     },
     -- << Todesritter >>
