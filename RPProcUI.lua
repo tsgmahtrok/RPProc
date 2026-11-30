@@ -31,11 +31,34 @@ local msgPoolEnemy = false       -- DualMode (Engine 2.9.5): false = Freund-Zeil
 local setRows, msgRows = {}, {}    -- Button-Pools
 local widgets = {}                 -- Detail-Widgets fuer Refresh
 
+---------------------------------------------------------------------
+-- 2.18.9 SV-RE-SYNC (Late-Injection-Fix, passt zur Engine 2.9.8):
+-- Der Client injiziert die SavedVariables erst NACH dem Laden der
+-- Addon-Dateien -> unsere DB/SETS/CFG-Referenzen koennen auf die
+-- verwaiste Erst-Tabelle zeigen. Auf Login-Events die Upvalues auf
+-- die Client-Tabelle umziehen (idempotent). RefreshAll/frame sind
+-- hier deklariert (Reihenfolge wichtig), damit der Handler sie als
+-- Upvalues sehen kann; RefreshAll wird erst spaeter im File definiert.
+---------------------------------------------------------------------
+local RefreshAll                   -- Forward-Declaration (spaeter: function RefreshAll)
+
+local SVSync = CreateFrame("Frame")
+SVSync:RegisterEvent("PLAYER_LOGIN")
+SVSync:RegisterEvent("PLAYER_ENTERING_WORLD")
+SVSync:SetScript("OnEvent", function()
+    if RPProcDB and RPProcDB.sets and RPProcDB.sets ~= SETS then
+        DB = RPProcDB
+        SETS = RPProcDB.sets
+        CFG = RPProcDB.config or CFG
+        if frame and RefreshAll then RefreshAll() end
+    end
+end)
+
 local SETS_PER_PAGE = 14
 local MSGS_PER_PAGE = 7
 
 -- Font-Objekte mit Fallback (falls einer auf dem Client fehlt)
-RPProcUI_VERSION = "2.17.3-GoldFrame"
+RPProcUI_VERSION = "2.18.9-ClassColors"
 
 local F_NORMAL = GameFontNormal or GameFontHighlight
 local F_HIGH = GameFontHighlight or F_NORMAL
@@ -79,6 +102,38 @@ local function BaseBG(btn)
 end
 
 ---------------------------------------------------------------------
+-- 2.18.0: Klassen-Farbcode fuer die Set-Zeilen (Nutzer-Wunsch).
+-- Farbwerte per Photoshop-Pipette aus dem STANDARD-Interface
+-- gepipettiert (Original-Hex in Kommentaren, Lua = RGB/255).
+-- General = Rassen-/Berufs-/Vorlagen-Sets und Fallback.
+---------------------------------------------------------------------
+local CLASS_TINTS = {
+    General  = { 0.180, 0.145, 0.118 }, -- #2e251e
+    ["Jäger"]   = { 0.263, 0.380, 0.275 }, -- #436146
+    ["Priester"] = { 0.388, 0.388, 0.388 }, -- #636363
+    ["Paladin"]  = { 0.537, 0.290, 0.533 }, -- #894a88
+    ["Schamane"] = { 0.059, 0.271, 0.404 }, -- #0f4567
+    ["Krieger"]  = { 0.439, 0.380, 0.282 }, -- #706148
+    ["Schurke"]  = { 0.427, 0.424, 0.067 }, -- #6d6c11
+    ["Druide"]   = { 0.514, 0.278, 0.004 }, -- #834701
+    ["Magier"]   = { 0.059, 0.384, 0.404 }, -- #0f6267
+    -- 2.18.6: fehlende Klassen nachgetragen. Hexenmeister = gepipettete
+    -- Warlock-BG-Farbe (#4b0f67), war bisher unter falschem Schluessel
+    -- "Hexer" (2.18.4-Bug: Mismatch mit cat-String -> fiel auf neutral).
+    -- Todesritter/Moench/Daemonenjaeger/Evoker: in Forever nicht
+    -- pipettierbar, daher ABGELEITET (offizielle Klassenfarbe auf
+    -- BG-Niveau abgedunkelt, Faktor ~0.5 wie die Pipette-Palette).
+    -- Evoker-Korrektur (Nutzer): offiziell #33937F (Teal), nicht
+    -- Magenta - trennt Evoker klar von Warlock/DH-Violett.
+    ["Hexenmeister"] = { 0.294, 0.059, 0.404 }, -- #4b0f67 (pipettiert)
+    ["Todesritter"]  = { 0.346, 0.055, 0.104 }, -- C41F3B abgedunkelt
+    ["Mönch"]        = { 0.000, 0.450, 0.268 }, -- #00FF98 abgedunkelt
+    ["Dämonenjäger"] = { 0.320, 0.094, 0.394 }, -- #A330C9 abgedunkelt
+    ["Evoker"]       = { 0.100, 0.288, 0.249 }, -- #33937F abgedunkelt
+}
+
+
+---------------------------------------------------------------------
 -- Kleine Helfer
 ---------------------------------------------------------------------
 
@@ -88,6 +143,24 @@ end
 
 local function CatOf(name)
     return (SETS[name] and SETS[name].cat) or "General"
+end
+
+-- 2.18.2: Zeilen-Farbe direkt an die KATEGORIE des Sets gebunden
+-- (Nutzer-Idee - besser als jede Hand-Map: die cat steht in der Data,
+-- Color = CatOf). Pipette-Palette, Schluessel = cat-Strings der Data.
+local function ClassTintOf(setName)
+    local c = CLASS_TINTS[CatOf(setName)] or CLASS_TINTS.General
+    return c
+end
+
+---------------------------------------------------------------------
+-- 2.18.4: Menue-Farben als ZEILEN-TINT statt Textfarbe. Der Client
+-- parst |cff-Codes in Button-Texten NICHT (2.18.3-Bug: Codes
+-- standen roh im Button). Daher dunkle Pipette-Tints als Flaeche
+-- wie in der Set-Liste - gleiche Sprache, bewaehrtes Verfahren.
+---------------------------------------------------------------------
+local function CatTintOf(cat)
+    return CLASS_TINTS[cat] -- nil = neutral (z.B. "Alle")
 end
 
 local function SortedSetNames()
@@ -314,11 +387,24 @@ local function RefreshSetList()
             row:SetText(key)
             row.key = key
             row:Show()
+            -- 2.18.1: Klassen-Tint der Set-Zeile (Pipette-Palette).
+            -- Tints ZUSAETZLICH auf der Zeile hinterlegen (_tintBase/
+            -- _tintHover), damit OnEnter/OnLeave (HoverBG/BaseBG) nach
+            -- Mouse-Over die Klassenfarbe WIEDERHERSTELLEN statt auf
+            -- das neutrale Erstellungs-Grau zurueckzufallen (2.18.0-Bug).
+            local c
             if key == selectedSet then
-                SetBG(row.tex, 0.45, 0.35, 0.10, 1)
+                c = { 0.45, 0.35, 0.10 }
             else
-                SetBG(row.tex, 0.12, 0.12, 0.12, 1.0)
+                c = ClassTintOf(key)
             end
+            SetBG(row.tex, c[1], c[2], c[3], 1.0)
+            row._tintBase = c
+            row._tintHover = {
+                math.min(1, c[1] * 1.6),
+                math.min(1, c[2] * 1.6),
+                math.min(1, c[3] * 1.6),
+            }
         else
             row.key = nil
             row:Hide()
@@ -484,7 +570,9 @@ local function RefreshDetail()
     widgets.catBtn:SetText(set.cat or "General")
 end
 
-local function RefreshAll()
+-- Weist der Forward-Declaration oben zu (kein neues local!), damit
+-- der SV-Sync-Handler RefreshAll nach dem Re-Sync aufrufen kann.
+function RefreshAll()
     RefreshConfig()
     RefreshSetList()
     RefreshDetail()
@@ -517,13 +605,20 @@ local function NewSet()
     local name = Trim(widgets.newSetBox:GetText())
     if name == "" then Msg("Bitte links im Eingabefeld einen Namen eingeben") return end
     if SETS[name] then Msg("Set existiert bereits: " .. name) return end
-    SETS[name] = { chance = 15, messages = {}, cat = "General" }
+    -- 2.18.7: Ist ein Klassen-Filter aktiv (z.B. Schurke), uebernimmt
+    -- das neue Set dessen Kategorie als Vorgabe (Nutzer-Wunsch).
+    -- Ohne Filter: General wie bisher.
+    SETS[name] = { chance = 15, messages = {}, cat = catFilter or "General" }
     widgets.newSetBox:SetText("")
     selectedSet = name
     selectedMsg = nil
     msgPage, setPage = 1, math.ceil(SetCount() / SETS_PER_PAGE)
     RefreshAll()
-    Msg("Set angelegt: " .. name)
+    Msg("Set angelegt: " .. name .. (catFilter and (" (" .. catFilter .. ")") or ""))
+    -- 2.18.8: Vanilla-Clients speichern SavedVariables NICHT bei
+    -- /reload (nur bei echtem Logout). Aenderungen, die nur im RAM
+    -- liegen, gehen bei /reload verloren. Der Hinweis erinnert daran.
+    Msg("Hinweis: /reload verwirft auf diesem Client neue Sets - vorher richtig ausloggen!")
 end
 
 local function DeleteSet()
@@ -599,7 +694,7 @@ local function PickCat(cat)
 end
 
 -- Generisches 2-spaltiges Popup-Menue unter einem Button
-local function MenuPopup(btn, menuKey, entries, cur, onSelect)
+local function MenuPopup(btn, menuKey, entries, cur, onSelect, tintFn)
     local menu = widgets[menuKey]
     if not menu then
         menu = CreateFrame("Frame", nil, frame)
@@ -628,19 +723,28 @@ local function MenuPopup(btn, menuKey, entries, cur, onSelect)
                     if menu:IsShown() then menu:Hide() end
                 end, "LEFT")
                 pool[i] = r
-                r:SetScript("OnEnter", function(self) SetBG(self.tex, 0.45, 0.35, 0.10, 1) end)
-                r:SetScript("OnLeave", function(self)
-                    SetBG(self.tex, self.sel and 0.45 or 0.12, self.sel and 0.35 or 0.12,
-                        self.sel and 0.10 or 0.12, 1)
-                end)
+                -- 2.18.4: Hover/Leave ueber die Tint-Helfer, damit die
+                -- Klassen-Farben nach Mouse-Over wiederkehren.
+                r:SetScript("OnEnter", function(self) HoverBG(self) end)
+                r:SetScript("OnLeave", function(self) BaseBG(self) end)
             end
             r:SetWidth(btnW)
             r:SetPoint("TOPLEFT", x, y)
             r.entry = entries[i]
             r.sel = (entries[i] == cur)
             r:SetText(tostring(entries[i]))
-            SetBG(r.tex, r.sel and 0.45 or 0.12, r.sel and 0.35 or 0.12,
-                r.sel and 0.10 or 0.12, r.sel and 1 or 0.9)
+            -- 2.18.4: Zeilen-Tint pro Eintrag (tintFn), Auswahl bleibt
+            -- Gold, "Alle"/unbekannt neutral. Tints hinterlegen wie in
+            -- der Set-Liste (_tintBase/_tintHover), Hover hellt auf.
+            local t = r.sel and { 0.45, 0.35, 0.10 }
+                or (tintFn and tintFn(entries[i])) or { 0.12, 0.12, 0.12 }
+            r._tintBase = t
+            r._tintHover = {
+                math.min(1, t[1] * 1.6),
+                math.min(1, t[2] * 1.6),
+                math.min(1, t[3] * 1.6),
+            }
+            SetBG(r.tex, t[1], t[2], t[3], 1)
             r:Show()
         elseif r then
             r:Hide()
@@ -699,7 +803,7 @@ end
 local function ToggleCatMenu()
     local set = selectedSet and SETS[selectedSet]
     if not set then return end
-    MenuPopup(widgets.catBtn, "catMenu", KnownCats(), set.cat or "General", PickCat)
+    MenuPopup(widgets.catBtn, "catMenu", KnownCats(), set.cat or "General", PickCat, CatTintOf)
 end
 
 local function FilterPick(cat)
@@ -718,7 +822,7 @@ end
 local function ToggleFilterMenu()
     local entries = { "Alle" }
     for _, c in ipairs(KnownCats()) do table.insert(entries, c) end
-    MenuPopup(widgets.filterBtn, "filterMenu", entries, catFilter or "Alle", FilterPick)
+    MenuPopup(widgets.filterBtn, "filterMenu", entries, catFilter or "Alle", FilterPick, CatTintOf)
 end
 
 local function NewMsg()
@@ -809,7 +913,9 @@ local function BuildFrame()
     -- Fenster -> Basis-Alpha 1.0 -> 0.9 (subtil, nicht der alte
     -- Schleier). 3) Button-Goldrahmen sichtbarer (separater Block
     -- unten, 2px statt 1px, helleres Gold).
-    MakeBG(frame, 0.04, 0.04, 0.04, 0.9)
+    -- 2.18.0: Fenster-Grundton auf gepipettete Interface-Farbe
+    -- #1b1612 (RGB 27,22,18 / 255) statt Schwarz.
+    MakeBG(frame, 0.106, 0.086, 0.071, 0.9)
     if frame.SetBackdrop then
         pcall(frame.SetBackdrop, frame, {
             bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",

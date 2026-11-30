@@ -1560,6 +1560,16 @@ RPProc_SeedData = {
             "Nicht gesehen, nicht gehört, nicht bezahlt.",
         },
     },
+    ["Finsterer Stoß"] = {
+        cat = "Schurke",
+        chance = 5,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Sch'zerhack' dich, {ziel}!",
+            "Sch'mach' Kleinholz aus dir, {ziel}!",
+        },
+    },
     ["Finte"] = {
         cat = "Schurke",
         chance = 10,
@@ -1581,7 +1591,7 @@ RPProc_SeedData = {
             "Zwisch'n die Ripp'n!",
             "In die Niere'n!",
             "Und noch'n Stich!",
-            "Jetzt mach ich Nier'nspieß!",
+            "Jetzt mach'sch Nier'nspieß!",
             "Genau da! ..tut es am meist'n weh.",
         },
     },
@@ -1628,6 +1638,17 @@ RPProc_SeedData = {
             "Maul halt'n!",
             "Ah ah ah!",
             "Will keiner hör'n!",
+        },
+    },
+    ["Solarplexus"] = {
+        cat = "Schurke",
+        chance = 25,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Uund Schluß!",
+            "Lichter aus!",
+            "Voll 'uffe Zwölf!",
         },
     },
     ["Sprint"] = {

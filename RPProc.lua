@@ -95,7 +95,7 @@
       /rpp langtest 5          -- Sprach-ID testen: sendet SAY in dieser Sprache
 =========================================================================]]--
 
-RPProc_Version = "2.9.7-ReseedBtn" -- /run print(RPProc_Version) zum Pruefen
+RPProc_Version = "2.9.8-SVResync" -- /run print(RPProc_Version) zum Pruefen
 -- Daten-File: /run print(RPProc_DataVersion) zeigt die Seed-Version an
 
 ---------------------------------------------------------------------
@@ -218,6 +218,33 @@ end
 
 -- Alle Laufzeit-Zugriffe laufen auf die Datenbank.
 local RPProc_Sets = RPProcDB.sets
+
+---------------------------------------------------------------------
+-- 2.9.8 SV-RE-SYNC (Late-Injection-Fix): Dieser Client injiziert die
+-- SavedVariables ERST NACH dem Laden der Addon-Dateien in die globale
+-- RPProcDB (Beweis 30.11.2026: /run sah 120 Disk-Sets, der frisch im
+-- Editor angelegte Set fehlte). Die localen Referenzen zeigen danach
+-- auf die VERWAISTE Erst-Tabelle -> UI-Aenderungen waren unsichtbar
+-- fuer den Serializer (beim Logout weg). Fix: auf Login-Events die
+-- Upvalues RPProc_Sets/RPProc_Global auf die Client-Tabelle
+-- umziehen (idempotent: wenn nichts zu tun ist, laeuft es durch).
+-- Danach die cat-Migration erneut ausfuehren, falls der Disk-Stand
+-- alte Sets ohne cat enthaelt.
+---------------------------------------------------------------------
+local RPProc_SyncFrame = CreateFrame("Frame")
+RPProc_SyncFrame:RegisterEvent("PLAYER_LOGIN")
+RPProc_SyncFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
+RPProc_SyncFrame:SetScript("OnEvent", function()
+    if RPProcDB and RPProcDB.sets and RPProcDB.sets ~= RPProc_Sets then
+        RPProc_Sets = RPProcDB.sets
+        RPProc_Global = RPProcDB.config or RPProc_Global
+        for k, v in pairs(RPProc_Seed) do
+            local s = RPProc_Sets[k]
+            if s and v.cat and s.cat == nil then s.cat = v.cat end
+        end
+        RPProc_Debug("SV-Re-Sync: Laufzeit-Referenzen auf Client-Tabelle umgezogen")
+    end
+end)
 
 ---------------------------------------------------------------------
 -- Kernfunktion (wird aus Makros aufgerufen)
