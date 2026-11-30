@@ -1609,7 +1609,7 @@ RPProc_SeedData = {
             "Hep, hep, angetäuscht un' jetz'..",
         },
     },
-    ["Kick"] = {
+    ["Tritt"] = {
         cat = "Schurke",
         chance = 25,
         selfCast = false,
