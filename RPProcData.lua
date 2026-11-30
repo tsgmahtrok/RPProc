@@ -1606,6 +1606,7 @@ RPProc_SeedData = {
             "Dat war 'ne Finte, {ziel}. Die nächst' iss echt.",
             "Kostenpflicht'ge Lektion, {ziel}. Du zahlst, in Zähnen.",
             "Erst 'e Finte, dann'e Faust, {ziel}.",
+            "Hep, hep, angetäuscht un' jetz'..",
         },
     },
     ["Kick"] = {
