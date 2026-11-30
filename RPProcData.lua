@@ -26,7 +26,7 @@
     Platzhalter: {ziel} oder {name} = Zielname, {me} = dein Name.
 =========================================================================]]--
 
-RPProc_DataVersion = "2026-11-30b" -- /run print(RPProc_DataVersion) zum Pruefen
+RPProc_DataVersion = "2026-11-30c" -- /run print(RPProc_DataVersion) zum Pruefen
 
 RPProc_SeedData = {
     -- << General >>
@@ -1622,6 +1622,7 @@ RPProc_SeedData = {
             "Maul halt'n!",
             "Ah ah ah!",
             "Will keener hör'n!",
+            "Sch'Zauber dir glei'n Ring um die Aug'n!",
         },
     },
     ["Kopfnuss"] = {
