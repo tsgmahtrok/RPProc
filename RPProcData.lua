@@ -26,7 +26,7 @@
     Platzhalter: {ziel} oder {name} = Zielname, {me} = dein Name.
 =========================================================================]]--
 
-RPProc_DataVersion = "2026-11-30c" -- /run print(RPProc_DataVersion) zum Pruefen
+RPProc_DataVersion = "2026-12-01a" -- /run print(RPProc_DataVersion) zum Pruefen
 
 RPProc_SeedData = {
     -- << General >>
@@ -1000,6 +1000,7 @@ RPProc_SeedData = {
             "Die Finsternis wird nicht bestehen, auf geweihtem Boden!",
             "Wer wandelt den finsteren Pfad, wird nicht bestehen auf heiligem Boden!",
             "Ich weihe diesen Flecken Erde dem Licht, die Finsternis wird nicht bestehen!",
+            "Dieser Flecken Erde sei hierbei geweiht im Namen des Lichts!",
         },
     },
     ["Zorn der Gerechtigkeit"] = {
@@ -1560,6 +1561,7 @@ RPProc_SeedData = {
             "Jetz' mache 'mer de' Sack zu, {ziel}.",
             "Ich glaub' mir beend'n dat, {ziel}, jetz' un' hier.",
             "Sch'bring dich unner die Erd', {ziel}.",
+            "Sch'nehm' dich aus'nander', {ziel}.",
             "Ma' nennt mich {me}, un' dich glei' dot, {ziel}.",
         },
     },
@@ -1576,9 +1578,21 @@ RPProc_SeedData = {
             "Dann zeig' ma' was'e kannst, {ziel}!",
             "Bin wohl zu schnell für dich, {ziel}!",
             "Wer mich treff'n will, muss früher uffsteh'n!",
-            "Nich' ma' gestreift!",
+            "Nich' ma' g'streift!",
             "Daneb'n!",
             "Geht doch nix, über 'ne ord'ntliche Keilerei!",
+        },
+    },
+    ["Erdrosseln"] = {
+        cat = "Schurke",
+        chance = 35,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Überraschung, {ziel}!",
+            "Zeit zu sterb'n, {ziel}!",
+            "Sch'lass dich Ausblut'n, {ziel}!",
+            "Sch'lass dich Verblut'n, {ziel}!",
         },
     },
     ["Finsterer Stoß"] = {
@@ -1592,6 +1606,7 @@ RPProc_SeedData = {
             "Sch'hack dich in handliche Stüke, {ziel}!",
             "Friss Zwerg'nstahl!",
             "Sch'mach dich kalt!",
+            "Sch'hau dich zu Klump'!",
         },
     },
     ["Finte"] = {
@@ -1628,7 +1643,7 @@ RPProc_SeedData = {
     },
     ["Kopfnuss"] = {
         cat = "Schurke",
-        chance = 90,
+        chance = 60,
         selfCast = false,
         mode = "enemy",
         messages = {
@@ -1655,13 +1670,33 @@ RPProc_SeedData = {
             "Jenau da! ..tut es am meist'n weh.",
         },
     },
+    ["Rüstung schwächen"] = {
+        cat = "Schurke",
+        chance = 35,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Da sin' ja mehr Löcher als Rüstung!",
+            "Die Fetz'n nennst du Rüstung?!",
+            "Ich mach' dich nackisch!",
+            "Sch'zerleg' dich, Stück für Stück!",
+        },
+    },
     ["Solarplexus"] = {
         cat = "Schurke",
         chance = 25,
         selfCast = false,
         mode = "enemy",
         messages = {
-            "Uund Schluß!",
+            "Wart' ma' eb'n.",
+            "Oy, so nich'!",
+            "Stopp ma' kurz!",
+            "Halt ma' eb'n!",
+            "Nop!",
+            "Oy, mach' ma' halblang!",
+            "Uh oh!",
+            "Oy, Stopp ma!",
+            "Oy, langsam!",
             "Lichter aus!",
             "Voll uff'e Zwölfe.",
         },
@@ -1676,7 +1711,7 @@ RPProc_SeedData = {
             "Auf die Sock'n.",
             "Bin schon weg.",
             "Sch'mach'n Fuß.",
-            "Kei' Zeit, kei' Zeit.",
+            "Der Weg is' weit, un' ich werd' nich' jünger.",
         },
     },
     ["Verstohlenheit"] = {
@@ -1684,11 +1719,13 @@ RPProc_SeedData = {
         chance = 25,
         selfCast = true,
         messages = {
-            "Pssst! Kee Wort. Sch'bin gar nich' da.",
+            "Pssst! Keen Wort. Sch'bin gar nich' da.",
             "Un' da bin'sch wech.",
             "Un' wech.",
+            "Psssst.",
             "Sch'bin dann ma' wech.",
             "Sch'war nie hier.",
+            "Jetz' siehste mich, un' jetz' nich.",
             "Nich' g'sehn, nich' g'hört, nich' b'zahlt.",
         },
     },
