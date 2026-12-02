@@ -89,13 +89,14 @@
     Steuerung:
       /rpp on | /rpp off | /rpp toggle
       /rpp debug (toggle) | debug on | debug off
+      /rpp whisper (toggle) | whisper on | whisper off  -- Fluestermodus: Emote statt Spruch
       /rpp cooldown 15        -- globaler Cooldown in Sekunden
       /rpp globalchance 100   -- globale Gesamtdrossel
       /rpp langs               -- verfügbare Sprachen anzeigen
       /rpp langtest 5          -- Sprach-ID testen: sendet SAY in dieser Sprache
 =========================================================================]]--
 
-RPProc_Version = "2.9.8-SVResync" -- /run print(RPProc_Version) zum Pruefen
+RPProc_Version = "2.9.9-Fluestermodus" -- /run print(RPProc_Version) zum Pruefen
 -- Daten-File: /run print(RPProc_DataVersion) zeigt die Seed-Version an
 
 ---------------------------------------------------------------------
@@ -112,6 +113,7 @@ local RPProc_Defaults = {
     language     = nil, -- globale Standardsprache (Sprach-ID als Zahl); nil = Client-Standard
     debug        = false,
     enabled      = true,
+    whisper      = false, -- 2.9.9: Fluestermodus - Procs spielen Geflüster-Emote statt Spruch
 }
 
 for k, v in pairs(RPProc_Defaults) do
@@ -465,6 +467,21 @@ local function RPProc_Impl(setName, chance, forceUnit, channel, language)
     end
     RPProc_Debug("PROC! " .. tostring(setName))
 
+    -- 3b) Fluestermodus (2.9.9): Proc-Roll und Drosselung liefen wie
+    --     gehabt ueber das Skill-Set, aber statt des Spruchs geht eine
+    --     Zeile aus "Emote Geflüster" ueber den EMOTE-Kanal raus (nur
+    --     Chatfenster, keine Sprechblase). Override-Prinzip: ein Set,
+    --     alle Klassen, alle Situationen.
+    if RPProc_Global.whisper then
+        local eset = RPProc_Sets["Emote Geflüster"]
+        if eset and eset.messages and table.getn(eset.messages) > 0 then
+            lastSay = now
+            local en = table.getn(eset.messages)
+            SendChatMessage(eset.messages[random(en)], "EMOTE")
+            return
+        end
+    end
+
     -- 4) Spruch wählen und Platzhalter ersetzen
     --    DualMode (2.9.5): Hat ein Set ein messagesEnemy-Feld, waehlt der
     --    Engine bei feindlichem Ziel diesen Zeilenpool, bei freundlichem
@@ -777,6 +794,16 @@ local function SlashHandler(args)
         end
         RPProc_Msg((RPProc_Global.enabled and "AKTIV" or "AUS") ..
             " (Sprüche " .. (RPProc_Global.enabled and "proccen" or "unterdrückt") .. ")")
+        return
+    end
+    if name == "whisper" or name == "whisper on" or name == "whisper off" or name == "whisper toggle" then
+        if name == "whisper" or name == "whisper toggle" then
+            RPProc_Global.whisper = not RPProc_Global.whisper
+        else
+            RPProc_Global.whisper = (name == "whisper on")
+        end
+        RPProc_Msg("Flüstermodus " .. (RPProc_Global.whisper and "AN" or "AUS") ..
+            " (" .. (RPProc_Global.whisper and "Geflüster-Emote statt Spruch, nur Chatfenster" or "Sprüche wieder normal im SAY") .. ")")
         return
     end
     if name == "debug" or name == "debug on" or name == "debug off" or name == "debug toggle" then

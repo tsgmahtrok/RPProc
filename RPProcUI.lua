@@ -374,6 +374,7 @@ local function RefreshConfig()
     widgets.cdVal:SetText(string.format("%.1fs", CFG.cooldown or 0))
     widgets.gcVal:SetText((CFG.globalChance or 100) .. "%")
     widgets.debugBtn:SetText("Debug: " .. (CFG.debug and "|cff00ff00AN|r" or "|cffff0000AUS|r"))
+    widgets.whisperBtn:SetText("Flüster: " .. (CFG.whisper and "|cff00ff00AN|r" or "|cffff0000AUS|r"))
     widgets.powerBtn:SetText("Addon: " .. (CFG.enabled and "|cff00ff00AKTIV|r" or "|cffff0000AUS|r"))
 end
 
@@ -1014,11 +1015,11 @@ local function BuildFrame()
     MakeButton(frame, "+10", 34, 525, -40, function()
         CFG.globalChance = Clamp((CFG.globalChance or 100) + 10, 0, 100) RefreshConfig() end)
 
-    widgets.debugBtn = MakeButton(frame, "Debug", 90, 735, -40, function()
+    widgets.debugBtn = MakeButton(frame, "Debug", 84, 651, -40, function()
         CFG.debug = not CFG.debug RefreshConfig() end)
 
     -- 2.12.6: Reseed-Button (Engine 2.9.7: RPProc_Reseed())
-    widgets.reseedBtn = MakeButton(frame, "Reseed", 90, 580, -40, function()
+    widgets.reseedBtn = MakeButton(frame, "Reseed", 80, 567, -40, function()
         if not RPProc_Reseed then
             DEFAULT_CHAT_FRAME:AddMessage("RPProcUI [error]: Reseed nicht verfuegbar, Engine 2.9.7+ noetig")
             return
@@ -1038,6 +1039,16 @@ local function BuildFrame()
 
     widgets.powerBtn = MakeButton(frame, "Addon", 100, 835, -40, function()
         CFG.enabled = not CFG.enabled RefreshConfig() end)
+
+    -- 2.12.7: Fluestermodus-Toggle (Engine 2.9.9): sitzt zwischen Debug
+    -- und Addon. AN = Procs spielen statt des Spruchs eine Zeile aus dem
+    -- Set "Emote Geflüster" ueber den EMOTE-Kanal (nur Chatfenster,
+    -- keine Sprechblase) - RP gedämpft statt stumm.
+    widgets.whisperBtn = MakeButton(frame, "Flüster: AN", 92, 739, -40, function()
+        CFG.whisper = not CFG.whisper RefreshConfig() end)
+    AddTip(widgets.whisperBtn, "Flüstermodus",
+        "AN: Procs spielen statt des Spruchs ein Geflüster-Emote aus dem Set 'Emote Geflüster' (nur Chatfenster, keine Sprechblase). Chancen und Cooldown bleiben unangetastet.",
+        "Für Gruppen, denen das Gefechtsgebrabbel zu laut ist - Charakter bleibt hörbar, aber unverständlich.")
 
     ------------------- Linke Spalte: Set-Liste -------------------
     widgets.setCountLbl = MakeLabel(frame, "Sets:", 15, -68, F_NORMAL)

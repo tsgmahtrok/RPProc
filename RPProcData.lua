@@ -26,7 +26,7 @@
     Platzhalter: {ziel} oder {name} = Zielname, {me} = dein Name.
 =========================================================================]]--
 
-RPProc_DataVersion = "2026-12-01a" -- /run print(RPProc_DataVersion) zum Pruefen
+RPProc_DataVersion = "2026-12-03a" -- /run print(RPProc_DataVersion) zum Pruefen
 
 RPProc_SeedData = {
     -- << General >>
@@ -41,6 +41,16 @@ RPProc_SeedData = {
             "Ruhe, Ich ziele..",
             "Ziel im Visir.",
             "Der trifft, und zwar Zwischen die Augen!",
+            "Man nennt mich nich' umsonst 'Volltreffer {me}'!",
+        },
+    },
+    ["Entfesselungskünstler"] = {
+        cat = "General",
+        chance = 45,
+        selfCast = true,
+        messages = {
+            "Du musst das schon richtig fest machen!",
+            "Du ist ja gar nicht richtig fest..",
         },
     },
     ["Mineraliensuche"] = {
@@ -67,6 +77,17 @@ RPProc_SeedData = {
             "Die guten von den schlechten Kräutern zu unterscheiden, das ist die Kunst.",
             "Ich halte immer die Augen auf, nach den besonders wertvollen Kräutern.",
             "Kräuter wachsen da, wo der Boden gut ist, das kann man erkennen, wenn man weiß woran.",
+        },
+    },
+    ["Heureka!"] = {
+        cat = "General",
+        chance = 45,
+        selfCast = true,
+        messages = {
+            "Heureka. Wie erwartet.",
+            "Die Hypothese war korrekt. Selbstverständlich.",
+            "Ein Ergebnis. Kein Zufall.",
+            "Wiederholbar, beweisbar, elegant.",
         },
     },
     ["Steingestalt"] = {
@@ -100,11 +121,25 @@ RPProc_SeedData = {
         mode = "enemy",
         excludeAnimals = true,
         messages = {
+            "Iacio ex Bacillo Meo!",
+            "Iacio ex Bacillo.",
+            "Scintilla Magicka.",
             "Dann eben so!",
             "Zeit für den magischen Stock!",
-            "Bombarda Magika!",
             "Ich bin nicht so wehrlos, wie ich aussehe, {ziel}!",
             "Ich bin nicht so wehrlos, wie du glaubst, {ziel}!",
+        },
+    },
+    ["Emote Geflüster"] = {	-- Override-Pool für Flüstermodus, wird nie direkt getriggert
+        cat = "General",
+        chance = 100,
+        selfCast = true,
+        emoteOnly = true,
+        messages = {
+            "brabbelt unverständliche Laute vor sich hin.",
+            "murmelt unausprechliche Silben.",
+            "brabbelt leise vor sich hin - '...oltus' war zu erahnen.",
+            "murmelt etwas, das kein Sterblicher verstehen soll.",
         },
     },
     ["Schusswaffe abfeuern"] = {
@@ -118,6 +153,7 @@ RPProc_SeedData = {
             "Ruhe, Ich ziele..",
             "Ziel im Visir.",
             "Der trifft, und zwar Zwischen die Augen!",
+            "Man nennt mich nich' umsonst 'Volltreffer {me}'!",
         },
     },
     ["Werfen"] = {
@@ -127,8 +163,10 @@ RPProc_SeedData = {
         mode = "enemy",
         messages = {
             "Gut gezielt ist halb getroffen..",
-            "Ins Gesicht!",
+            "Volltreffer!",
+            "Treffer!",
             "Fang!",
+            "Man nennt mich nich' umsonst 'Volltreffer {me}'!",
         },
     },
 
@@ -195,6 +233,19 @@ RPProc_SeedData = {
             "Schneller als ein Gepard.",
         },
     },
+    ["Aspekt des Rudels"] = {
+        cat = "Jäger",
+        chance = 30,
+        selfCast = true,
+        messages = {
+            "Flinke Füße!",
+            "Zeit für ein wenig Tempo.",
+            "Gleichmäßig atmen, das ist der Trick.",
+            "Der Weg ist weit, auf geht's.",
+            "Eile is' geboten.",
+            "Schneller als ein Gepard.",
+        },
+    },
     ["Augen des Wildtiers"] = {
         cat = "Jäger",
         chance = 30,
@@ -214,6 +265,18 @@ RPProc_SeedData = {
             "Immer langsam, {ziel}.",
             "Nich' so schnell, {ziel}.",
             "Oy, mach langsam, {ziel}.",
+        },
+    },
+    ["Gezielter Schuss"] = {
+        cat = "Jäger",
+        chance = 15,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Ruhig halten..",
+            "Ruhig atmen..",
+            "Anlegen auf..{ziel}",
+            "{ziel} im Visier..",
         },
     },
     ["Humanoide aufspüren"] = {
@@ -242,6 +305,16 @@ RPProc_SeedData = {
             "Geh', spiel mit {ziel}!",
         },
     },
+    ["Mehrfachschuss"] = {
+        cat = "Jäger",
+        chance = 5,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Drei für einen...",
+            "Alle auf einmal...",
+        },
+    },
     ["Mungobiss"] = {
         cat = "Jäger",
         chance = 5,
@@ -268,6 +341,18 @@ RPProc_SeedData = {
             "Spür' meine Klinge, {ziel}.",
             "Zwischen die Rippen geht am schnellsten.",
             "Aus dir mach ich gehacktes, {ziel}.",
+        },
+    },
+    ["Rückzug"] = {
+        cat = "Jäger",
+        chance = 25,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Oy, {ziel}, so nich.",
+            "Oha!",
+            "Ups!",
+            "Oy, Abstand halten!",
         },
     },
     ["Schlangenbiss"] = {
@@ -701,6 +786,74 @@ RPProc_SeedData = {
     },
 
     -- << Magier >>
+    ["Arkane Intelligenz"] = {
+        cat = "Magier",
+        chance = 45,
+        selfCast = false,
+        messages = {
+            "Mens Lucidus, {ziel}!",
+            "Cogitatio Magnus, {ziel}!",
+        },
+    },
+    ["Essen herbeizaubern"] = {
+        cat = "Magier",
+        chance = 5,
+        selfCast = true,
+        messages = {
+            "Arkaneum de Panis.",
+            "Arkaneum de Panis, was auch sonst.",
+            "Hab ja sonst nix zu tun - Arkaneum de Panis.",
+        },
+    },
+    ["Feuerball"] = {
+        cat = "Magier",
+        chance = 10	,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Boltus... Ignis, {ziel}!",
+            "Boltus Ignis, {ziel}, brenne!",
+            "Boltus Ignis, {ziel}, verbrenne!",
+            "Boltus Ignis!",
+            "Du sollst brennen, Boltus Ignis!",
+            "Du sollst brennen, {ziel} - Boltus Ignis!",
+            "Brenne, {ziel} - auf Gelehrtensprache: Boltus Ignis!",
+        },
+    },
+    ["Frostblitz"] = {
+        cat = "Magier",
+        chance = 10,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Boltus... Glacies, {ziel}!",
+            "Boltus Glacies, {ziel}, hier kommt der Frost!",
+            "Boltus Glacies!",
+            "Erstarre - Boltus Glacies!",
+            "Erstarre, {ziel} - Boltus Glacies!",
+        },
+    },
+    ["Frostrüstung"] = {
+        cat = "Magier",
+        chance = 45,
+        selfCast = true,
+        messages = {
+            "Aegida Glacies!",
+            "Glacies Aegida - die kalkulierte Rüstung.",
+        },
+    },
+    ["Wasser herbeizaubern"] = {
+        cat = "Magier",
+        chance = 5,
+        selfCast = true,
+        messages = {
+            "Arkaneum de Aqua.",
+            "Arkaneum de Aqua - es werde Wasser.",
+            "Immer dasselbe: Arkaneum de Aqua.",
+            "Was auch sonst: Arkaneum de Aqua.",
+            "Aus Luft mach' Wasser: Arkaneum de Aqua.",
+        },
+    },
 
     -- << Paladin >>
     ["Erlösung"] = {
@@ -1591,6 +1744,7 @@ RPProc_SeedData = {
         messages = {
             "Überraschung, {ziel}!",
             "Zeit zu sterb'n, {ziel}!",
+            "Spür' meine Klinge, {ziel}!",
             "Sch'lass dich Ausblut'n, {ziel}!",
             "Sch'lass dich Verblut'n, {ziel}!",
         },
@@ -1622,6 +1776,8 @@ RPProc_SeedData = {
             "Kostenpflicht'ge Lektion, {ziel}. Du zahlst, in Zähnen.",
             "Erst 'e Finte, dann'e Faust, {ziel}.",
             "Hep, hep, angetäuscht un' jetz'..",
+            "Sch'war's nich', ehrlich!",
+            "Unschuldig, bis zum B'weis des Geg'nteils!",
         },
     },
     ["Tritt"] = {
@@ -1643,7 +1799,7 @@ RPProc_SeedData = {
     },
     ["Kopfnuss"] = {
         cat = "Schurke",
-        chance = 60,
+        chance = 45,
         selfCast = false,
         mode = "enemy",
         messages = {
@@ -1666,6 +1822,7 @@ RPProc_SeedData = {
             "Zwisch'n die Ripp'n!",
             "In'ne Niere'n!",
             "Und noch'n Stich!",
+            "Zwerg'nstahl macht kurz'n Prozeß!",
             "Jetzt mach'sch Nier'nspieße!",
             "Jenau da! ..tut es am meist'n weh.",
         },
