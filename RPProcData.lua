@@ -175,6 +175,81 @@ RPProc_SeedData = {
 
     -- << Druide >>
     -- << Hexenmeister >>
+    ["Schattenblitz"] = {
+        cat = "Hexer",
+        chance = 15,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Zhargul vor'kaz, {ziel}!",
+            "Lok Amanalar karaman, {ziel}. Tor belanka kar.",
+            "Xul'gathar!",
+            "Ashjrethul belankar arakal, ashj lok kar adare, {ziel}.",
+            "Zhargul... vor'kaz, {ziel}!",
+        },
+    },
+    ["Verderbnis"] = {
+        cat = "Hexer",
+        chance = 20,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Ver'gul thal'kaz, {ziel}!",
+            "Tor Modas gulamir modas Mishunadare, {ziel}.",
+            "Kar zenn ur zar zennshi, {ziel}.",
+            "Thal'kaz... ver'gul, {ziel}!",
+            "Laz tor zar danashj, {ziel}, rethul orah adare revola.",
+        },
+    },
+    ["Fluch der Pein"] = {
+        cat = "Hexer",
+        chance = 25,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Nath'zulor, {ziel}!",
+            "Adare thorje faramos, {ziel}.",
+            "Nath'zulor. Tor sorankar laz Zenn adare.",
+            "Parn lek alar Arakalada, {ziel}. Me rikk lok Theramas.",
+            "Zulor nath'kaz, {ziel}!",
+        },
+    },
+    ["Furcht"] = {
+        cat = "Hexer",
+        chance = 25,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Kiz'zharn, {ziel}!",
+            "Zila shi, {ziel}. Tor adare ashj.",
+            "Kiz'zharn. Karkun Zennshinagas aman tor tor ashj kieldaz.",
+            "No me kiel arakalada, {ziel} - za modas lek zar.",
+        },
+    },
+    ["Verbrennen"] = {
+        cat = "Hexer",
+        chance = 15,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Zhul'khorim, {ziel}!",
+            "Modas adare modas Zennshinagas, {ziel}.",
+            "Zhul'khorim! Sorankar archim me, sorankar modas me.",
+            "Modas lek kiel alar Amanare, {ziel}.",
+        },
+    },
+    ["Lebensentzug"] = {
+        cat = "Hexer",
+        chance = 20,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Vaz'kular, {ziel}!",
+            "Ante Adare gul modas maladath Zennshinagas, {ziel}.",
+            "Vaz'kular... me modas faramos, ruk tichar za orah rakkas rethul.",
+            "Tor adare ruk shi, {ziel}. Zenn Tichar. Zenn Arakalada.",
+        },
+    },
     -- << Jäger >>
     ["Ablenkender Schuss"] = {
         cat = "Jäger",
