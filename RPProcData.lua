@@ -26,7 +26,7 @@
     Platzhalter: {ziel} oder {name} = Zielname, {me} = dein Name.
 =========================================================================]]--
 
-RPProc_DataVersion = "2026-12-03a" -- /run print(RPProc_DataVersion) zum Pruefen
+RPProc_DataVersion = "2026-12-03c" -- /run print(RPProc_DataVersion) zum Pruefen
 
 RPProc_SeedData = {
     -- << General >>
@@ -39,7 +39,7 @@ RPProc_SeedData = {
             "Gut gezielt ist halb getroffen..",
             "Achtung, Blattschuß.",
             "Ruhe, Ich ziele..",
-            "Ziel im Visir.",
+            "Ziel im Visier.",
             "Der trifft, und zwar Zwischen die Augen!",
             "Man nennt mich nich' umsonst 'Volltreffer {me}'!",
         },
@@ -50,7 +50,8 @@ RPProc_SeedData = {
         selfCast = true,
         messages = {
             "Du musst das schon richtig fest machen!",
-            "Du ist ja gar nicht richtig fest..",
+            "Das ist ja gar nicht richtig fest..",
+            "Ups, jetzt hab' ich's kaputt gemacht..",
         },
     },
     ["Mineraliensuche"] = {
@@ -116,7 +117,7 @@ RPProc_SeedData = {
     },
     ["Schießen"] = {	-- Zauberstäbe
         cat = "General",
-        chance = 5,
+        chance = 25,
         selfCast = false,
         mode = "enemy",
         excludeAnimals = true,
@@ -124,10 +125,6 @@ RPProc_SeedData = {
             "Iacio ex Bacillo Meo!",
             "Iacio ex Bacillo.",
             "Scintilla Magicka.",
-            "Dann eben so!",
-            "Zeit für den magischen Stock!",
-            "Ich bin nicht so wehrlos, wie ich aussehe, {ziel}!",
-            "Ich bin nicht so wehrlos, wie du glaubst, {ziel}!",
         },
     },
     ["Emote Geflüster"] = {	-- Override-Pool für Flüstermodus, wird nie direkt getriggert
@@ -138,8 +135,14 @@ RPProc_SeedData = {
         messages = {
             "brabbelt unverständliche Laute vor sich hin.",
             "murmelt unausprechliche Silben.",
-            "brabbelt leise vor sich hin - '...oltus' war zu erahnen.",
-            "murmelt etwas, das kein Sterblicher verstehen soll.",
+            "brabbelt leise vor sich hin.",
+            "murmelt etwas kaum verständliches.",
+            "brabbelt leise Worte, kaum zu verstehen.",
+            "murmelt, kaum zu hören, vor sich hin.",
+            "sagt etwas, aber es ist kaum zu hören.",
+            "grummelt etwas Unverständliches.",
+            "grummelt etwas, zu leise um es zu verstehen.",
+            "sagt so etwas wie 'Mmmmh mmh mmmmmmh mmh.'",
         },
     },
     ["Schusswaffe abfeuern"] = {
@@ -151,7 +154,7 @@ RPProc_SeedData = {
             "Gut gezielt ist halb getroffen..",
             "Achtung, Blattschuß.",
             "Ruhe, Ich ziele..",
-            "Ziel im Visir.",
+            "Ziel im Visier.",
             "Der trifft, und zwar Zwischen die Augen!",
             "Man nennt mich nich' umsonst 'Volltreffer {me}'!",
         },
@@ -786,6 +789,16 @@ RPProc_SeedData = {
     },
 
     -- << Magier >>
+    ["Arkane Geschosse"] = {
+        cat = "Magier",
+        chance = 15,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Salvo... Arkaneum, {ziel}!",
+            "Salvo Arkaneum!",
+        },
+    },
     ["Arkane Intelligenz"] = {
         cat = "Magier",
         chance = 45,
@@ -820,6 +833,18 @@ RPProc_SeedData = {
             "Brenne, {ziel} - auf Gelehrtensprache: Boltus Ignis!",
         },
     },
+    ["Feuerschlag"] = {
+        cat = "Magier",
+        chance = 15,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Ictus... Ignis, {ziel}!",
+            "Ictus Ignis!",
+            "Zu langsam, {ziel} - Ictus Ignis!",
+            "Der Meister schlägt zurück: Ictus Ignis!",
+        },
+    },
     ["Frostblitz"] = {
         cat = "Magier",
         chance = 10,
@@ -833,13 +858,33 @@ RPProc_SeedData = {
             "Erstarre, {ziel} - Boltus Glacies!",
         },
     },
+    ["Frostnova"] = {
+        cat = "Magier",
+        chance = 45,
+        selfCast = true,
+        messages = {
+            "Nova Glacies!",
+            "Das Eis soll euch holen ..Nova Glacies!",
+            "Es werde Eis! ..Nova Glacies!",
+        },
+    },
     ["Frostrüstung"] = {
         cat = "Magier",
         chance = 45,
         selfCast = true,
         messages = {
             "Aegida Glacies!",
-            "Glacies Aegida - die kalkulierte Rüstung.",
+        },
+    },
+    ["Verwandlung"] = {
+        cat = "Magier",
+        chance = 25,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Mutatio... Ovis, {ziel}!",
+            "Mutatio Ovis!",
+            "Määh, {ziel} - auf Gelehrtensprache: Mutatio Ovis!",
         },
     },
     ["Wasser herbeizaubern"] = {
