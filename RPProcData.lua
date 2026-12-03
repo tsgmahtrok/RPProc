@@ -176,7 +176,7 @@ RPProc_SeedData = {
     -- << Druide >>
     -- << Hexenmeister >>
     ["Schattenblitz"] = {
-        cat = "Hexer",
+        cat = "Hexenmeister",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -189,7 +189,7 @@ RPProc_SeedData = {
         },
     },
     ["Verderbnis"] = {
-        cat = "Hexer",
+        cat = "Hexenmeister",
         chance = 20,
         selfCast = false,
         mode = "enemy",
@@ -202,7 +202,7 @@ RPProc_SeedData = {
         },
     },
     ["Fluch der Pein"] = {
-        cat = "Hexer",
+        cat = "Hexenmeister",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -215,7 +215,7 @@ RPProc_SeedData = {
         },
     },
     ["Furcht"] = {
-        cat = "Hexer",
+        cat = "Hexenmeister",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -227,7 +227,7 @@ RPProc_SeedData = {
         },
     },
     ["Verbrennen"] = {
-        cat = "Hexer",
+        cat = "Hexenmeister",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -239,7 +239,7 @@ RPProc_SeedData = {
         },
     },
     ["Lebensentzug"] = {
-        cat = "Hexer",
+        cat = "Hexenmeister",
         chance = 20,
         selfCast = false,
         mode = "enemy",
