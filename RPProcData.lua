@@ -806,6 +806,7 @@ RPProc_SeedData = {
         messages = {
             "Mens Lucidus, {ziel}!",
             "Cogitatio Magnus, {ziel}!",
+            "Cogitatio Arkaneum, {ziel}!",
         },
     },
     ["Essen herbeizaubern"] = {
