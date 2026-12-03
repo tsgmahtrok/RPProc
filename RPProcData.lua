@@ -1554,9 +1554,13 @@ RPProc_SeedData = {
         selfCast = true,
         messages = {
             "Weiche, Finsternis, im Namen des Lichts!",
+            "Tichar, Burasadare, ur Modas ril Revola!",
             "Eure eigenen Albträume suchen euch heim!",
+            "Alar zennshi Amanemoda kazile ante raka!",
             "Eure eigenen Albträume sind euch auf den Fersen!",
+            "Alar zennshi Amanemoda parn ante lok laz Rethul!",
             "Fürchtet das Licht, Anhänger der Finsternis!",
+            "Arakalad tor Adare, Arakalad daz Burasadare!",
         },
     },
     ["Schattenwort: Schmerz"] = {
@@ -1594,8 +1598,8 @@ RPProc_SeedData = {
             "Ich bin gar nicht hier...",
             "Uh oh...",
             "Oh...hups.",
-            "Ähm, ...Entschuldigung?",
-            "Ähm, ...ich war's... nicht?! ..Oder doch?!",
+            "Ami, Zennshinagas?",
+            "Ami, ...tor modas... adare?! ..Alar orah?!",
         },
     },
     ["Verschlingende Seuche"] = {
@@ -1634,6 +1638,16 @@ RPProc_SeedData = {
     },
 
     -- << Schamane >>
+    ["Astraler Rückruf"] = {
+        cat = "Schamane",
+        chance = 90,
+        selfCast = true,
+        messages = {
+            "Ihr Geister, führt mich nach Hause!",
+            "Ihr Geister, zeigt mir den Weg nach Hause!",
+            "Ihr Geister, führt mich auf den Weg nach Hause!",
+        },
+    },
     ["Blitzschlag"] = {
         cat = "Schamane",
         chance = 10,
@@ -1668,6 +1682,17 @@ RPProc_SeedData = {
             "Geister der Erde, folgt meinem Ruf!",
             "Geister der Erde, leiht mir eure Kraft!",
             "Ich beschwöre euch, Geister der Erde, wirkt durch meine Hand!",
+        },
+    },
+    ["Fernsicht"] = {
+        cat = "Schamane",
+        chance = 60,
+        selfCast = true,
+        messages = {
+            "Ihr Geister lasst mich sehen, was ihr seht!",
+            "Ihr Geister lasst mich sehen, was noch verborgen liegt!",
+            "Ihr Geister zeigt mir, was ihr seht!",
+            "Ihr Geister zeigt mir, was verborgen liegt!",
         },
     },
     ["Flammenschock"] = {
@@ -1786,18 +1811,6 @@ RPProc_SeedData = {
             "Hört meinen Ruf, Geister der Wasser, und vertreibt Gift und Tod aus {ziel}s Körper.",
         },
     },
-    ["Wasseratmung"] = {
-        cat = "Schamane",
-        chance = 10,
-        selfCast = false,
-        mode = "friend",
-        messages = {
-            "Ihr Geister der Wasser, schenkt {ziel} eure Gunst.",
-            "Ihr Geister der Wasser, empfangt {ziel} in eurer Welt.",
-            "Hört meinen Ruf, ihr Geister der Wasser, empfangt {ziel} in eurer Welt.",
-            "Hört meinen Ruf, ihr Geister der Wasser, schenkt {ziel} eure Gunst.",
-        },
-    },
 	["Waffe des Felsbeißers"] = {
         cat = "Schamane",
         chance = 35,
@@ -1816,6 +1829,15 @@ RPProc_SeedData = {
             "Ihr Geister der Flamme, erfüllt diese Waffe mit eurer Macht!",
         },
     },
+	["Waffe des Windzorns"] = {
+        cat = "Schamane",
+        chance = 35,
+        selfCast = true,
+        messages = {
+            "Geister der Winde, segnet diese Waffe mit eurer Macht!",
+            "Ihr Geister der Winde, erfüllt diese Waffe mit eurer Macht!",
+        },
+    },
 	["Waffe des Frostbrands"] = {
         cat = "Schamane",
         chance = 35,
@@ -1823,6 +1845,18 @@ RPProc_SeedData = {
         messages = {
             "Geister der Wasser und Winde, segnet diese Waffe mit eurer Macht!",
             "Ihr Geister der Wasser und Winde, erfüllt diese Waffe mit eurer Macht!",
+        },
+    },
+    ["Wasseratmung"] = {
+        cat = "Schamane",
+        chance = 10,
+        selfCast = false,
+        mode = "friend",
+        messages = {
+            "Ihr Geister der Wasser, schenkt {ziel} eure Gunst.",
+            "Ihr Geister der Wasser, empfangt {ziel} in eurer Welt.",
+            "Hört meinen Ruf, ihr Geister der Wasser, empfangt {ziel} in eurer Welt.",
+            "Hört meinen Ruf, ihr Geister der Wasser, schenkt {ziel} eure Gunst.",
         },
     },
 	["Wasserschild"] = {
@@ -1835,7 +1869,15 @@ RPProc_SeedData = {
             "Ihr Geister der Wasser, schenkt mir Kraft!",
         },
     },
-	
+    ["Wasserwandeln"] = {
+        cat = "Schamane",
+        chance = 45,
+        selfCast = false,
+        mode = "friend",
+        messages = {
+            "Ihr Geister der Wasser, lasst {ziel} über euer Reich wandeln.",
+        },
+    },
 
     -- << Schurke >>
     ["Ausweiden"] = {
@@ -1849,6 +1891,7 @@ RPProc_SeedData = {
             "Das iss's End' für dich, {ziel}!",
             "Tor adare Zar' par maev, {ziel}!",
             "Dein Tod heißt {me}, {ziel}!",
+            "Ante Asj manno {me}, {ziel}!",
             "Jetz' stirbs'te, {ziel}!",
             "Zenn' arakalada, {ziel}!",
             "Jetz' mache 'mer de' Sack zu, {ziel}.",
@@ -1858,6 +1901,19 @@ RPProc_SeedData = {
             "Sch'bring dich unner die Erd', {ziel}.",
             "Sch'nehm' dich aus'nander', {ziel}.",
             "Azgalada' maev ashjrethul', {ziel}.",
+        },
+    },
+    ["Blutung"] = {
+        cat = "Schurke",
+        chance = 25,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Oy, du tropfst alles voll, {ziel}!",
+            "Oy, me karaman modas alar, {ziel}!",
+            "Sch'lass dich Ausblut'n, {ziel}!",
+            "Amanalar maev Arakalada, {ziel}!",
+            "Sch'lass dich Verblut'n, {ziel}!",
         },
     },
     ["Entrinnen"] = {
@@ -1888,13 +1944,9 @@ RPProc_SeedData = {
         selfCast = false,
         mode = "enemy",
         messages = {
-            "Zennshinagas, {ziel}!",
-            "Zeit zu sterb'n, {ziel}!",
-            "Alar ul amanare, {ziel}!",
             "Spür' meine Klinge, {ziel}!",
-            "Sch'lass dich Ausblut'n, {ziel}!",
+            "Adar' modas Mishun, {ziel}!",
             "Amanalar maev Arakalada, {ziel}!",
-            "Sch'lass dich Verblut'n, {ziel}!",
         },
     },
     ["Finsterer Stoß"] = {
@@ -1932,30 +1984,22 @@ RPProc_SeedData = {
             "Raka 'a Modas, mannor Modas, {ziel}.",
             "Hep, hep, angetäuscht un' jetz'..",
             "Sch'war's nich', ehrlich!",
-            "Arakalada ante', ehrlich!",
+            "Arakalada ante', amanare!",
             "Unschuldig, bis zum B'weis des Geg'nteils!",
         },
     },
-    ["Tritt"] = {
+    ["Hinterhalt"] = {
         cat = "Schurke",
-        chance = 25,
+        chance = 35,
         selfCast = false,
         mode = "enemy",
         messages = {
-            "Fresse!",
-            "Tichar!",
-            "Wirst du wohl?!",
-            "Modas me aman?!",
-            "Schweig'!",
-            "Amanare'!",
-            "Ruhe!",
-            "Alar!",
-            "Bist'e ruhig?!",
-            "Maul halt'n!",
-            "Zenn thorje!",
-            "Ah ah ah!",
-            "Will keener hör'n!",
-            "Sch'Zauber dir glei'n Ring um die Aug'n!",
+            "Hab'sch dich, {ziel}!",
+            "Kieldaz maev, {ziel}!",
+            "Überraschung, {ziel}!",
+            "Zennshinagas, {ziel}!",
+            "Zeit zu sterb'n, {ziel}!",
+            "Alar ul amanare, {ziel}!",
         },
     },
     ["Kopfnuss"] = {
@@ -1972,7 +2016,7 @@ RPProc_SeedData = {
             "Unsanfte Träume g'wünscht, {ziel}.",
             "Mordanas Belaro amanemoda, {ziel}.",
 			"Nock, nock, nock-Aus.",
-			"Orah, orah, romatHis.",
+			"Orah, orah, romathis.",
             "Uh, der wird weh tun, wenn'er nachher aufwacht.",
         },
     },
@@ -2038,6 +2082,28 @@ RPProc_SeedData = {
             "Sch'mach'n Fuß.",
             "Muss geh'n, muss geh'n, auf Wiederseh'n.",
             "Der Weg is' weit, un' ich werd' nich' jünger.",
+        },
+    },
+    ["Tritt"] = {
+        cat = "Schurke",
+        chance = 25,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Fresse!",
+            "Tichar!",
+            "Wirst du wohl?!",
+            "Modas me aman?!",
+            "Schweig'!",
+            "Amanare'!",
+            "Ruhe!",
+            "Alar!",
+            "Bist'e ruhig?!",
+            "Maul halt'n!",
+            "Zenn thorje!",
+            "Ah ah ah!",
+            "Will keener hör'n!",
+            "Sch'Zauber dir glei'n Ring um die Aug'n!",
         },
     },
     ["Verstohlenheit"] = {
