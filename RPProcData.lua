@@ -149,7 +149,8 @@ RPProc_SeedData = {
             "sagt etwas, aber es ist kaum zu hören.",
             "grummelt etwas Unverständliches.",
             "grummelt etwas, zu leise um es zu verstehen.",
-            "sagt so etwas wie 'Mmmmh mmh mmmmmmh mmh.'",
+            "grummelt leise vor sich hin.",
+            "flüstert etwas, es klingt wie 'Mmmmh mmh mmmmmmh mmh.'",
         },
     },
     ["Schusswaffe abfeuern"] = {
@@ -1242,6 +1243,17 @@ RPProc_SeedData = {
             "Das Licht schenke dir seine Weisheit, {ziel}.",
         },
     },
+    ["Siegel des Gerechtigkeit"] = {
+        cat = "Paladin",
+        chance = 15,
+        selfCast = false,
+        mode = "enemy",
+        excludeAnimals = true,
+        messages = {
+            "Für die Gerechtigkeit!",
+            "Stelle dich der Gerechtigkeit, {ziel}!",
+        },
+    },
     ["Siegel des Furors"] = {
         cat = "Paladin",
         chance = 15,
@@ -1286,6 +1298,14 @@ RPProc_SeedData = {
             "Die Rechtschaffenden sollen wandeln im Licht!",
             "Die Rechtschaffenden sollen nicht wandeln in der Finsternis!",
             "Ich trage das Siegel der Rechtschaffenheit!",
+        },
+    },
+    ["Untote spüren"] = {
+        cat = "Jäger",
+        chance = 45,
+        selfCast = true,
+        messages = {
+            "Ich spüre die Anwesenheit der untoten Abnormitäten.",
         },
     },
     ["Weihe"] = {
