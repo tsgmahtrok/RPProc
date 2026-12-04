@@ -26,10 +26,37 @@
     Platzhalter: {ziel} oder {name} = Zielname, {me} = dein Name.
 =========================================================================]]--
 
-RPProc_DataVersion = "2026-12-04a" -- /run print(RPProc_DataVersion) zum Pruefen
+RPProc_DataVersion = "2026-12-04b" -- /run print(RPProc_DataVersion) zum Pruefen
 
 RPProc_SeedData = {
     -- << General >>
+    -- Begruessung: nie auto-getriggert (kein Skill heisst so),
+    -- nur per Makro: /greet + /RPProc("Begruessung")
+    ["Begrüßung"] = {
+        cat = "General",
+        chance = 60,
+        selfCast = false,
+        mode = "friend",
+        messages = {
+            "Ich grüße dich, {ziel}.",
+            "Sei gegrüßt, {ziel}!",
+            "Ein guter Tag beginnt mit einem Gruß, {ziel}.",
+            "Gut, dich zu sehen, {ziel}!",
+            "Grüße, {ziel} - möge dein Weg dir wohlgesonnen sein.",
+        },
+    },
+    ["Bereitschaft"] = {
+        cat = "General",
+        chance = 90,
+        selfCast = false,
+        mode = "friend",
+        messages = {
+            "Ich bin bereit.",
+            "Ich wär soweit.",
+            "Weg'n mir können wir.",
+            "Ein guter Tag zum sterben.",
+        },
+    },
     ["Armbrust abschießen"] = {
         cat = "General",
         chance = 25,
@@ -1908,7 +1935,7 @@ RPProc_SeedData = {
     -- << Schurke >>
     ["Ausweiden"] = {
         cat = "Schurke",
-        chance = 25,
+        chance = 15,
         selfCast = false,
         mode = "enemy",
         messages = {
@@ -1931,7 +1958,7 @@ RPProc_SeedData = {
     },
     ["Blutung"] = {
         cat = "Schurke",
-        chance = 25,
+        chance = 15,
         selfCast = false,
         mode = "enemy",
         messages = {
@@ -1996,7 +2023,7 @@ RPProc_SeedData = {
     },
     ["Finte"] = {
         cat = "Schurke",
-        chance = 10,
+        chance = 15,
         selfCast = false,
         mode = "enemy",
         messages = {
