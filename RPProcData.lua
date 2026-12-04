@@ -26,7 +26,7 @@
     Platzhalter: {ziel} oder {name} = Zielname, {me} = dein Name.
 =========================================================================]]--
 
-RPProc_DataVersion = "2026-12-03d" -- /run print(RPProc_DataVersion) zum Pruefen
+RPProc_DataVersion = "2026-12-04a" -- /run print(RPProc_DataVersion) zum Pruefen
 
 RPProc_SeedData = {
     -- << General >>
@@ -85,10 +85,11 @@ RPProc_SeedData = {
         chance = 45,
         selfCast = true,
         messages = {
-            "Heureka. Wie erwartet.",
-            "Die Hypothese war korrekt. Selbstverständlich.",
-            "Ein Ergebnis. Kein Zufall.",
-            "Wiederholbar, beweisbar, elegant.",
+            "Heureka!",
+            "So geht das!",
+            "Ah, ich weiß!",
+            "Ah, ich verstehe!",
+            "Es funktioniert!",
         },
     },
     ["Steingestalt"] = {
@@ -97,11 +98,17 @@ RPProc_SeedData = {
         selfCast = true,
         messages = {
             "Hart wie Stein!",
+            "Rune hor Mitta!",
             "Fels und Stein!",
+            "Hine ahz Mitta!",
             "Kraft der Ahnen!",
+            "Mitta ahz Skalf!",
             "Kraft der Irdenen!",
+            "Mitta ahz Godkend!",
             "Ich bin hart wie Stein!",
+            "Red gar rune hor Mitta!",
             "Ich bin ein Kind der Irdenen!",
+            "Red gar red Helm ahz Godkend!",
             "An mir beißt du dir die Zähne aus!",
         },
     },
@@ -269,8 +276,8 @@ RPProc_SeedData = {
         selfCast = false,
         mode = "enemy",
         messages = {
-            "Ruhig halten.",
             "Blattschuß.",
+            "Jetzt knallts.",
             "Volle Ladung.",
             "Diese Kugel is' speziell für dich, {ziel}.",
             "Diese Kugel trägt den Namen {ziel}.",
@@ -759,7 +766,6 @@ RPProc_SeedData = {
             "Bronzebärte vor!",
             "Bronzebärte immer vorn!",
             "Fels und Stein!",
-            "Hine ahz Mitta!",
             "Khaz Modan!",
             "Für Eisenschmiede!",
 			"Mod Gol’gethrunon!",
