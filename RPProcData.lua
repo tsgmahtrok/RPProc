@@ -2512,13 +2512,23 @@ RPProc_SeedData = {
         selfCast = true,
         messages = {
             "Pssst! Keen Wort. Sch'bin gar nich' da.",
-            "Un' da bin'sch wech.",
-            "Un' wech.",
-            "Psssst.",
-            "Sch'bin dann ma' wech.",
-            "Sch'war nie hier.",
             "Jetz' siehste mich, un' jetz' nich.",
             "Nich' g'sehn, nich' g'hört, nich' b'zahlt.",
+            "Psssst.",
+        },
+    },
+    ["Verschwinden"] = {
+        cat = "Rogue",
+        chance = 25,
+        selfCast = true,
+        messages = {
+            "Un' da bin'sch wech.",
+            "Un' wech.",
+            "Sch'bin dann ma' wech.",
+            "Sch'war nie hier.",
+            "Muss wech, bis dann.",
+            "Wird mir zu heiß hier.",
+            "Uh, oh, falscher Ausgang.",
         },
     },
     ["Zerhäckseln"] = {
