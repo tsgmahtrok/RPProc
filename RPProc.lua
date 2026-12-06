@@ -1,106 +1,107 @@
 --[[=========================================================================
-    RPProc 2.1 - Rollenspiel-Sprüche per Makro, im Spiel editierbar
+    RPProc 2.1 - Roleplay one-liners via macro, editable in-game
     ---------------------------------------------------------------------------
-    Aufruf im Makro (Set-Name = deutscher Skillname):
+    Call from a macro (set name = localized spell name of YOUR client,
+    e.g. German on a German client):
 
         /wirken Geringes Heilen
         /run RPProc("Geringes Heilen")
 
-        -- Chance im Makro ueberschreiben, Rest aus dem Set:
+        -- Override chance in the macro, everything else from the set:
         /run RPProc("Göttliche Pein", 35)
 
-        -- Explizites Ziel erzwingen ("player", "target", "mouseover", "party1"...):
+        -- Force an explicit target ("player", "target", "mouseover", "party1"...):
         /run RPProc("Heilen", nil, "player")
-        --> Modi (enemy/friend) sind NICHT per Makro uebersteuerbar, nur im Set.
+        --> Modes (enemy/friend) can NOT be overridden via macro, only in the set.
 
-        -- Channel im Makro ueberschreiben (Positionen dazwischen mit nil):
+        -- Override channel in the macro (fill gaps with nil):
         /run RPProc("Heilen", nil, nil, "PARTY")
 
-        -- Sprache im Makro, Rest aus dem Set:
+        -- Language in the macro, rest from the set:
         /run RPProc("Machtwort: Schild", nil, nil, nil, 6)
 
-        -- Alles per Makro: Chance 25, Ziel du selbst, Yell, Sprach-ID
+        -- Everything via macro: chance 25, target yourself, Yell, language ID
         /run RPProc("Erneuerung", 25, "player", "YELL", 6)
 
-    Alternativ als eigene Makro-Zeile OHNE /run (seit 1.3):
+    Alternative as its own macro line WITHOUT /run (since 1.3):
         /RPProc("Sturmangriff")
 
-    Prinzip:
-      1. Globale Proc-Chance (config.globalChance) - gilt für alle
-         Sprüche zusätzlich. Dient als Gesamtdrossel.
-      2. Cooldown (config.cooldown) - verhindert Spam bei
-         schnellen Kettencasts.
-      3. Skill-/Set-Chance - Chance des Sets oder als zweiter Parameter
-         im Makro übergeben. So lösen seltene Skills fast immer aus
-         und häufig genutzte Skills nur selten.
-      4. Ziel: forceUnit (Makro, 3. Parameter) > selfCast > mouseover > target.
-         mode = "friend"/"enemy" pro Set filtert das Ziel:
-         Freund-Sets sprechen nie einen Gegner an (Self-Heal via
-         eigenem Frame = Spruch auf dich), Gegner-Sets nie Verbündete.
-      5. Zufälliger Spruch aus der Liste, {ziel}/{name} = Zielname, {me} = dein Name.
-         DualMode (2.9.5): Ein Set mit messagesEnemy-Feld spricht bei
-         feindlichem Ziel aus diesem Pool, bei freundlichem aus messages.
-         Ein Makro, ein Set, zwei Stimmungen - z.B. Magiebannung.
-      6. Klassen-Sets (seit 2.9.4): Haben zwei Klassen denselben
-         Zaubernamen (z.B. "Krankheit heilen" bei Priester und
-         Schamane), bekommt das klassenspezifische Set im Data-File
-         den Suffix "#Klassenname" (["Krankheit heilen#Priester"]).
-         Der Engine waehlt beim Proc das Set der eigenen Klasse und
-         faellt sonst auf das allgemeine Set zurueck.
+    How it works:
+      1. Global proc chance (config.globalChance) - applies to every
+         line as an additional roll. Acts as a global throttle.
+      2. Cooldown (config.cooldown) - prevents spam during fast
+         cast chains.
+      3. Skill/set chance - the set's own chance, or passed as the
+         second macro parameter. Rare skills proc almost always,
+         frequently used skills rarely.
+      4. Target: forceUnit (macro, 3rd param) > selfCast > mouseover > target.
+         mode = "friend"/"enemy" per set filters the target:
+         friend sets never address an enemy (self-heal via your own
+         frame = line about yourself), enemy sets never an ally.
+      5. Random line from the list, {ziel}/{name} = target name, {me} = your name.
+         DualMode (2.9.5): a set with a messagesEnemy field picks from
+         that pool when the target is hostile, from messages otherwise.
+         One macro, one set, two moods - e.g. Magiebannung.
+      6. Class sets (since 2.9.4): if two classes share a spell name
+         (e.g. "Krankheit heilen" for priest AND shaman), the
+         class-specific set in the data file gets the suffix
+         "#Classname" (["Krankheit heilen#Priester"]). At proc time
+         the engine picks the set of YOUR class and falls back to the
+         shared set otherwise.
 
-    SPEICHERUNG (seit 2.0):
-      - Sets + Einstellungen liegen in den SavedVariables (RPProcDB),
-        die WoW beim Logout automatisch in
-        WTF/Account/<Account>/SavedVariables/RPProc.lua schreibt.
-      - Beim ALLERERSTEN Start werden die Seed-Sets aus RPProcData.lua
-        (seit 2.8 eigenes Daten-File, in der .toc VOR dieser Datei
-        geladen) automatisch in die Datenbank uebernommen. Danach gilt
-        NUR noch die Datenbank: Aenderungen an der Datei ueberschreiben
-        deine im Spiel gesammelten Sets NICHT mehr.
-      - .toc MUSS die Zeile "## SavedVariables: RPProcDB" enthalten,
-        sonst wird nichts gespeichert!
+    STORAGE (since 2.0):
+      - Sets + settings live in the SavedVariables (RPProcDB), which
+        WoW writes to WTF/Account/<Account>/SavedVariables/RPProc.lua
+        on logout.
+      - On the VERY FIRST start the seed sets from RPProcData.lua
+        (own data file since 2.8, loaded BEFORE this file via .toc)
+        are copied into the database. After that ONLY the database
+        counts: changes to the file no longer overwrite sets you
+        collected in game.
+      - .toc MUST contain the line "## SavedVariables: RPProcDB",
+        otherwise nothing is saved!
 
-    BEARBEITEN IM SPIEL (Set-Name in Anführungszeichen, wenn er
-    Leerzeichen, Doppelpunkte etc. enthält):
-      /rpp add "Neuer Skill"                    -- Set anlegen (Chance 15)
-      /rpp addmsg "Sturmangriff" Khaz Modan!    -- Spruch anhängen
+    EDITING IN GAME (put the set name in quotes if it contains
+    spaces, colons etc.):
+      /rpp add "Neuer Skill"                    -- create a set (chance 15)
+      /rpp addmsg "Sturmangriff" Khaz Modan!    -- append a line
       /rpp addmsg "Heilen" Wird gleich besser, {name}.
-      /rpp delmsg "Heilen" 3                     -- Spruch Nr. 3 löschen
-      /rpp chance "Heilen" 25                    -- Chance setzen
-      /rpp opt "Geisterwolf" selfCast=true      -- Option setzen
+      /rpp delmsg "Heilen" 3                     -- delete line no. 3
+      /rpp chance "Heilen" 25                    -- set the chance
+      /rpp opt "Geisterwolf" selfCast=true       -- set an option
       /rpp opt "Jägermal" petRequired=true
       /rpp opt "Heilen" mode=friend
       /rpp opt "Heilen" channel=PARTY
       /rpp opt "Heilen" language=6
       /rpp opt "Heilen" allowDead=true
-      /rpp opt "Heilen" spell=false             -- Skill-Check abschalten
-      /rpp show "Heilen"                        -- Set ansehen (mit Nummern)
-      /rpp del "Alter Skill"                    -- Set löschen
-      Optionen: chance, mode(friend/enemy), selfCast, channel, language,
+      /rpp opt "Heilen" spell=false             -- disable the skill check
+      /rpp show "Heilen"                        -- inspect a set (with numbers)
+      /rpp del "Alter Skill"                    -- delete a set
+      Options: chance, mode(friend/enemy), selfCast, channel, language,
                 petRequired, petForbidden, allowDead, allowSelf, spell
-      allowSelf: friend-Sets proccen NICHT, wenn du selbst das Ziel bist
-                (Standard). Wer es doch will (Selbst-Ansprache), setzt
+      allowSelf: friend sets do NOT proc when you target yourself
+                (default). If you want that (talking to yourself), set
                 /rpp opt "Set" allowSelf=true
 
-    Editor-Fenster:
-      /rpp ui                -- grafischer Editor (RPProcUI.lua)
-      /rpp reseed            -- Seed-Sets aus der Lua neu einspielen
+    Editor window:
+      /rpp ui                -- graphical editor (RPProcUI.lua)
+      /rpp reseed            -- re-import the seed sets from the Lua file
 
-    Steuerung:
+    Control:
       /rpp on | /rpp off | /rpp toggle
       /rpp debug (toggle) | debug on | debug off
-      /rpp whisper (toggle) | whisper on | whisper off  -- Fluestermodus: Emote statt Spruch
-      /rpp cooldown 15        -- globaler Cooldown in Sekunden
-      /rpp globalchance 100   -- globale Gesamtdrossel
-      /rpp langs               -- verfügbare Sprachen anzeigen
-      /rpp langtest 5          -- Sprach-ID testen: sendet SAY in dieser Sprache
+      /rpp whisper (toggle) | whisper on | whisper off  -- whisper mode: emote instead of a line
+      /rpp cooldown 15        -- global cooldown in seconds
+      /rpp globalchance 100   -- global throttle
+      /rpp langs               -- list available languages
+      /rpp langtest 5          -- test a language ID: sends SAY in that language
 =========================================================================]]--
 
-RPProc_Version = "2.9.9-Fluestermodus" -- /run print(RPProc_Version) zum Pruefen
--- Daten-File: /run print(RPProc_DataVersion) zeigt die Seed-Version an
+RPProc_Version = "2.9.16-AppLanguage" -- /run print(RPProc_Version) to check
+-- Data file: /run print(RPProc_DataVersion) shows the seed version
 
 ---------------------------------------------------------------------
--- Persistente Datenbank (SavedVariables, siehe .toc) + Defaults
+-- Persistent database (SavedVariables, see .toc) + defaults
 ---------------------------------------------------------------------
 
 RPProcDB = RPProcDB or {}
@@ -108,24 +109,72 @@ RPProcDB.sets   = RPProcDB.sets   or {}
 RPProcDB.config = RPProcDB.config or {}
 
 local RPProc_Defaults = {
-    globalChance = 100, -- 0-100: gewinnt VOR der Set-Chance, für alles
-    cooldown     = 10.0, -- Sekunden zwischen zwei Sprüchen global, 0 = aus
-    language     = nil, -- globale Standardsprache (Sprach-ID als Zahl); nil = Client-Standard
+    globalChance = 100, -- 0-100: rolled BEFORE the set chance, for everything
+    cooldown     = 10.0, -- seconds between two lines globally, 0 = off
+    language     = nil, -- global default language (language ID as number); nil = client default
     debug        = false,
     enabled      = true,
-    whisper      = false, -- 2.9.9: Fluestermodus - Procs spielen Geflüster-Emote statt Spruch
+    whisper      = false, -- 2.9.9: whisper mode - procs play a murmur emote instead of a line
+    uiLang       = nil, -- 2.9.14: UI language (de/en/fr/es); nil = auto-detect below
 }
 
 for k, v in pairs(RPProc_Defaults) do
     if RPProcDB.config[k] == nil then RPProcDB.config[k] = v end
 end
 
--- Alle Modul-Teile greifen ueber diese Referenz auf die persistente
--- Config zu: Aenderungen (z.B. /rpp debug off) ueberleben den Logout.
+-- 2.9.14 M0.7 / 2.9.16 M0.8: UI language.
+-- MODEL: config.uiLang = nil means "Auto" (dropdown entry Auto).
+-- The DETECTED language is stored separately in uiLangDetected so
+-- that Auto stays Auto: the detection re-runs on EVERY login (the
+-- Forever loader can change the client language between sessions).
+-- config.uiLang ~= nil = explicit choice from the dropdown or
+-- /rpp uilang - overrides Auto until set back to auto/nil.
+-- GetLocale is not available on all 1.12 clients -> pcall; unknown
+-- or missing -> English (international default of the addon).
+function RPProc_DetectUILang()
+    local ok, loc = pcall(GetLocale)
+    loc = (ok and tostring(loc)) or ""
+    local detected = "en"
+    if string.find(loc, "^de") then
+        detected = "de"
+    elseif string.find(loc, "^fr") then
+        detected = "fr"
+    elseif string.find(loc, "^es") then
+        detected = "es"
+    end
+    if RPProcDB and RPProcDB.config then
+        RPProcDB.config.uiLangDetected = detected
+    end
+    return detected
+end
+RPProc_DetectUILang()
+
+-- 2.9.14 M0.7: text resolver for the UI. Fallback chain:
+-- current UI language -> English -> the key itself (never crashes,
+-- missing FR/ES tooltip bodies show in English by design).
+function RPProc_T(key)
+    -- 2.9.15: read the config DIRECTLY from RPProcDB. The previous
+    -- version referenced the local RPProc_Global, but this function
+    -- sits BEFORE the "local RPProc_Global" declaration in the file
+    -- -> Lua resolved it as a GLOBAL (nil) and every T() call threw
+    -- "attempt to index global 'RPProc_Global'" (bug report 05.12.,
+    -- "UI build failed" loop).
+    -- 2.9.16 M0.8: effective language = explicit choice (uiLang)
+    -- or the detected value (uiLangDetected, Auto mode).
+    local cfg = RPProcDB and RPProcDB.config
+    local lang = (cfg and (cfg.uiLang or cfg.uiLangDetected)) or "en"
+    local t = RPProc_UI_TEXTS
+    if t and t[lang] and t[lang][key] then return t[lang][key] end
+    if t and t.en and t.en[key] then return t.en[key] end
+    return key
+end
+
+-- All module parts access the persistent config through this reference:
+-- changes (e.g. /rpp debug off) survive logout.
 local RPProc_Global = RPProcDB.config
 
 ---------------------------------------------------------------------
--- Debug-Ausgabe (nur aktiv bei RPProc_Global.debug = true)
+-- Debug output (only active when RPProc_Global.debug = true)
 ---------------------------------------------------------------------
 
 local function RPProc_Debug(reason)
@@ -135,27 +184,27 @@ local function RPProc_Debug(reason)
 end
 
 ---------------------------------------------------------------------
--- Sicherer API-Aufruf: fehlt eine Funktion oder wirft sie einen Fehler
--- (Forever-Client-Sonderfaelle), liefert SafeCall nil zurueck und der
--- betreffende Teil-Check wird uebersprungen, statt die Proc-Logik zu
--- killen. Ein Fehler wird per RPProc_Debug gemeldet.
+-- Safe API call: if a function is missing or throws an error
+-- (Forever client edge cases), SafeCall returns nil and the
+-- affected partial check is skipped instead of killing the proc
+-- logic. Errors are reported via RPProc_Debug.
 ---------------------------------------------------------------------
 
 local function RPProc_SafeCall(fn, ...)
     if not fn then return nil end
-    -- 2. Rueckgabewert durchreichen (IsUsableSpell: usable, noMana)
+    -- pass through the 2nd return value (IsUsableSpell: usable, noMana)
     local ok, a, b = pcall(fn, ...)
     if ok then return a, b end
-    RPProc_Debug("API-Fehler: " .. tostring(a))
+    RPProc_Debug("API error: " .. tostring(a))
     return nil
 end
 
--- Spell-ID-Lookup: Forever-Client liefert bei Spell-Funktionen mit NAME
--- nur nil (IsSpellInRange("Schildhieb", ...) -> nil, Range-Check wurde
--- stillschweigend uebersprungen). C_Spell.GetSpellInfo(name) liefert dort
--- aber eine Tabelle mit spellID; mit der ID funktioniert IsSpellInRange
--- (in-game verifiziert: true in Reichweite, false ausserhalb).
--- Cache: erfolgreiche Treffer und auch Misserfolge (false) merken.
+-- Spell ID lookup: the Forever client returns only nil for spell
+-- functions given a NAME (IsSpellInRange("Schildhieb", ...) -> nil,
+-- the range check was silently skipped). C_Spell.GetSpellInfo(name)
+-- returns a table with spellID there; with the ID IsSpellInRange
+-- works (verified in-game: true in range, false out of range).
+-- Cache: remember successful lookups AND failures (false).
 local RPProc_SpellIDCache = {}
 local function RPProc_ResolveSpellID(spell)
     if RPProc_SpellIDCache[spell] ~= nil then
@@ -167,11 +216,11 @@ local function RPProc_ResolveSpellID(spell)
         local ok, a, b, c, d, e, f, g = pcall(fn, spell)
         if ok then
             if type(a) == "table" then
-                -- modernes Format: Tabelle mit spellID-Feld
+                -- modern format: table with spellID field
                 id = a.spellID or a.id
             elseif type(a) == "string" then
-                -- altes Mehrfach-Format: name, rank, icon, castTime,
-                -- minRange, maxRange, spellID (7. Wert)
+                -- legacy multi format: name, rank, icon, castTime,
+                -- minRange, maxRange, spellID (7th value)
                 id = g
             end
         end
@@ -181,9 +230,9 @@ local function RPProc_ResolveSpellID(spell)
 end
 
 ---------------------------------------------------------------------
--- SEED-Sets: Startbestand. Wird NUR beim allerersten Start (leere
--- Datenbank) in die SavedVariables kopiert, danach nie wieder
--- angefasst. Ab dann: nur noch im Spiel editieren.
+-- SEED sets: initial stock. Copied into the SavedVariables ONLY on
+-- the very first start (empty database), never touched again after
+-- that. From then on: edit in game only.
 ---------------------------------------------------------------------
 
 local function RPProc_DeepCopy(src)
@@ -193,15 +242,15 @@ local function RPProc_DeepCopy(src)
     return t
 end
 
--- SEED-SETS (seit 2.8 im eigenen File RPProcData.lua, globale Tabelle
--- RPProc_SeedData). Die .toc laedt RPProcData.lua VOR dieser Datei.
+-- SEED SETS (own file RPProcData.lua since 2.8, global table
+-- RPProc_SeedData). The .toc loads RPProcData.lua BEFORE this file.
 local RPProc_Seed = RPProc_SeedData or {}
 if RPProc_SeedData == nil then
-    RPProc_Debug("RPProcData.lua nicht geladen: Seed leer! (.toc-Reihenfolge pruefen)")
+    RPProc_Debug("RPProcData.lua not loaded: seed empty! (check .toc order)")
 end
 
--- Erster Start: Seed in die Datenbank kopieren. Danach (RPProcDB.seeded)
--- bleibt die Datei fuer den Inhalt ohne Wirkung.
+-- First start: copy the seed into the database. After that
+-- (RPProcDB.seeded) the file has no effect on the content.
 if not RPProcDB.seeded then
     for k, v in pairs(RPProc_Seed) do
         RPProcDB.sets[k] = RPProc_DeepCopy(v)
@@ -209,8 +258,8 @@ if not RPProcDB.seeded then
     RPProcDB.seeded = true
 end
 
--- Migration: Sets ohne cat bekommen die Kategorie aus dem Seed-Line-Up
--- (nur nachtragen, nie ueberschreiben: im Spiel geaenderte Kategorien bleiben)
+-- Migration: sets without cat get the category from the seed line-up
+-- (backfill only, never overwrite: in-game changed categories stay)
 for k, v in pairs(RPProc_Seed) do
     local s = RPProcDB.sets[k]
     if s and v.cat and s.cat == nil then
@@ -218,25 +267,64 @@ for k, v in pairs(RPProc_Seed) do
     end
 end
 
--- Alle Laufzeit-Zugriffe laufen auf die Datenbank.
+---------------------------------------------------------------------
+-- 2.9.13 CAT MIGRATION (anglicized cats): the data file now uses
+-- English cat values ("Hunter" instead of "Jäger"). Existing sets in
+-- the SavedVariables may still carry old DE/FR/ES values. This map
+-- moves them to the canonical English value (idempotent: English
+-- values pass through untouched, custom values stay as they are).
+---------------------------------------------------------------------
+local RPProc_CAT_MIGRATION = {
+    ["Jäger"] = "Hunter",  Krieger = "Warrior",   Paladin = "Paladin",
+    Priester = "Priest",    ["Schamane"] = "Shaman", ["Schurke"] = "Rogue",
+    Magier = "Mage",        ["Hexenmeister"] = "Warlock",
+    -- French clients
+    Chasseur = "Hunter",    Guerrier = "Warrior", ["Prêtre"] = "Priest",
+    Chaman = "Shaman",      Voleur = "Rogue",     Mage = "Mage",
+    ["Démoniste"] = "Warlock",
+    -- Spanish clients
+    Cazador = "Hunter",     Guerrero = "Warrior", Sacerdote = "Priest",
+    ["Chamán"] = "Shaman",  ["Pícaro"] = "Rogue", ["Paladín"] = "Paladin",
+}
+local function RPProc_MigrateCats(sets)
+    if type(sets) ~= "table" then return end
+    for _, s in pairs(sets) do
+        if type(s) == "table" and s.cat and RPProc_CAT_MIGRATION[s.cat] then
+            s.cat = RPProc_CAT_MIGRATION[s.cat]
+        end
+    end
+end
+RPProc_MigrateCats(RPProcDB.sets)
+
+-- All runtime access goes to the database.
 local RPProc_Sets = RPProcDB.sets
 
 ---------------------------------------------------------------------
--- 2.9.8 SV-RE-SYNC (Late-Injection-Fix): Dieser Client injiziert die
--- SavedVariables ERST NACH dem Laden der Addon-Dateien in die globale
--- RPProcDB (Beweis 30.11.2026: /run sah 120 Disk-Sets, der frisch im
--- Editor angelegte Set fehlte). Die localen Referenzen zeigen danach
--- auf die VERWAISTE Erst-Tabelle -> UI-Aenderungen waren unsichtbar
--- fuer den Serializer (beim Logout weg). Fix: auf Login-Events die
--- Upvalues RPProc_Sets/RPProc_Global auf die Client-Tabelle
--- umziehen (idempotent: wenn nichts zu tun ist, laeuft es durch).
--- Danach die cat-Migration erneut ausfuehren, falls der Disk-Stand
--- alte Sets ohne cat enthaelt.
+-- 2.9.8 SV RE-SYNC (late injection fix): this client injects the
+-- SavedVariables into the global RPProcDB only AFTER the addon
+-- files have loaded (proof 2026-11-30: /run saw 120 disk sets, the
+-- freshly created editor set was missing). The local references
+-- then point to the ORPHANED first table -> UI changes were
+-- invisible to the serializer (lost on logout). Fix: on login
+-- events, move the upvalues RPProc_Sets/RPProc_Global to the
+-- client table (idempotent: if there is nothing to do, it runs
+-- through). Then run the cat migration again in case the disk
+-- state contains old sets without cat.
 ---------------------------------------------------------------------
 local RPProc_SyncFrame = CreateFrame("Frame")
 RPProc_SyncFrame:RegisterEvent("PLAYER_LOGIN")
 RPProc_SyncFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
 RPProc_SyncFrame:SetScript("OnEvent", function()
+    -- 2.9.10: clear the spell ID cache on login/world enter. Failures
+    -- (false) were otherwise frozen for the WHOLE session: if the
+    -- lookup failed early (spellbook/spell API not ready yet), the
+    -- range check for that spell stayed silently disabled all night.
+    for k in pairs(RPProc_SpellIDCache) do RPProc_SpellIDCache[k] = nil end
+    -- 2.9.16 M0.8: re-detect the client language on EVERY login/world
+    -- enter (the Forever loader can change it between sessions). Only
+    -- writes uiLangDetected; an explicit dropdown/choice (uiLang) and
+    -- Auto mode (nil) are never touched.
+    RPProc_DetectUILang()
     if RPProcDB and RPProcDB.sets and RPProcDB.sets ~= RPProc_Sets then
         RPProc_Sets = RPProcDB.sets
         RPProc_Global = RPProcDB.config or RPProc_Global
@@ -244,37 +332,60 @@ RPProc_SyncFrame:SetScript("OnEvent", function()
             local s = RPProc_Sets[k]
             if s and v.cat and s.cat == nil then s.cat = v.cat end
         end
-        RPProc_Debug("SV-Re-Sync: Laufzeit-Referenzen auf Client-Tabelle umgezogen")
+        -- 2.9.13: anglicize legacy cat values on the client table too
+        RPProc_MigrateCats(RPProc_Sets)
+        RPProc_Debug("SV re-sync: runtime references moved to client table")
     end
 end)
 
 ---------------------------------------------------------------------
--- Kernfunktion (wird aus Makros aufgerufen)
+-- Core function (called from macros)
 ---------------------------------------------------------------------
 
 local lastSay = 0
 
--- SET-AUFLOESUNG MIT KLASSEN-SUFFIX (2.9.4): Zwei Klassen koennen
--- denselben Zaubernamen haben (z.B. "Krankheit heilen" bei Priester
--- UND Schamane). Im Data-File heisst das klassenspezifische Set dann
---     ["Zaubersname#Klassenname"] = { ... }
--- ("#Priester", "#Schamane" ... wie die cat-Felder; alternativ der
--- englische Klassen-Token "#PRIEST"). Die Makros rufen RPProc wie
--- immer mit dem NAKTEN Zaubernamen auf. Der Engine prueft zuerst das
--- Set der EIGENEN Klasse und faellt sonst auf das allgemeine Set
--- zurueck. So spricht jeder Charakter in seiner eigenen Stimme,
--- obwohl der Client-Zaubername identisch ist.
+-- SET RESOLUTION WITH CLASS SUFFIX (2.9.4): two classes can share a
+-- spell name (e.g. "Krankheit heilen" for priest AND shaman). In the
+-- data file the class-specific set is then named
+--     ["Spellname#Classname"] = { ... }
+-- ("#Priester", "#Schamane" ... like the cat fields; alternatively
+-- the English class token "#PRIEST"). Macros call RPProc as always
+-- with the BARE spell name. The engine first checks the set of YOUR
+-- OWN class and otherwise falls back to the shared set. This way
+-- every character speaks in their own voice even though the client
+-- spell name is identical.
+-- 2.9.13: multi-locale class names. The "#Classname" suffix in a set
+-- key is CLIENT-LOCALIZED (a French client writes "#Prêtre"). To
+-- resolve the class set on any client we check ALL known names of
+-- the player's class, not just the localized name of this client.
+local RPProc_CLASS_LOCALE_NAMES = {
+    WARRIOR  = { "Krieger", "Warrior", "Guerrier", "Guerrero" },
+    PALADIN  = { "Paladin", "Paladín" },
+    HUNTER   = { "Jäger", "Hunter", "Chasseur", "Cazador" },
+    ROGUE    = { "Schurke", "Rogue", "Voleur", "Pícaro" },
+    PRIEST   = { "Priester", "Priest", "Prêtre", "Sacerdote" },
+    SHAMAN   = { "Schamane", "Shaman", "Chaman", "Chamán" },
+    MAGE     = { "Magier", "Mage", "Mago" },
+    WARLOCK  = { "Hexenmeister", "Warlock", "Démoniste", "Brujo" },
+    DRUID    = { "Druide", "Druid", "Druide", "Druida" },
+}
 local function RPProc_ResolveSet(setName)
     local set = RPProc_Sets[setName]
     local locClass, classToken = UnitClass("player")
-    -- 1) exakter Klassen-Token ("PRIEST"), 2) lokalisierte Klasse
-    --    ("Priester") - deckt deutsche UND englische Clients ab
-    for _, suffix in ipairs({ classToken, locClass }) do
-        if suffix then
-            local classSet = RPProc_Sets[setName .. "#" .. suffix]
-            if classSet then
-                return classSet
-            end
+    -- 1) exact class token ("PRIEST"), 2) localized class name,
+    --    3) all other locale names of the class (2.9.13)
+    local suffixes = {}
+    if classToken then table.insert(suffixes, classToken) end
+    if locClass then table.insert(suffixes, locClass) end
+    if classToken and RPProc_CLASS_LOCALE_NAMES[classToken] then
+        for _, n in ipairs(RPProc_CLASS_LOCALE_NAMES[classToken]) do
+            table.insert(suffixes, n)
+        end
+    end
+    for _, suffix in ipairs(suffixes) do
+        local classSet = RPProc_Sets[setName .. "#" .. suffix]
+        if classSet then
+            return classSet
         end
     end
     return set
@@ -283,81 +394,89 @@ end
 local function RPProc_Impl(setName, chance, forceUnit, channel, language)
     local set = RPProc_ResolveSet(setName)
     if not set then
-        RPProc_Debug("Unbekanntes Set '" .. tostring(setName) .. "'")
+        RPProc_Debug("Unknown set '" .. tostring(setName) .. "'")
         return
     end
-    if not RPProc_Global.enabled then RPProc_Debug("Addon ist AUS (/rpp on)"); return end
+    if not RPProc_Global.enabled then RPProc_Debug("Addon is OFF (/rpp on)"); return end
 
-    -- Ziel bestimmen: selfCast = immer Spieler, sonst mouseover/target
+    -- Determine target: selfCast = always the player, else mouseover/target
     local u
-    local targetIsFriend = true -- DualMode (2.9.5): entscheidet spaeter ueber den Zeilenpool
+    local targetIsFriend = true -- DualMode (2.9.5): decides the line pool later
     if set.selfCast then
         u = "player"
     elseif forceUnit and UnitExists(forceUnit) then
-        u = forceUnit -- explizites Ziel aus dem Makro, z.B. "player"
+        u = forceUnit -- explicit target from the macro, e.g. "player"
         targetIsFriend = RPProc_SafeCall(UnitIsFriend, "player", u) and true or false
     else
         u = UnitExists("mouseover") and "mouseover" or "target"
-        if not UnitExists(u) then RPProc_Debug("Kein Ziel (mouseover/target)"); return end
-        local friendly = UnitIsFriend("player", u)
-        targetIsFriend = friendly
+        if not UnitExists(u) then RPProc_Debug("No target (mouseover/target)"); return end
+        -- 2.9.10: UnitIsFriend wrapped in SafeCall here too (like the
+        -- forceUnit branch), otherwise a Forever edge case throws the
+        -- WHOLE proc instead of just this check.
+        local friendly = RPProc_SafeCall(UnitIsFriend, "player", u)
+        targetIsFriend = friendly and true or false
         if set.mode == "enemy" then
-            if friendly then RPProc_Debug("mode=enemy, aber Ziel ist freundlich"); return end
+            if friendly then RPProc_Debug("mode=enemy, but target is friendly"); return end
         elseif set.mode == "friend" then
             if UnitIsUnit(u, "player") then
                 if set.allowSelf ~= true then
-                    RPProc_Debug("Ziel = Spieler selbst, allowSelf nicht aktiv -> kein Proc")
+                    RPProc_Debug("Target = player yourself, allowSelf not active -> no proc")
                     return
                 end
-                u = "player" -- nur mit allowSelf=true: {name} = dein Name
+                u = "player" -- only with allowSelf=true: {name} = your name
             elseif not friendly then
-                RPProc_Debug("mode=friend, aber Ziel ist feindlich"); return end
+                RPProc_Debug("mode=friend, but target is hostile"); return end
         else
-            if UnitIsUnit(u, "player") then RPProc_Debug("Ziel = Spieler selbst, nicht erlaubt ohne selfCast"); return end
+            if UnitIsUnit(u, "player") then RPProc_Debug("Target = player yourself, not allowed without selfCast"); return end
         end
     end
 
-    -- -0.9) excludeAnimals: RP-Filter, pro Set optional excludeAnimals = true.
-    --     Wildtiere handeln nicht aus freiem Willen und koennen nicht
-    --     "im Namen des Lichts" angeklagt werden. Blockt Procs, wenn das
-    --     Ziel ein Wildtier ist. Fail-safe: Ist der Kreature-Typ nicht
-    --     lesbar (Secret-Value etc.), wird der Proc ebenfalls geblockt
-    --     (lieber schweigen als Unschuldige beschuldigen).
-    --     Typ-String ist lokalisiert, deutscher Client: "Wildtier".
-    --     Pruefen mit: /run print(UnitCreatureType("target"))
+    -- -0.9) excludeAnimals: RP filter, optional per set excludeAnimals = true.
+    --     Wild beasts do not act of free will and cannot be accused
+    --     "in the name of the Light". Blocks procs when the target is
+    --     a beast. Fail-safe: if the creature type is not readable
+    --     (secret value etc.), the proc is blocked as well (rather
+    --     stay silent than accuse the innocent).
+    --     The type string is localized. 2.9.13: multi-locale BEAST
+    --     table (DE/EN/FR/ES) instead of the German-only "Wildtier".
+    --     Check with: /run print(UnitCreatureType("target"))
+    local RPProc_BEAST_TYPES = {
+        ["Wildtier"] = true, ["Beast"] = true,
+        ["Bête"] = true, ["Bestia"] = true,
+    }
     if set.excludeAnimals then
         local ct = RPProc_SafeCall(UnitCreatureType, u)
-        local isAnimal = RPProc_SafeCall(function(v) return v == "Wildtier" end, ct)
+        local isAnimal = RPProc_SafeCall(function(v) return RPProc_BEAST_TYPES[v] == true end, ct)
         if isAnimal ~= false then
-            RPProc_Debug("excludeAnimals: Zieltyp '" .. tostring(ct)
-                .. "' (nil = nicht lesbar) -> kein Proc")
+            RPProc_Debug("excludeAnimals: target type '" .. tostring(ct)
+                .. "' (nil = not readable) -> no proc")
             return
         end
     end
 
-    -- -1) Pet-Check: pro Set optional petRequired = true -> nur proccen,
-    --     wenn ein Kampf-Pet aktiv ist (z.B. "Fass!" beim Jägermal+petattack)
-    --     oder petForbidden = true -> nur proccen, wenn KEIN Pet aktiv ist
-    --     (z.B. Beschwörungs-Sprüche beim Tier rufen).
+    -- -1) Pet check: optional per set petRequired = true -> only proc
+    --     when a combat pet is active (e.g. "Fass!" on hunter's mark +
+    --     petattack), or petForbidden = true -> only proc when NO pet
+    --     is active (e.g. summoning lines on Tier rufen).
     if (set.petRequired or set.petForbidden) and UnitExists then
         local hasPet = UnitExists("pet")
         if set.petRequired and not hasPet then
-            RPProc_Debug("Kein Kampf-Pet aktiv, petRequired nicht erfüllt")
+            RPProc_Debug("No combat pet active, petRequired not met")
             return
         end
         if set.petForbidden and hasPet then
-            RPProc_Debug("Kampf-Pet aktiv, petForbidden nicht erfüllt")
+            RPProc_Debug("Combat pet active, petForbidden not met")
             return
         end
     end
 
-    -- 0) Skill-Check: nur proccen, wenn der Zauber einsetzbar ist.
-    --    Robust gegen fehlende/andere Spell-APIs (SafeCall).
-    --    Wichtig: /wirken laeuft VOR /run im Makro, der Zauber ist beim
-    --    Check also evtl. schon gecastet und auf Cooldown. Cooldown heisst
-    --    "gerade benutzt" -> Proc erlauben. Kein Cooldown + nicht benutzbar
-    --    heisst echter Fehlschlag (kein Mana etc.) -> Proc unterdruecken.
-    --    spell = "Anderer Name" -> ueberschreiben, spell = false -> Check abschalten
+    -- 0) Skill check: only proc when the spell is usable.
+    --    Robust against missing/other spell APIs (SafeCall).
+    --    Important: /wirken runs BEFORE /run in the macro, so the
+    --    spell may already be cast and on cooldown at check time.
+    --    On cooldown means "just used" -> allow the proc. No cooldown
+    --    + not usable means a real failure (no mana etc.) -> suppress.
+    --    spell = "Other Name" -> override, spell = false -> disable check
     local spell = set.spell
     if spell == nil then spell = setName end
     if spell then
@@ -367,72 +486,72 @@ local function RPProc_Impl(setName, chance, forceUnit, channel, language)
 
         local usable, noMana = RPProc_SafeCall(usableFn, spell)
         if usable == nil then
-            RPProc_Debug("Zauber '" .. tostring(spell) .. "' nicht pruefbar (API fehlt/Fehler/unbekannt), Check uebersprungen")
+            RPProc_Debug("Spell '" .. tostring(spell) .. "' not checkable (API missing/error/unknown), check skipped")
         elseif usable == false then
-            -- Fall A: Ressource fehlt (noMana = 1 bei Wut/Mana-Mangel).
-            -- Makro-Reihenfolge /wirken -> /run heisst: Wir laufen NACH dem
-            -- Cast, die Wut/Energie wurde sehr wahrscheinlich eben fuer
-            -- genau diesen Cast ausgegeben (Wut-Spells haben oft KEINEN
-            -- Cooldown, der alte "gerade benutzt"-Test greift dort nie).
-            -- -> Proc erlauben.
+            -- Case A: resource missing (noMana = 1 on rage/mana shortage).
+            -- Macro order /wirken -> /run means: we run AFTER the cast,
+            -- the rage/energy was very likely just spent on exactly this
+            -- cast (rage spells often have NO cooldown, so the old
+            -- "just used" test never applies to them).
+            -- -> Allow the proc.
             if noMana then
-                RPProc_Debug("Zauber '" .. tostring(spell) .. "' ohne Ressource (eben verbraucht) - vermutlich gerade gecastet, Proc erlaubt")
+                RPProc_Debug("Spell '" .. tostring(spell) .. "' without resource (just spent) - likely just cast, proc allowed")
             else
-            -- Fall B: anderer Grund (Haltung/Bedingung). Cooldown abfragen:
-            -- alte API liefert Zahl, neue (C_Spell) evtl. eine Tabelle mit
-            -- startTime/duration -> normalisieren
+            -- Case B: other reason (stance/condition). Query cooldown:
+            -- old API returns a number, new (C_Spell) maybe a table with
+            -- startTime/duration -> normalize
             local start = RPProc_SafeCall(cdFn, spell)
             if type(start) == "table" then
                 start = start.startTime or start.duration or 0
             end
-            -- FIX 2.9-SecretValueFix: Manche Clients (Forever) liefern den
-            -- Cooldown als "secret number value"; JEGLICHER direkte
-            -- Vergleich wirft dann "attempt to compare local 'start'
-            -- (a secret number value)". Der Vergleich selbst muss daher
-            -- in pcall (SafeCall). Schlägt er fehl, gilt der Wert als
-            -- "kein CD" -> Fallback-Pfad prüft weiter.
+            -- FIX 2.9 secret value fix: some clients (Forever) return
+            -- the cooldown as a "secret number value"; ANY direct
+            -- comparison then throws "attempt to compare local 'start'
+            -- (a secret number value)". The comparison itself must
+            -- therefore run in pcall (SafeCall). If it fails, the value
+            -- counts as "no CD" -> the fallback path keeps checking.
             local startIsZero = RPProc_SafeCall(function(v) return v == nil or v == 0 end, start)
             if startIsZero == nil then startIsZero = true end
             if startIsZero then
-                -- Fallback: Manche Clients (Forever) liefern bei IsUsableSpell
-                -- KEINEN 2. Rueckgabewert (noMana immer nil) -> Fall A greift
-                -- nie. Bei Wut-/Energie-Klassen (UnitPowerType 1/3) bedeutet
-                -- "nicht einsetzbar" direkt nach /wirken fast immer: Die
-                -- Ressource wurde eben fuer den Cast verbraucht -> Proc
-                -- erlauben. Mana-Klassen behalten die strenge Pruefung.
+                -- Fallback: some clients (Forever) return NO 2nd value
+                -- from IsUsableSpell (noMana always nil) -> case A never
+                -- applies. For rage/energy classes (UnitPowerType 1/3),
+                -- "not usable" right after /wirken almost always means:
+                -- the resource was just spent on the cast -> allow the
+                -- proc. Mana classes keep the strict check.
                 local powerType = RPProc_SafeCall(UnitPowerType, "player")
-                -- FIX 2.9: powerType kann ebenso Secret-Value sein ->
-                -- Vergleich in pcall verpacken
+                -- FIX 2.9: powerType can also be a secret value ->
+                -- wrap the comparison in pcall
                 local isRageOrEnergy = RPProc_SafeCall(function(v) return v == 1 or v == 3 end, powerType)
                 if isRageOrEnergy then
-                    RPProc_Debug("Zauber '" .. tostring(spell) .. "' nicht einsetzbar, kein Cooldown, Wut-/Energie-Klasse ("
-                        .. tostring(powerType) .. ") - vermutlich eben verbraucht, Proc erlaubt"
+                    RPProc_Debug("Spell '" .. tostring(spell) .. "' not usable, no cooldown, rage/energy class ("
+                        .. tostring(powerType) .. ") - likely just spent, proc allowed"
                         .. " [usable=" .. tostring(usable) .. ", noMana=" .. tostring(noMana) .. "]")
-                    -- weiter zum Proc
+                    -- continue to the proc
                 else
-                    RPProc_Debug("Zauber '" .. tostring(spell) .. "' nicht einsetzbar (Bedingung), kein Cooldown"
+                    RPProc_Debug("Spell '" .. tostring(spell) .. "' not usable (condition), no cooldown"
                         .. " [usable=" .. tostring(usable) .. ", noMana=" .. tostring(noMana)
                         .. ", power=" .. tostring(powerType) .. "]")
-                    return -- echter Fehlschlag
+                    return -- real failure
                 end
             end
-            -- sonst: auf Cooldown = gerade gecastet, Proc erlauben
-            end -- Fall B
+            -- otherwise: on cooldown = just cast, allow the proc
+            end -- case B
         end
 
         if u ~= "player" then
             local inRange = RPProc_SafeCall(rangeFn, spell, u)
             if inRange == nil then
-                -- Name nicht aufloesbar (Forever-Client) -> per Spell-ID
+                -- name not resolvable (Forever client) -> via spell ID
                 local sid = RPProc_ResolveSpellID(spell)
                 if sid then
                     inRange = RPProc_SafeCall(rangeFn, sid, u)
                 end
             end
-            -- FIX 2.9: inRange kann Secret-Value sein -> Vergleich in pcall
+            -- FIX 2.9: inRange can be a secret value -> compare in pcall
             local outOfRange = RPProc_SafeCall(function(v) return v == 0 or v == false end, inRange)
             if outOfRange then
-                RPProc_Debug("Ziel ausser Reichweite fuer '" .. tostring(spell) .. "'"
+                RPProc_Debug("Target out of range for '" .. tostring(spell) .. "'"
                     .. " [inRange=" .. tostring(inRange) .. "]")
                 return
             end
@@ -440,38 +559,38 @@ local function RPProc_Impl(setName, chance, forceUnit, channel, language)
 
         local deadOrGhost = RPProc_SafeCall(UnitIsDeadOrGhost, u)
         if not set.allowDead and deadOrGhost then
-            RPProc_Debug("Ziel ist tot, allowDead nicht gesetzt")
+            RPProc_Debug("Target is dead, allowDead not set")
             return
         end
     end
 
-    -- 1) Globale Proc-Chance
+    -- 1) Global proc chance
     if random(100) > (RPProc_Global.globalChance or 100) then
-        RPProc_Debug("Globale Chance (" .. tostring(RPProc_Global.globalChance) .. "%) verfehlt")
+        RPProc_Debug("Global chance (" .. tostring(RPProc_Global.globalChance) .. "%) missed")
         return
     end
 
-    -- 2) Globaler Cooldown (Anti-Spam bei schnellen Zauberketten)
+    -- 2) Global cooldown (anti-spam for fast cast chains)
     local cd = RPProc_Global.cooldown or 0
     local now = GetTime()
     if cd > 0 and (now - lastSay) < cd then
-        RPProc_Debug("Globaler Cooldown aktiv (" .. string.format("%.1f", cd - (now - lastSay)) .. "s restlich)")
+        RPProc_Debug("Global cooldown active (" .. string.format("%.1f", cd - (now - lastSay)) .. "s remaining)")
         return
     end
 
-    -- 3) Skill-/Set-Chance (Makro-Parameter schlägt Set-Standard)
+    -- 3) Skill/set chance (macro parameter beats set default)
     local c = chance or set.chance or 15
     if random(100) > c then
-        RPProc_Debug("Proc-Set-Chance (" .. tostring(c) .. "%) verfehlt")
+        RPProc_Debug("Proc set chance (" .. tostring(c) .. "%) missed")
         return
     end
     RPProc_Debug("PROC! " .. tostring(setName))
 
-    -- 3b) Fluestermodus (2.9.9): Proc-Roll und Drosselung liefen wie
-    --     gehabt ueber das Skill-Set, aber statt des Spruchs geht eine
-    --     Zeile aus "Emote Geflüster" ueber den EMOTE-Kanal raus (nur
-    --     Chatfenster, keine Sprechblase). Override-Prinzip: ein Set,
-    --     alle Klassen, alle Situationen.
+    -- 3b) Whisper mode (2.9.9): proc roll and throttle still run
+    --     through the skill set as before, but instead of the line a
+    --     line from "Emote Geflüster" goes out via the EMOTE channel
+    --     (chat window only, no speech bubble). Override principle:
+    --     one set, all classes, all situations.
     if RPProc_Global.whisper then
         local eset = RPProc_Sets["Emote Geflüster"]
         if eset and eset.messages and table.getn(eset.messages) > 0 then
@@ -482,26 +601,38 @@ local function RPProc_Impl(setName, chance, forceUnit, channel, language)
         end
     end
 
-    -- 4) Spruch wählen und Platzhalter ersetzen
-    --    DualMode (2.9.5): Hat ein Set ein messagesEnemy-Feld, waehlt der
-    --    Engine bei feindlichem Ziel diesen Zeilenpool, bei freundlichem
-    --    (oder ohne messagesEnemy) wie bisher set.messages. So kann EIN
-    --    Zauber mit EINEM Makro je nach Ziel unterschiedlich sprechen.
+    -- 4) Pick a line and replace placeholders
+    --    DualMode (2.9.5): if a set has a messagesEnemy field, the
+    --    engine picks that line pool for hostile targets, and as
+    --    before set.messages for friendly ones (or without
+    --    messagesEnemy). One spell with one macro can speak
+    --    differently depending on the target.
     local pool = set.messages
     if targetIsFriend == false and set.messagesEnemy ~= nil then
         pool = set.messagesEnemy
-        RPProc_Debug("DualMode: Feind-Zeilenpool aktiv")
+        RPProc_Debug("DualMode: enemy line pool active")
     end
     local n = pool and table.getn(pool) or 0
     if n == 0 then return end
-    lastSay = now
+    -- 2.9.10: set lastSay only AFTER a successful send (below).
+    -- It used to sit here: if gsub/SendChatMessage threw an error,
+    -- the failure consumed the global cooldown WITHOUT output ->
+    -- long fights went silent while proc debug kept running (BFD report).
     local msg = pool[random(n)]
+    -- 2.9.10: pool hole check. If a pool has a hole (nil entry, e.g.
+    -- after manual edits), random() could hit nil -> gsub(nil) threw
+    -- "bad argument #1" (caught, but a failure without output).
+    if type(msg) ~= "string" then
+        RPProc_Debug("Line pool of '" .. tostring(setName)
+            .. "' has a hole/non-string (pool size " .. n .. ") -> no proc")
+        return
+    end
     msg = gsub(msg, "{name}", UnitName(u) or "")
-    msg = gsub(msg, "{ziel}", UnitName(u) or "") -- 2.9.6: verstaendlicher Alias fuer {name}
+    msg = gsub(msg, "{ziel}", UnitName(u) or "") -- 2.9.6: readable alias for {name}
     msg = gsub(msg, "{me}", UnitName("player") or "")
 
-    -- 5) Ausgabe im konfigurierten Channel und in der gewählten Sprache
-    --    Priorität: Makro-Parameter > Set-Eintrag > RPProc_Global.language
+    -- 5) Output in the configured channel and chosen language
+    --    Priority: macro parameter > set entry > RPProc_Global.language
     local chan = channel or set.channel or "SAY"
     local langIdx = RPProc_LanguageIndex(language or set.language or
         RPProc_Global.language)
@@ -510,60 +641,68 @@ local function RPProc_Impl(setName, chance, forceUnit, channel, language)
     else
         SendChatMessage(msg, chan, langIdx)
     end
+    -- 2.9.10: throttle stamp only on successful output, so failed
+    -- attempts (caught by pcall) do not consume the throttle.
+    lastSay = now
+    RPProc_Debug("Sent [" .. tostring(chan) .. "]: " .. msg)
 end
 
--- Oeffentlicher Wrapper: faengt Fehler ab, damit RPProc nie mehr STILL
--- stirbt. Kommt es doch zu einem Lua-Fehler, steht die Meldung mit
--- Fehlerursache im Chat, statt dass gar nichts passiert.
+-- Public wrapper: catches errors so RPProc never dies SILENTLY again.
+-- If a Lua error still happens, the message with the error cause
+-- appears in chat instead of nothing at all.
 function RPProc(setName, chance, forceUnit, channel, language)
     local ok, err = pcall(RPProc_Impl, setName, chance, forceUnit, channel, language)
     if not ok then
-        DEFAULT_CHAT_FRAME:AddMessage("RPProc [error]: " .. tostring(err))
+        -- 2.9.10: also report the set name so it is clear WHICH call
+        -- failed (field-test diagnosis instead of a blind stack fragment).
+        DEFAULT_CHAT_FRAME:AddMessage("RPProc [error] in '" .. tostring(setName)
+            .. "': " .. tostring(err))
     end
 end
 
--- Sprachname ("Zwergisch") in die Sprach-ID des Clients auflösen.
--- WICHTIG (Forever-Client): Sprach-NAMEN sind dort nicht verlaesslich
--- aufloesbar (GetLanguageList fehlt, alte Liste liefert falsche IDs).
--- Empfehlung: language = NUMMER (globale Sprach-ID). Verifizierte/
--- plausible Tabelle (Retail-IDs, 6+7 auf Forever verifiziert):
--- 1 Orkisch, 2 Darnassisch, 3 Taurisch, 6 Zwergisch, 7 Gemeinsprache,
--- 10 Thalassisch, 13 Gnomisch, 14 Zandali, 33 Verlassenen.
--- Gegenpruefen per /rpp langtest <ID>.
--- Ungültige/unbekannte Namen liefern nil = aktuelle Standardsprache.
+-- Resolve a language NAME ("Zwergisch") to the client's language ID.
+-- IMPORTANT (Forever client): language NAMES are not reliably
+-- resolvable there (GetLanguageList missing, the old list returns
+-- wrong IDs).
+-- Recommendation: language = NUMBER (global language ID). Verified/
+-- plausible table (retail IDs, 6+7 verified on Forever):
+-- 1 Orcish, 2 Darnassian, 3 Taur-ahe, 6 Dwarvish, 7 Common,
+-- 10 Thalassian, 13 Gnomish, 14 Zandali, 33 Gutterspeak.
+-- Cross-check with /rpp langtest <ID>.
+-- Invalid/unknown names return nil = current default language.
 function RPProc_LanguageIndex(name)
-    if type(name) == "number" then return name end -- Sprach-ID direkt
+    if type(name) == "number" then return name end -- language ID directly
     if not name then return nil end
-    -- Stufe 1 (modern): GetLanguageList() liefert {languageID, name}-Tabellen
+    -- Stage 1 (modern): GetLanguageList() returns {languageID, name} tables
     if GetLanguageList then
         for _, lang in ipairs(GetLanguageList()) do
             if lang.name == name then return lang.languageID end
         end
     end
-    -- Stufe 2 (klassisch): persoenliche Sprachliste (Achtung: IDs evtl.
-    -- inkompatibel zu SendChatMessage, siehe Historie)
+    -- Stage 2 (classic): personal language list (careful: IDs possibly
+    -- incompatible with SendChatMessage, see history)
     if not GetNumLanguages then return nil end
     for i = 1, GetNumLanguages() do
         if GetLanguageByIndex(i) == name then return i end
     end
     if RPProc_Global.debug then
-        DEFAULT_CHAT_FRAME:AddMessage("RPProc: Sprache '" .. name ..
-            "' nicht gefunden, nutze Standardsprache")
+        DEFAULT_CHAT_FRAME:AddMessage("RPProc: language '" .. name ..
+            "' not found, using default language")
     end
     return nil
 end
 
 ---------------------------------------------------------------------
--- Slash-Befehle: /rpp <set> [chance] | Steuerung | Editor
+-- Slash commands: /rpp <set> [chance] | control | editor
 ---------------------------------------------------------------------
 
 SLASH_RPPROC1 = "/rpp"
 
--- 2.9.7: Reseed als globale Funktion, damit /rpp reseed und der
--- Reseed-Button im UI dieselbe Logik nutzen. Ueberschreibt ALLE
--- Seed-Sets in der DB (inkl. eigener In-Game-Aenderungen an
--- diesen Sets!); selbst angelegte Sets bleiben unberuehrt.
--- Rueckgabe: Anzahl der ueberschriebenen Sets.
+-- 2.9.7: reseed as a global function so /rpp reseed and the reseed
+-- button in the UI share the same logic. Overwrites ALL seed sets
+-- in the DB (including your own in-game changes to those sets!);
+-- self-created sets remain untouched.
+-- Returns: the number of overwritten sets.
 function RPProc_Reseed()
     local n = 0
     for k, v in pairs(RPProc_Seed) do
@@ -573,7 +712,7 @@ function RPProc_Reseed()
     return n
 end
 
--- Hilfsfunktion: ersten Namen (ggf. in Anführungszeichen) vom Rest trennen
+-- Helper: split the first name (optionally quoted) from the rest
 local function RPProc_SplitName(args)
     local setName, rest = string.match(args, '^"([^"]+)"%s*(.*)$')
     if not setName then
@@ -588,8 +727,8 @@ end
 
 local function RPProc_ShowSet(setName)
     local set = RPProc_ResolveSet(setName)
-    if not set then RPProc_Msg("Set '" .. tostring(setName) .. "' nicht gefunden"); return end
-    RPProc_Msg("Set \"" .. setName .. "\": Chance " .. tostring(set.chance or 15) ..
+    if not set then RPProc_Msg("Set '" .. tostring(setName) .. "' not found"); return end
+    RPProc_Msg("Set \"" .. setName .. "\": chance " .. tostring(set.chance or 15) ..
         "% | mode " .. tostring(set.mode or "-") ..
         " | selfCast " .. tostring(set.selfCast or false) ..
         " | channel " .. tostring(set.channel or "SAY") ..
@@ -598,9 +737,9 @@ local function RPProc_ShowSet(setName)
         " petForbidden=" .. tostring(set.petForbidden or false) ..
         " allowDead=" .. tostring(set.allowDead or false) ..
         " allowSelf=" .. tostring(set.allowSelf == true) ..
-        " spell=" .. tostring(set.spell ~= nil and set.spell or "(Setname)"))
+        " spell=" .. tostring(set.spell ~= nil and set.spell or "(set name)"))
     if not set.messages or table.getn(set.messages) == 0 then
-        RPProc_Msg("  (keine Sprüche, /rpp addmsg \"" .. setName .. "\" <Text>)")
+        RPProc_Msg("  (no lines, /rpp addmsg \"" .. setName .. "\" <text>)")
     else
         for i, m in ipairs(set.messages) do
             RPProc_Msg("  " .. i .. ". " .. m)
@@ -618,38 +757,38 @@ local function RPProc_ParseValue(val)
 end
 
 local function RPProc_EditHandler(args)
-    -- args: <subcommand> <set> ...  bereits getrimmt
+    -- args: <subcommand> <set> ...  already trimmed
     local sub, rest = string.match(args, '^(%S+)%s*(.*)$')
     sub = string.lower(sub or "")
-    -- Bei leerer Eingabe ("/rpp" ohne Argumente) liefert das Muster nil:
-    -- Frueh-Ausstieg VOR dem gsub, sonst crasht string.gsub(nil).
+    -- On empty input ("/rpp" without arguments) the pattern returns nil:
+    -- early exit BEFORE the gsub, otherwise string.gsub(nil) crashes.
     if sub == "" then return false end
     rest = string.gsub(rest or "", "^%s*(.-)%s*$", "%1")
 
     if sub == "add" then
         local setName = string.match(rest, '^"([^"]+)"$') or (rest ~= "" and rest or nil)
-        if not setName or setName == "" then RPProc_Msg('Benutzung: /rpp add "Setname"'); return true end
-        if RPProc_Sets[setName] then RPProc_Msg("Set existiert bereits: \"" .. setName .. "\""); return true end
+        if not setName or setName == "" then RPProc_Msg('Usage: /rpp add "SetName"'); return true end
+        if RPProc_Sets[setName] then RPProc_Msg("Set already exists: \"" .. setName .. "\""); return true end
         RPProc_Sets[setName] = { chance = 15, messages = {} }
-        RPProc_Msg("Set angelegt: \"" .. setName .. "\" (Chance 15). Sprüche: /rpp addmsg \"" .. setName .. "\" <Text>")
+        RPProc_Msg("Set created: \"" .. setName .. "\" (chance 15). Lines: /rpp addmsg \"" .. setName .. "\" <text>")
         return true
     end
 
     if sub == "del" or sub == "delete" then
         local setName = string.match(rest, '^"([^"]+)"$') or rest
-        if not RPProc_Sets[setName] then RPProc_Msg("Set nicht gefunden: " .. tostring(setName)); return true end
+        if not RPProc_Sets[setName] then RPProc_Msg("Set not found: " .. tostring(setName)); return true end
         RPProc_Sets[setName] = nil
-        RPProc_Msg("Set gelöscht: \"" .. setName .. "\" (beim Logout gespeichert)")
+        RPProc_Msg("Set deleted: \"" .. setName .. "\" (saved on logout)")
         return true
     end
 
     if sub == "addmsg" then
         local setName, msg = RPProc_SplitName(rest)
         local set = setName and RPProc_Sets[setName]
-        if not set then RPProc_Msg('Benutzung: /rpp addmsg "Setname" <Spruchtext mit {ziel}/{name}/{me}>'); return true end
-        if msg == "" then RPProc_Msg("Leerer Spruch, nichts hinzugefügt"); return true end
+        if not set then RPProc_Msg('Usage: /rpp addmsg "SetName" <line text with {ziel}/{name}/{me}>'); return true end
+        if msg == "" then RPProc_Msg("Empty line, nothing added"); return true end
         table.insert(set.messages, msg)
-        RPProc_Msg("Spruch hinzugefügt (" .. table.getn(set.messages) .. " Stück): " .. msg)
+        RPProc_Msg("Line added (" .. table.getn(set.messages) .. " total): " .. msg)
         return true
     end
 
@@ -657,12 +796,12 @@ local function RPProc_EditHandler(args)
         local setName, idxStr = RPProc_SplitName(rest)
         local set = setName and RPProc_Sets[setName]
         local idx = tonumber(idxStr)
-        if not set or not idx then RPProc_Msg('Benutzung: /rpp delmsg "Setname" <Nr.> (Nummern per /rpp show)'); return true end
+        if not set or not idx then RPProc_Msg('Usage: /rpp delmsg "SetName" <no.> (numbers via /rpp show)'); return true end
         if idx < 1 or idx > table.getn(set.messages) then
-            RPProc_Msg("Nummer " .. idx .. " gibt es nicht (1 bis " .. table.getn(set.messages) .. ")")
+            RPProc_Msg("Number " .. idx .. " does not exist (1 to " .. table.getn(set.messages) .. ")")
             return true
         end
-        RPProc_Msg("Spruch gelöscht: " .. set.messages[idx])
+        RPProc_Msg("Line deleted: " .. set.messages[idx])
         table.remove(set.messages, idx)
         return true
     end
@@ -671,9 +810,9 @@ local function RPProc_EditHandler(args)
         local setName, numStr = RPProc_SplitName(rest)
         local set = setName and RPProc_Sets[setName]
         local num = tonumber(numStr)
-        if not set or not num then RPProc_Msg('Benutzung: /rpp chance "Setname" 0-100'); return true end
+        if not set or not num then RPProc_Msg('Usage: /rpp chance "SetName" 0-100'); return true end
         set.chance = num
-        RPProc_Msg("Chance für \"" .. setName .. "\": " .. num .. "%")
+        RPProc_Msg("Chance for \"" .. setName .. "\": " .. num .. "%")
         return true
     end
 
@@ -682,7 +821,7 @@ local function RPProc_EditHandler(args)
         local set = setName and RPProc_Sets[setName]
         local key, val = string.match(kv, '^(%S+)=(.*)$')
         if not set or not key then
-            RPProc_Msg('Benutzung: /rpp opt "Setname" key=value | keys: chance mode selfCast channel language petRequired petForbidden allowDead spell')
+            RPProc_Msg('Usage: /rpp opt "SetName" key=value | keys: chance mode selfCast channel language petRequired petForbidden allowDead spell')
             return true
         end
         key = string.lower(key)
@@ -690,32 +829,32 @@ local function RPProc_EditHandler(args)
             language=true, petrequired=true, petforbidden=true, allowdead=true,
             allowself=true, spell=true }
         if not allowed[key] then
-            RPProc_Msg("Unbekannter Key: " .. key)
+            RPProc_Msg("Unknown key: " .. key)
             return true
         end
-        -- Kombi-Keys normalisieren (selfcast -> selfCast usw.)
+        -- normalize combined keys (selfcast -> selfCast etc.)
         local fixes = { selfcast="selfCast", petrequired="petRequired",
             petforbidden="petForbidden", allowdead="allowDead", allowself="allowSelf" }
         key = fixes[key] or key
         set[key] = RPProc_ParseValue(val)
-        RPProc_Msg(key .. " = " .. tostring(set[key]) .. " für \"" .. setName .. "\"")
+        RPProc_Msg(key .. " = " .. tostring(set[key]) .. " for \"" .. setName .. "\"")
         return true
     end
 
     if sub == "show" then
-        -- Anführungszeichen um den Set-Namen entfernen (wie bei den anderen Befehlen)
+        -- remove quotes around the set name (like the other commands)
         local setName = string.match(rest, '^"(.+)"$') or rest
         RPProc_ShowSet(setName)
         return true
     end
 
     if sub == "reseed" then
-        -- Wartungsmodus bis Release: Der Seed in RPProc.lua ist die
-        -- Quelle der Wahrheit. Logik in RPProc_Reseed() (2.9.7),
-        -- UI offen? Schliessen + neu oeffnen, damit die Anzeige die
-        -- neuen Daten liest (Reseed-Button im UI macht das selbst).
+        -- Maintenance mode until release: the seed in RPProcData.lua is
+        -- the source of truth. Logic in RPProc_Reseed() (2.9.7),
+        -- UI open? Close + reopen so the view reads the new data
+        -- (the reseed button in the UI does that itself).
         local n = RPProc_Reseed()
-        RPProc_Msg("Seed neu eingespielt: " .. n .. " Sets ueberschrieben. Eigene Sets unangetastet.")
+        RPProc_Msg("Seed re-imported: " .. n .. " sets overwritten. Own sets untouched.")
         return true
     end
 
@@ -723,67 +862,88 @@ local function RPProc_EditHandler(args)
         if RPProcUI_Toggle then
             RPProcUI_Toggle()
         else
-            RPProc_Msg("UI nicht geladen: RPProcUI.lua fehlt oder ist in der .toc nicht eingetragen")
+            RPProc_Msg("UI not loaded: RPProcUI.lua missing or not listed in the .toc")
         end
+        return true
+    end
+
+    -- 2.9.14 M0.7: UI language switch. "/rpp lang" stays reserved
+    -- for M1 (message language), hence the separate uilang command.
+    if sub == "uilang" then
+        local l = string.lower(rest or "")
+        if l ~= "de" and l ~= "en" and l ~= "fr" and l ~= "es" and l ~= "auto" then
+            RPProc_Msg("Usage: /rpp uilang auto|de|en|fr|es - currently: "
+                .. tostring(RPProc_Global.uiLang or ("Auto/" .. tostring(RPProc_Global.uiLangDetected))))
+            return true
+        end
+        if l == "auto" then
+            RPProc_Global.uiLang = nil
+            RPProc_Msg("UI language: Auto (detected: "
+                .. tostring(RPProc_DetectUILang()) .. ") - follows the client language at every login")
+        else
+            RPProc_Global.uiLang = l
+            RPProc_Msg("UI language: " .. l .. " (saved, overrides Auto; editor texts; chat messages stay English until M1)")
+        end
+        if RPProcUI_Invalidate then RPProcUI_Invalidate() end
         return true
     end
 
     if sub == "cooldown" then
         local num = tonumber(rest)
-        if not num then RPProc_Msg("Benutzung: /rpp cooldown <Sekunden> (0 = aus), aktuell " .. tostring(RPProc_Global.cooldown)); return true end
+        if not num then RPProc_Msg("Usage: /rpp cooldown <seconds> (0 = off), currently " .. tostring(RPProc_Global.cooldown)); return true end
         RPProc_Global.cooldown = num
-        RPProc_Msg("Globaler Cooldown: " .. num .. "s")
+        RPProc_Msg("Global cooldown: " .. num .. "s")
         return true
     end
 
     if sub == "globalchance" then
         local num = tonumber(rest)
-        if not num then RPProc_Msg("Benutzung: /rpp globalchance 0-100, aktuell " .. tostring(RPProc_Global.globalChance)); return true end
+        if not num then RPProc_Msg("Usage: /rpp globalchance 0-100, currently " .. tostring(RPProc_Global.globalChance)); return true end
         RPProc_Global.globalChance = num
-        RPProc_Msg("Globale Chance: " .. num .. "%")
+        RPProc_Msg("Global chance: " .. num .. "%")
         return true
     end
 
     if sub == "langtest" then
-        -- Sprach-Discovery fuer den Forever-Client: Sprach-NAMEN sind dort
-        -- nicht zuverlaessig aufloesbar, nur nummerische IDs zaehlen.
-        -- Das sendet eine SAY-Nachricht in der gewuenschten ID; im Chat
-        -- steht die Sprache als [Tag] -> alle IDs in einer Minute testen.
+        -- Language discovery for the Forever client: language NAMES are
+        -- not reliably resolvable there, only numeric IDs count.
+        -- This sends a SAY message in the desired ID; the chat shows
+        -- the language as a [tag] -> test all IDs in one minute.
         local id = tonumber(rest)
         if not id then
-            RPProc_Msg('Benutzung: /rpp langtest <Sprach-ID> (sendet eine SAY-Nachricht in dieser Sprache)')
+            RPProc_Msg('Usage: /rpp langtest <language ID> (sends a SAY message in that language)')
             return true
         end
-        local ok, err = pcall(SendChatMessage, "Sprachtest, ID " .. id .. "!", "SAY", id)
+        local ok, err = pcall(SendChatMessage, "Language test, ID " .. id .. "!", "SAY", id)
         if ok then
-            RPProc_Msg("Sprachtest gesendet (ID " .. id .. "): Chat-Ausgabe beachten, dort steht der Sprach-Tag.")
+            RPProc_Msg("Language test sent (ID " .. id .. "): watch the chat output, it shows the language tag.")
         else
-            RPProc_Msg("Sprach-ID " .. id .. " abgelehnt: " .. tostring(err))
+            RPProc_Msg("Language ID " .. id .. " rejected: " .. tostring(err))
         end
         return true
     end
 
     if sub == "help" then
-        RPProc_Msg("Editor: /rpp ui | reseed | langtest | add/del/addmsg/delmsg/chance/opt/show + cooldown/globalchance | Test: /rpp <Set> [Chance] | siehe Dateikopf")
+        RPProc_Msg("Editor: /rpp ui | reseed | langtest | add/del/addmsg/delmsg/chance/opt/show + cooldown/globalchance + uilang de/en/fr/es | Test: /rpp <set> [chance] | see file header")
         return true
     end
 
-    return false -- kein Editor-Befehl, Standard-Verarbeitung laeuft weiter
+    return false -- no editor command, standard processing continues
 end
 
 local function SlashHandler(args)
     args = string.gsub(args, "^%s*(.-)%s*$", "%1")
-    -- Hinten stehende Zahl = Chance, der Rest (mit Leerzeichen) = Set-Name
+    -- trailing number = chance, the rest (with spaces) = set name
     local chanceNum = tonumber(string.match(args, "(%d+)%s*$"))
     local name = string.gsub(args, "%s+%d+%s*$", "")
     if name == "langs" then
-        RPProc_Msg("Verfügbare Sprachen:")
+        RPProc_Msg("Available languages:")
         if GetNumLanguages then
             for i = 1, GetNumLanguages() do
                 DEFAULT_CHAT_FRAME:AddMessage("  " .. GetLanguageByIndex(i))
             end
         end
-        RPProc_Msg("Forever: Sprach-IDs als Zahl verwenden (6 = Zwergisch laut Recherche)")
+        RPProc_Msg("Forever: use language IDs as numbers (6 = Dwarvish per research)")
         return
     end
     if name == "on" or name == "off" or name == "toggle" then
@@ -792,8 +952,8 @@ local function SlashHandler(args)
         else
             RPProc_Global.enabled = (name == "on")
         end
-        RPProc_Msg((RPProc_Global.enabled and "AKTIV" or "AUS") ..
-            " (Sprüche " .. (RPProc_Global.enabled and "proccen" or "unterdrückt") .. ")")
+        RPProc_Msg((RPProc_Global.enabled and "ON" or "OFF") ..
+            " (lines " .. (RPProc_Global.enabled and "proc" or "suppressed") .. ")")
         return
     end
     if name == "whisper" or name == "whisper on" or name == "whisper off" or name == "whisper toggle" then
@@ -802,8 +962,8 @@ local function SlashHandler(args)
         else
             RPProc_Global.whisper = (name == "whisper on")
         end
-        RPProc_Msg("Flüstermodus " .. (RPProc_Global.whisper and "AN" or "AUS") ..
-            " (" .. (RPProc_Global.whisper and "Geflüster-Emote statt Spruch, nur Chatfenster" or "Sprüche wieder normal im SAY") .. ")")
+        RPProc_Msg("Whisper mode " .. (RPProc_Global.whisper and "ON" or "OFF") ..
+            " (" .. (RPProc_Global.whisper and "murmur emote instead of a line, chat window only" or "lines back to normal in SAY") .. ")")
         return
     end
     if name == "debug" or name == "debug on" or name == "debug off" or name == "debug toggle" then
@@ -812,42 +972,42 @@ local function SlashHandler(args)
         else
             RPProc_Global.debug = (name == "debug on")
         end
-        RPProc_Msg("Debug " .. (RPProc_Global.debug and "AN" or "AUS") ..
-            " (Diagnose-Meldungen " .. (RPProc_Global.debug and "sichtbar" or "unterdrückt") .. ")")
+        RPProc_Msg("Debug " .. (RPProc_Global.debug and "ON" or "OFF") ..
+            " (diagnostic messages " .. (RPProc_Global.debug and "visible" or "suppressed") .. ")")
         return
     end
-    -- Editor-Befehle (add, addmsg, del, delmsg, chance, opt, show,
+    -- Editor commands (add, addmsg, del, delmsg, chance, opt, show,
     -- cooldown, globalchance, help)
     if RPProc_EditHandler(args) then return end
     if name ~= "" and RPProc_Sets[name] then
         RPProc(name, chanceNum)
         return
     end
-    RPProc_Msg("Sets (gespeichert in SavedVariables):")
+    RPProc_Msg("Sets (stored in SavedVariables):")
     local keys = {}
     for k in pairs(RPProc_Sets) do table.insert(keys, k) end
     table.sort(keys)
     for _, k in ipairs(keys) do
         local set = RPProc_Sets[k]
         DEFAULT_CHAT_FRAME:AddMessage("  " .. k ..
-            " (Chance " .. tostring(set.chance or 15) .. "%, " ..
-            tostring(set.messages and table.getn(set.messages) or 0) .. " Sprüche" ..
-            ", Channel " .. (set.channel or "SAY") .. ")")
+            " (chance " .. tostring(set.chance or 15) .. "%, " ..
+            tostring(set.messages and table.getn(set.messages) or 0) .. " lines" ..
+            ", channel " .. (set.channel or "SAY") .. ")")
     end
-    RPProc_Msg("Benutzung: /rpp <set name> [chance] | Editor: /rpp help")
+    RPProc_Msg("Usage: /rpp <set name> [chance] | Editor: /rpp help")
 end
 SlashCmdList["RPPROC"] = SlashHandler
 
--- Zusaetzlicher Slash-Befehl /RPProc("Setname") bzw. /RPProc("Setname", 50):
--- erlaubt den Aufruf direkt als Makro-Zeile OHNE /run davor, im Stil
+-- Additional slash command /RPProc("SetName") or /RPProc("SetName", 50):
+-- allows the call as a direct macro line WITHOUT /run, in the style
 --   /wirken Sturmangriff
 --   /RPProc("Sturmangriff")
 SLASH_RPPROCDIRECT1 = "/RPProc"
 SlashCmdList["RPPROCDIRECT"] = function(args)
-    -- Eingabe normalisieren: fuehrendes RPProc( und schliessende ) entfernen
+    -- normalize input: strip leading RPProc( and trailing )
     args = string.gsub(args, "^%s*RPProc%s*%(", "")
     args = string.gsub(args, "%)%s*$", "")
-    -- Variante: "Name" [, Zahl]  oder  Name [, Zahl]
+    -- variants: "Name" [, number]  or  Name [, number]
     local setName, chanceNum = string.match(args, '^%s*"(.-)"%s*,?%s*(%d*)%s*$')
     if not setName then
         setName, chanceNum = string.match(args, '^%s*([^,%s]+)%s*,?%s*(%d*)%s*$')
@@ -855,6 +1015,6 @@ SlashCmdList["RPPROCDIRECT"] = function(args)
     if setName and setName ~= "" then
         RPProc(setName, tonumber(chanceNum))
     else
-        RPProc_Msg('Benutzung: /RPProc("Setname") oder /run RPProc("Setname")')
+        RPProc_Msg('Usage: /RPProc("SetName") or /run RPProc("SetName")')
     end
 end

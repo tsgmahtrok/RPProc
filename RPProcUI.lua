@@ -1,46 +1,51 @@
 --[[=========================================================================
-    RPProcUI - Grafischer Editor fuer RPProc (Version 2.5-BackdropFix)
+    RPProcUI - Graphical editor for RPProc (version 2.5-BackdropFix)
     ---------------------------------------------------------------------------
-    Oeffnen:  /rpp ui   (oder /rpp editor)
-    Alles was hier geaendert wird, landet direkt in den SavedVariables
-    (RPProcDB) und wird beim Logout gespeichert. Kein /reload noetig.
+    Open:  /rpp ui   (or /rpp editor)
+    Everything changed here goes directly into the SavedVariables
+    (RPProcDB) and is saved on logout. No /reload needed.
 
-    Robustheits-Design: bewusst NUR Basis-UI-APIs (CreateFrame, Buttons,
-    EditBox, FontStrings, Farb-Texturen) OHNE Templates (kein
-    FauxScrollFrame, kein UIDropDownMenu, kein Ace, kein
-    BackdropTemplate). Hintergruende als Farb-TEXTURES statt
-    Backdrop-API (moderne Clients haben deren Funktionen entfernt).
-    Paginierung statt Scrollbars. Falls der Client exotisch ist,
-    funktioniert dies trotzdem.
-    Alle mutierenden Zugriffe laufen direkt auf RPProcDB.sets/config,
-    die Engine liest dieselben Tabellen -> Aenderungen greifen sofort.
+    Robustness design: deliberately ONLY basic UI APIs (CreateFrame,
+    Buttons, EditBox, FontStrings, color textures) WITHOUT templates
+    (no FauxScrollFrame, no UIDropDownMenu, no Ace, no
+    BackdropTemplate). Backgrounds as color TEXTURES instead of the
+    Backdrop API (modern clients removed those functions).
+    Pagination instead of scrollbars. If the client is exotic,
+    this still works.
+    All mutating access runs directly on RPProcDB.sets/config,
+    the engine reads the same tables -> changes apply immediately.
+
+    NOTE (anglicized build): UI texts, comments and tooltips are
+    English. Category names (cat) and language names stay in the
+    client's language (German on a German client) because they are
+    DATA keys matched against the game, not display labels.
 =========================================================================]]--
 
-local DB = RPProcDB                 -- SavedVariables (von RPProc.lua initialisiert)
+local DB = RPProcDB                 -- SavedVariables (initialized by RPProc.lua)
 local SETS = DB.sets
 local CFG = DB.config
 
--- Zustand
-local frame                        -- Hauptfenster (lazy erstellt)
-local setPage, setMaxPage = 1, 1   -- Seiten der Set-Liste
-local msgPage, msgMaxPage = 1, 1   -- Seiten der Spruch-Liste
-local selectedSet = nil            -- Name des gewaehlten Sets
-local catFilter = nil              -- aktiver Kategorie-Filter (nil = alle)
-local selectedMsg = nil            -- Index des gewaehlten Spruchs
-local msgPoolEnemy = false       -- DualMode (Engine 2.9.5): false = Freund-Zeilen (messages), true = Feind-Zeilen (messagesEnemy)
-local setRows, msgRows = {}, {}    -- Button-Pools
-local widgets = {}                 -- Detail-Widgets fuer Refresh
+-- State
+local frame                        -- main window (created lazily)
+local setPage, setMaxPage = 1, 1   -- pages of the set list
+local msgPage, msgMaxPage = 1, 1   -- pages of the line list
+local selectedSet = nil            -- name of the selected set
+local catFilter = nil              -- active category filter (nil = all)
+local selectedMsg = nil            -- index of the selected line
+local msgPoolEnemy = false       -- DualMode (engine 2.9.5): false = friend lines (messages), true = enemy lines (messagesEnemy)
+local setRows, msgRows = {}, {}    -- button pools
+local widgets = {}                 -- detail widgets for refresh
 
 ---------------------------------------------------------------------
--- 2.18.9 SV-RE-SYNC (Late-Injection-Fix, passt zur Engine 2.9.8):
--- Der Client injiziert die SavedVariables erst NACH dem Laden der
--- Addon-Dateien -> unsere DB/SETS/CFG-Referenzen koennen auf die
--- verwaiste Erst-Tabelle zeigen. Auf Login-Events die Upvalues auf
--- die Client-Tabelle umziehen (idempotent). RefreshAll/frame sind
--- hier deklariert (Reihenfolge wichtig), damit der Handler sie als
--- Upvalues sehen kann; RefreshAll wird erst spaeter im File definiert.
+-- 2.18.9 SV RE-SYNC (late injection fix, matches engine 2.9.8):
+-- The client injects the SavedVariables only AFTER the addon files
+-- have loaded -> our DB/SETS/CFG references may point to the orphaned
+-- first table. On login events, move the upvalues to the client
+-- table (idempotent). RefreshAll/frame are declared here (order
+-- matters) so the handler can see them as upvalues; RefreshAll is
+-- defined later in this file.
 ---------------------------------------------------------------------
-local RefreshAll                   -- Forward-Declaration (spaeter: function RefreshAll)
+local RefreshAll                   -- forward declaration (later: function RefreshAll)
 
 local SVSync = CreateFrame("Frame")
 SVSync:RegisterEvent("PLAYER_LOGIN")
@@ -57,17 +62,22 @@ end)
 local SETS_PER_PAGE = 14
 local MSGS_PER_PAGE = 7
 
--- Font-Objekte mit Fallback (falls einer auf dem Client fehlt)
-RPProcUI_VERSION = "2.18.14-ClassColors"
+-- Font objects with fallback (in case one is missing on the client)
+RPProcUI_VERSION = "2.18.62-ChannelDropdown"
+
+-- 2.18.17 M0.7: localized UI texts (engine 2.9.14 RPProc_T with
+-- fallback chain lang -> en -> key). RPProc.lua loads first (toc).
+local T = RPProc_T
 
 local F_NORMAL = GameFontNormal or GameFontHighlight
 local F_HIGH = GameFontHighlight or F_NORMAL
 local F_GREEN = GameFontGreen or F_HIGH
 local F_LARGE = GameFontNormalLarge or F_HIGH
 
--- Hintergrund als TEXTURE statt Backdrop-API: die Backdrop-Funktionen
--- fehlen auf modernen Clients (zugunsten von BackdropTemplate entfernt),
--- Texture-Farbfuellung gibt es ueberall. Feature-Erkennung alte/neue API.
+-- Background as TEXTURE instead of the Backdrop API: the backdrop
+-- functions are missing on modern clients (removed in favor of
+-- BackdropTemplate), texture color fills exist everywhere.
+-- Feature detection old/new API.
 local function MakeBG(parent, r, g, b, a)
     local t = parent:CreateTexture(nil, "BACKGROUND")
     if t.SetColorTexture then
@@ -88,17 +98,17 @@ local function SetBG(tex, r, g, b, a)
     end
 end
 
--- 2.15.0: Tint-Helfer: Hover- und Grundfarbe je Button, damit auch
--- AddTip-Buttons (die OnEnter/OnLeave ueberschreiben) die semanti-
--- schen Tints korrekt zeigen. Fallback = klassische Neutralwerte.
+-- 2.15.0: tint helper: hover and base color per button, so that even
+-- AddTip buttons (which override OnEnter/OnLeave) show the semantic
+-- tints correctly. Fallback = classic neutral values.
 local function HoverBG(btn)
-    if btn._grayed then return end -- 2.18.13: ausgegraute Buttons nicht aufhellen
+    if btn._grayed then return end -- 2.18.13: do not brighten grayed-out buttons
     local c = btn._tintHover or { 0.35, 0.35, 0.15 }
     SetBG(btn.tex, c[1], c[2], c[3], 1.0)
 end
 
 local function BaseBG(btn)
-    -- 2.18.13: Grau-Zustand auch beim OnLeave-Repaint halten
+    -- 2.18.13: keep the gray state on OnLeave repaints as well
     if btn._grayed then
         SetBG(btn.tex, 0.06, 0.06, 0.06, 0.45)
         return
@@ -107,10 +117,9 @@ local function BaseBG(btn)
     SetBG(btn.tex, c[1], c[2], c[3], 1.0)
 end
 
--- 2.18.13: Button visuell ausgrauen. Der Custom-Client graut selbst
--- gezeichnete Buttons bei :Disable() naemlich NICHT ab. Setzt das
--- _grayed-Flag, damit Hover/Leave-Repaints den Zustand nicht
--- ueberschreiben (siehe Guards oben).
+-- 2.18.13: visually gray out a button. The custom client does NOT
+-- gray out self-drawn buttons on :Disable(). Sets the _grayed flag
+-- so hover/leave repaints do not override the state (see guards above).
 local function BtnGray(btn, gray)
     if not btn or not btn.tex then return end
     btn._grayed = gray or nil
@@ -123,39 +132,57 @@ local function BtnGray(btn, gray)
 end
 
 ---------------------------------------------------------------------
--- 2.18.0: Klassen-Farbcode fuer die Set-Zeilen (Nutzer-Wunsch).
--- Farbwerte per Photoshop-Pipette aus dem STANDARD-Interface
--- gepipettiert (Original-Hex in Kommentaren, Lua = RGB/255).
--- General = Rassen-/Berufs-/Vorlagen-Sets und Fallback.
+-- 2.18.0: class color coding for the set rows (user request).
+-- Color values picked with the Photoshop eyedropper from the
+-- STANDARD interface (original hex in comments, Lua = RGB/255).
+-- General = race/profession/template sets and fallback.
+-- 2.18.16: keys anglicized (M0.5, cats are English now). The old
+-- German keys stay in as LEGACY so sets saved with an old cat still
+-- get their tint.
 ---------------------------------------------------------------------
 local CLASS_TINTS = {
     General  = { 0.180, 0.145, 0.118 }, -- #2e251e
-    ["Jäger"]   = { 0.263, 0.380, 0.275 }, -- #436146
-    ["Priester"] = { 0.388, 0.388, 0.388 }, -- #636363
-    ["Paladin"]  = { 0.537, 0.290, 0.533 }, -- #894a88
-    ["Schamane"] = { 0.059, 0.271, 0.404 }, -- #0f4567
-    ["Krieger"]  = { 0.439, 0.380, 0.282 }, -- #706148
-    ["Schurke"]  = { 0.427, 0.424, 0.067 }, -- #6d6c11
-    ["Druide"]   = { 0.514, 0.278, 0.004 }, -- #834701
-    ["Magier"]   = { 0.059, 0.384, 0.404 }, -- #0f6267
-    -- 2.18.6: fehlende Klassen nachgetragen. Hexenmeister = gepipettete
-    -- Warlock-BG-Farbe (#4b0f67), war bisher unter falschem Schluessel
-    -- "Hexer" (2.18.4-Bug: Mismatch mit cat-String -> fiel auf neutral).
-    -- Todesritter/Moench/Daemonenjaeger/Evoker: in Forever nicht
-    -- pipettierbar, daher ABGELEITET (offizielle Klassenfarbe auf
-    -- BG-Niveau abgedunkelt, Faktor ~0.5 wie die Pipette-Palette).
-    -- Evoker-Korrektur (Nutzer): offiziell #33937F (Teal), nicht
-    -- Magenta - trennt Evoker klar von Warlock/DH-Violett.
-    ["Hexenmeister"] = { 0.294, 0.059, 0.404 }, -- #4b0f67 (pipettiert)
-    ["Todesritter"]  = { 0.346, 0.055, 0.104 }, -- C41F3B abgedunkelt
-    ["Mönch"]        = { 0.000, 0.450, 0.268 }, -- #00FF98 abgedunkelt
-    ["Dämonenjäger"] = { 0.320, 0.094, 0.394 }, -- #A330C9 abgedunkelt
-    ["Evoker"]       = { 0.100, 0.288, 0.249 }, -- #33937F abgedunkelt
+    Hunter   = { 0.263, 0.380, 0.275 }, -- #436146
+    Priest   = { 0.388, 0.388, 0.388 }, -- #636363
+    Paladin  = { 0.537, 0.290, 0.533 }, -- #894a88
+    Shaman   = { 0.059, 0.271, 0.404 }, -- #0f4567
+    Warrior  = { 0.439, 0.380, 0.282 }, -- #706148
+    Rogue    = { 0.427, 0.424, 0.067 }, -- #6d6c11
+    Druid    = { 0.514, 0.278, 0.004 }, -- #834701
+    Mage     = { 0.059, 0.384, 0.404 }, -- #0f6267
+    -- 2.18.6: missing classes added. Warlock = eyedropper warlock BG
+    -- color (#4b0f67), was previously under the wrong key "Hexer"
+    -- (2.18.4 bug: mismatch with the cat string -> fell back to neutral).
+    -- Death knight/monk/demon hunter/evoker: not pickable on Forever,
+    -- therefore DERIVED (official class color darkened to BG level,
+    -- factor ~0.5 like the eyedropper palette).
+    -- Evoker correction (user): officially #33937F (teal), not
+    -- magenta - clearly separates evoker from warlock/DH purple.
+    ["Hexenmeister"] = { 0.294, 0.059, 0.404 }, -- #4b0f67 (picked)
+    ["Todesritter"]  = { 0.346, 0.055, 0.104 }, -- C41F3B darkened
+    ["Mönch"]        = { 0.000, 0.450, 0.268 }, -- #00FF98 darkened
+    ["Dämonenjäger"] = { 0.320, 0.094, 0.394 }, -- #A330C9 darkened
+    ["Evoker"]       = { 0.100, 0.288, 0.249 }, -- #33937F darkened
+    -- 2.18.16: English keys for the derived classes too ...
+    Warlock  = { 0.294, 0.059, 0.404 }, -- #4b0f67 (picked)
+    ["Death Knight"] = { 0.346, 0.055, 0.104 }, -- C41F3B darkened
+    Monk     = { 0.000, 0.450, 0.268 }, -- #00FF98 darkened
+    ["Demon Hunter"] = { 0.320, 0.094, 0.394 }, -- #A330C9 darkened
+    Evoker   = { 0.100, 0.288, 0.249 }, -- #33937F darkened
+    -- ... and the legacy German keys, so old SavedVariables cats
+    -- (pre-2.9.13 migration) still get their tint.
+    ["Jäger"]   = { 0.263, 0.380, 0.275 },
+    ["Priester"] = { 0.388, 0.388, 0.388 },
+    ["Schamane"] = { 0.059, 0.271, 0.404 },
+    ["Krieger"]  = { 0.439, 0.380, 0.282 },
+    ["Schurke"]  = { 0.427, 0.424, 0.067 },
+    ["Druide"]   = { 0.514, 0.278, 0.004 },
+    ["Magier"]   = { 0.059, 0.384, 0.404 },
 }
 
 
 ---------------------------------------------------------------------
--- Kleine Helfer
+-- Small helpers
 ---------------------------------------------------------------------
 
 local function Msg(text)
@@ -166,22 +193,22 @@ local function CatOf(name)
     return (SETS[name] and SETS[name].cat) or "General"
 end
 
--- 2.18.2: Zeilen-Farbe direkt an die KATEGORIE des Sets gebunden
--- (Nutzer-Idee - besser als jede Hand-Map: die cat steht in der Data,
--- Color = CatOf). Pipette-Palette, Schluessel = cat-Strings der Data.
+-- 2.18.2: row color bound directly to the CATEGORY of the set
+-- (user idea - better than any hand map: the cat lives in the data,
+-- color = CatOf). Eyedropper palette, keys = cat strings of the data.
 local function ClassTintOf(setName)
     local c = CLASS_TINTS[CatOf(setName)] or CLASS_TINTS.General
     return c
 end
 
 ---------------------------------------------------------------------
--- 2.18.4: Menue-Farben als ZEILEN-TINT statt Textfarbe. Der Client
--- parst |cff-Codes in Button-Texten NICHT (2.18.3-Bug: Codes
--- standen roh im Button). Daher dunkle Pipette-Tints als Flaeche
--- wie in der Set-Liste - gleiche Sprache, bewaehrtes Verfahren.
+-- 2.18.4: menu colors as ROW TINT instead of text color. The client
+-- does NOT parse |cff codes in button texts (2.18.3 bug: codes
+-- appeared raw in the button). Therefore dark eyedropper tints as
+-- area like in the set list - same language, proven approach.
 ---------------------------------------------------------------------
 local function CatTintOf(cat)
-    return CLASS_TINTS[cat] -- nil = neutral (z.B. "Alle")
+    return CLASS_TINTS[cat] -- nil = neutral (e.g. "Alle"/all)
 end
 
 local function SortedSetNames()
@@ -215,9 +242,9 @@ local function Trim(s)
     return (string.gsub(s or "", "^%s*(.-)%s*$", "%1"))
 end
 
--- Stilierter Button (Text-only, mit einfachem Backdrop)
--- Hover-Erklaerung: Titel gelb, Text weiss, Beispiel gruen.
--- GameTooltip ist auf exotischen Clients evtl. anders benannt -> Guard.
+-- Styled button (text only, with a simple backdrop)
+-- Hover explanation: title yellow, body white, example green.
+-- GameTooltip may be named differently on exotic clients -> guard.
 local function AddTip(btn, title, body, example)
     if not btn or not GameTooltip then return end
     btn:SetScript("OnEnter", function(self)
@@ -239,16 +266,22 @@ local function MakeButton(parent, text, width, x, y, onClick, align)
     b:SetWidth(width)
     b:SetHeight(22)
     b:SetPoint("TOPLEFT", x, y)
-    -- 2.15.0: Semantische Farb-Tints (Vorbild: Forever-Questlog mit
-    -- farbcodierten frameless Buttons). Rot = destruktiv (X, Löschen),
-    -- Gruen = erstellen (Neu, Hinzufügen), Rest neutral-dunkel wie gehabt.
-    -- Nur die tex-Farben, null neue Mechanik, null Client-Risiko.
+    -- 2.15.0: semantic color tints (model: Forever quest log with
+    -- color-coded frameless buttons). Red = destructive (X, delete),
+    -- green = create (New, Add), rest neutral-dark as before.
+    -- Only the tex colors, zero new mechanics, zero client risk.
+    -- 2.18.15: patterns extended for the English labels (Delete, New,
+    -- Add); the German patterns stay so both label languages tint.
+    -- 2.18.17: M0.7 patterns extended for FR/ES labels (Supprimer,
+    -- Borrar, Ajouter, Añadir).
     local baseC = { 0.15, 0.15, 0.15 }
     local hovC  = { 0.35, 0.35, 0.15 }
-    if text == "X" or string.find(text, "ösch") or string.find(text, "oesch") then
+    if text == "X" or string.find(text, "Delete") or string.find(text, "ösch") or string.find(text, "oesch")
+        or string.find(text, "Suppr") or string.find(text, "Borr") or string.find(text, "elim") then
         baseC = { 0.22, 0.11, 0.11 }
         hovC  = { 0.40, 0.18, 0.14 }
-    elseif text == "Neu" or string.find(text, "Hinzuf") then
+    elseif text == "Neu" or text == "New" or string.find(text, "Hinzuf") or string.find(text, "Add")
+        or text == "Nouveau" or text == "Ajouter" or text == "Nuevo" or text == "Añadir" then
         baseC = { 0.13, 0.20, 0.11 }
         hovC  = { 0.25, 0.38, 0.15 }
     end
@@ -259,9 +292,9 @@ local function MakeButton(parent, text, width, x, y, onClick, align)
     if b.SetHighlightFontObject then b:SetHighlightFontObject(F_NORMAL) end
     b:SetText(text)
     if align == "LEFT" then
-        -- Eigener FontString statt Button-Text: GetFontString/justify des
-        -- Button-Textes ist auf exotischen Clients unzuverlaessig. Wir
-        -- rendern den Text selbst und leiten SetText darauf um.
+        -- Own FontString instead of button text: GetFontString/justify
+        -- of the button text is unreliable on exotic clients. We
+        -- render the text ourselves and redirect SetText to it.
         b:SetText("")
         local fs = b:CreateFontString(nil, "OVERLAY")
         if fs.SetFontObject then fs:SetFontObject(F_HIGH) end
@@ -275,18 +308,18 @@ local function MakeButton(parent, text, width, x, y, onClick, align)
         end
     end
     b:SetScript("OnClick", onClick)
-    -- 2.14.3: Button-Skin KOMPLETT ENTFERNT (Nutzer-Entscheidung
-    -- nach Silber-Test: Rahmen wirken zu offensiv, die schlichten
-    -- frameless Buttons wirken besser). WoW-Look-Odyssee beendet:
-    -- Client kann SetBackdrop/SetTexCoord eh nicht rendern; das
-    -- schlichte dunkle Design ist die endgueltige Loesung.
-    -- 2.17.1: Buttons bekommen DUENNE Gold-Frames wie die Slots im
-    -- Berufs-Menue (Nutzer-Zielbild). Farb-Texturen (rendern auf dem
-    -- Client zuverlaessig), nur 1px stark, Layer ARTWORK unter dem
-    -- Text. Dezent getoentes Gold (0.75, 0.6, 0.25, 0.9) - nicht das
-    -- aggressive Vollgold von 2.13.11. Listenzeilen (Text "") bleiben
-    -- rahmenlos: deren Auswahl-Highlight soll das Bild nicht
-    -- konkurrenzieren. Tints von 2.15.0 bleiben erhalten.
+    -- 2.14.3: button skin COMPLETELY REMOVED (user decision after
+    -- the silver test: borders look too intrusive, the plain
+    -- frameless buttons look better). WoW-look odyssey ended:
+    -- the client cannot render SetBackdrop/SetTexCoord anyway; the
+    -- plain dark design is the final solution.
+    -- 2.17.1: buttons get THIN gold frames like the slots in the
+    -- professions menu (user target image). Color textures (render
+    -- reliably on the client), only 1px thick, ARTWORK layer below
+    -- the text. Subtly toned gold (0.75, 0.6, 0.25, 0.9) - not the
+    -- aggressive full gold of 2.13.11. List rows (text "") stay
+    -- frameless: their selection highlight should not compete with
+    -- the image. Tints from 2.15.0 remain.
     if text ~= "" then
         pcall(function()
             local function edgeTex(w, h, point)
@@ -314,25 +347,25 @@ local function MakeButton(parent, text, width, x, y, onClick, align)
     return b
 end
 
--- Schlichtes Label
+-- Plain label
 local function MakeLabel(parent, text, x, y, font)
     local fs = parent:CreateFontString(nil, "OVERLAY")
-    -- 5px Tiefversatz: Ausgleich gegenueber Button-Text (22px Button, Text zentriert)
+    -- 5px downward shift: compensation vs. button text (22px button, text centered)
     fs:SetPoint("TOPLEFT", x, y - 5)
     if fs.SetFontObject then fs:SetFontObject(font or F_NORMAL) end
     fs:SetText(text)
     return fs
 end
 
--- Eingabefeld (einzeilig)
+-- Input field (single line)
 local function MakeEditBox(parent, width, x, y)
     local e = CreateFrame("EditBox", nil, parent)
     e:SetWidth(width)
     e:SetHeight(24)
     e:SetPoint("TOPLEFT", x, y)
-    e.tex = MakeBG(e, 0, 0, 0, 1.0)
+    e.tex = MakeBG(e, 0.15, 0.15, 0.15, 1.0)
     if e.SetFontObject then e:SetFontObject(F_HIGH) end
-    if e.SetTextInsets then e:SetTextInsets(10, 0, 0, 0) end -- 10px Text-Offset links
+    if e.SetTextInsets then e:SetTextInsets(10, 0, 0, 0) end -- 10px text offset left
     e:SetAutoFocus(false)
     e:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
     e:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
@@ -340,31 +373,36 @@ local function MakeEditBox(parent, width, x, y)
 end
 
 ---------------------------------------------------------------------
--- Refresh-Funktionen
+-- Refresh functions
 ---------------------------------------------------------------------
 
--- Sprachen-Dropdown: Forever-Client-IDs (empirisch verifiziert, siehe
--- decisions.md): Zwerg spricht genau 6 = Zwergisch, 7 = Gemein.
--- Sprach-IDs: Retail-ID-Tabelle (Sebastian), 6=Zwergisch und 7=Gemein
--- auf dem Forever-Client verifiziert, Rest plausibel (per /rpp langtest
--- gegenpruefbar). Nicht spielbare Fraktions-/NPC-Sprachen weggelassen.
+-- Language dropdown: Forever client IDs (empirically verified, see
+-- decisions.md): a dwarf speaks exactly 6 = Dwarvish, 7 = Common.
+-- Language IDs: retail ID table (Sebastian), 6=Dwarvish and 7=Common
+-- verified on the Forever client, the rest plausible (cross-check
+-- via /rpp langtest). Non-playable faction/NPC languages omitted.
+-- Labels are the CLIENT's language names (German client = German
+-- names) - they resolve against GetLanguageByIndex, do not translate.
+-- 2.18.17: labels are language-neutral T() keys (M0.7); the
+-- displayed name is resolved via the UI language, the value stays
+-- the numeric language ID.
 local LANG_ENTRIES = {
-    { label = "Standard",     value = nil },
-    { label = "Gemeinsprache", value = 7 },
-    { label = "Zwergisch",    value = 6 },
-    { label = "Orkisch",      value = 1 },
-    { label = "Darnassisch",  value = 2 },
-    { label = "Taurisch",     value = 3 },
-    { label = "Thalassisch",  value = 10 },
-    { label = "Gnomisch",     value = 13 },
-    { label = "Zandali",      value = 14 },
-    { label = "Verlassenen",  value = 33 },
+    { label = "lang_standard",   value = nil },
+    { label = "lang_common",     value = 7 },
+    { label = "lang_dwarvish",   value = 6 },
+    { label = "lang_orcish",     value = 1 },
+    { label = "lang_darnassian", value = 2 },
+    { label = "lang_taurahe",    value = 3 },
+    { label = "lang_thalassian", value = 10 },
+    { label = "lang_gnomish",    value = 13 },
+    { label = "lang_zandali",    value = 14 },
+    { label = "lang_forsaken",   value = 33 },
 }
 
 local function LangLabel(v)
-    if v == nil then return "Standard" end
+    if v == nil then return T("lang_standard") end
     for _, e in ipairs(LANG_ENTRIES) do
-        if e.value == v then return e.label end
+        if e.value == v then return T(e.label) end
     end
     return "ID " .. tostring(v)
 end
@@ -373,9 +411,9 @@ local function RefreshConfig()
     if not widgets.cdVal then return end
     widgets.cdVal:SetText(string.format("%.1fs", CFG.cooldown or 0))
     widgets.gcVal:SetText((CFG.globalChance or 100) .. "%")
-    widgets.debugBtn:SetText("Debug: " .. (CFG.debug and "|cff00ff00AN|r" or "|cffff0000AUS|r"))
-    widgets.whisperBtn:SetText("Flüster: " .. (CFG.whisper and "|cff00ff00AN|r" or "|cffff0000AUS|r"))
-    widgets.powerBtn:SetText("Addon: " .. (CFG.enabled and "|cff00ff00AKTIV|r" or "|cffff0000AUS|r"))
+    widgets.debugBtn:SetText(T("debug") .. ": " .. (CFG.debug and "|cff00ff00" .. T("on") .. "|r" or "|cffff0000" .. T("off") .. "|r"))
+    widgets.whisperBtn:SetText(T("whisper") .. ": " .. (CFG.whisper and "|cff00ff00" .. T("on") .. "|r" or "|cffff0000" .. T("off") .. "|r"))
+    widgets.powerBtn:SetText(T("addon") .. ": " .. (CFG.enabled and "|cff00ff00" .. T("on") .. "|r" or "|cffff0000" .. T("off") .. "|r"))
 end
 
 local function RefreshSetList()
@@ -392,11 +430,11 @@ local function RefreshSetList()
     setMaxPage = math.max(1, math.ceil(shown / SETS_PER_PAGE))
     setPage = Clamp(setPage, 1, setMaxPage)
     if catFilter then
-        widgets.setCountLbl:SetText("Sets (" .. shown .. "/" .. total .. "):")
+        widgets.setCountLbl:SetText(string.format(T("sets_shown"), shown, total))
     else
-        widgets.setCountLbl:SetText("Sets (" .. total .. "):")
+        widgets.setCountLbl:SetText(string.format(T("sets_total"), total))
     end
-    widgets.setPageLbl:SetText("Seite " .. setPage .. "/" .. setMaxPage)
+    widgets.setPageLbl:SetText(string.format(T("page"), setPage, setMaxPage))
     local first = (setPage - 1) * SETS_PER_PAGE
     for i = 1, SETS_PER_PAGE do
         local row = setRows[i]
@@ -404,16 +442,17 @@ local function RefreshSetList()
         local key = keys[idx]
         if key then
             local set = SETS[key]
-            -- Reine Namensanzeige: Chance/Spruchzahl stehen im Detail, die
-            -- Kategorie signalisiert der Filter. Zeile bleibt dadurch ruhig.
+            -- Name-only display: chance/line count live in the detail
+            -- view, the category is signaled by the filter. Keeps the
+            -- row calm.
             row:SetText(key)
             row.key = key
             row:Show()
-            -- 2.18.1: Klassen-Tint der Set-Zeile (Pipette-Palette).
-            -- Tints ZUSAETZLICH auf der Zeile hinterlegen (_tintBase/
-            -- _tintHover), damit OnEnter/OnLeave (HoverBG/BaseBG) nach
-            -- Mouse-Over die Klassenfarbe WIEDERHERSTELLEN statt auf
-            -- das neutrale Erstellungs-Grau zurueckzufallen (2.18.0-Bug).
+            -- 2.18.1: class tint of the set row (eyedropper palette).
+            -- Also LAY the tints on the row (_tintBase/_tintHover) so
+            -- that OnEnter/OnLeave (HoverBG/BaseBG) RESTORE the class
+            -- color after mouse-over instead of falling back to the
+            -- neutral creation gray (2.18.0 bug).
             local c
             if key == selectedSet then
                 c = { 0.45, 0.35, 0.10 }
@@ -434,8 +473,8 @@ local function RefreshSetList()
     end
 end
 
--- DualMode (Engine 2.9.5): aktiver Zeilenpool des gewaehlten Sets
--- (Freund = set.messages, Feind = set.messagesEnemy)
+-- DualMode (engine 2.9.5): active line pool of the selected set
+-- (friend = set.messages, enemy = set.messagesEnemy)
 local function PoolOf(set)
     if not set then return nil end
     if msgPoolEnemy then return set.messagesEnemy end
@@ -444,13 +483,13 @@ end
 
 local function RefreshMessages()
     local set = selectedSet and SETS[selectedSet]
-    if not widgets.msgCountLbl then return end
+    if not widgets.poolBtn then return end
     if not set then
-        widgets.msgCountLbl:SetText("Sprüche: (kein Set gewählt)")
+        -- 2.18.26: msgCountLbl removed; poolBtn is hidden in no-set state
         widgets.msgEditBox:SetText("")
         widgets.msgEditBox:Disable()
-        -- 2.18.12: Aktions-Zeile komplett disablen, solange kein Set
-        -- gewaehlt ist (sichtbar-aber-inaktiv vermeiden)
+        -- 2.18.12: disable the whole action row while no set is
+        -- selected (avoid visible-but-inactive)
         if widgets.saveBtn then widgets.saveBtn:Disable() BtnGray(widgets.saveBtn, true) end
         if widgets.addMsgBtn then widgets.addMsgBtn:Disable() BtnGray(widgets.addMsgBtn, true) end
         if widgets.delMsgBtn then widgets.delMsgBtn:Disable() BtnGray(widgets.delMsgBtn, true) end
@@ -465,22 +504,20 @@ local function RefreshMessages()
     msgMaxPage = math.max(1, math.ceil(n / MSGS_PER_PAGE))
     msgPage = Clamp(msgPage, 1, msgMaxPage)
     if selectedMsg and (selectedMsg < 1 or selectedMsg > n) then selectedMsg = nil end
-    -- 2.12.5: Sets OHNE messagesEnemy sind "Standard" (Zeilen gelten fuer
-    -- alle Ziele), nicht "Freund". Nur echte DualMode-Sets farbcodieren.
+    -- 2.12.5: sets WITHOUT messagesEnemy are "Default" (lines apply to
+    -- all targets), not "Friend". Only true DualMode sets get color coded.
     local hasEnemy = set.messagesEnemy ~= nil
     local poolLbl
     if hasEnemy then
-        poolLbl = msgPoolEnemy and "|cffff6666Feind|r" or "|cff00ff00Freund|r"
+        poolLbl = msgPoolEnemy and ("|cffff6666" .. T("enemy") .. "|r") or ("|cff00ff00" .. T("friend") .. "|r")
     elseif msgPoolEnemy then
-        poolLbl = "|cffff6666Feind (neu, leer)|r"
+        poolLbl = "|cffff6666" .. T("pool_enemy_new") .. "|r"
     else
-        poolLbl = "|cffbbbbbbStandard|r"
+        poolLbl = "|cffbbbbbb" .. T("pool_default") .. "|r"
     end
-    widgets.msgCountLbl:SetText("Sprüche – " .. poolLbl .. " (" .. n .. "):")
-    if widgets.poolBtn then
-        widgets.poolBtn:SetText("Zeilen: " .. poolLbl)
-    end
-    widgets.msgPageLbl:SetText("Seite " .. msgPage .. "/" .. msgMaxPage)
+    -- 2.18.26: msgCountLbl gone; the pool button carries the pool name
+    widgets.poolBtn:SetText(string.format(T("lines_btn"), poolLbl))
+    widgets.msgPageLbl:SetText(string.format(T("page"), msgPage, msgMaxPage))
     local first = (msgPage - 1) * MSGS_PER_PAGE
     for i = 1, MSGS_PER_PAGE do
         local row = msgRows[i]
@@ -500,7 +537,7 @@ local function RefreshMessages()
         end
     end
     widgets.msgEditBox:Enable()
-    -- 2.18.12: Gegenstueck zum Disable oben
+    -- 2.18.12: counterpart to the disable above
     if widgets.saveBtn then widgets.saveBtn:Enable() BtnGray(widgets.saveBtn, false) end
     if widgets.addMsgBtn then widgets.addMsgBtn:Enable() BtnGray(widgets.addMsgBtn, false) end
     if widgets.delMsgBtn then widgets.delMsgBtn:Enable() BtnGray(widgets.delMsgBtn, false) end
@@ -519,11 +556,10 @@ local function RefreshDetail()
     local set = selectedSet and SETS[selectedSet]
     if not widgets.setNameLbl then return end
     if not set then
-        widgets.setNameLbl:SetText("(Set links wählen oder /rpp add)")
+        widgets.setNameLbl:SetText(T("select_hint"))
         widgets.chanceLbl:SetText("-")
         widgets.modeBtn:Hide()
         widgets.channelBtn:Hide()
-        widgets.testBtn:Hide()
         widgets.macroLbl:Hide()
         widgets.macroBox:Hide()
         widgets.tglSelfCast:Hide()
@@ -550,7 +586,6 @@ local function RefreshDetail()
     widgets.chanceLbl:SetText((set.chance or 15) .. "%")
     widgets.modeBtn:Show()
     widgets.channelBtn:Show()
-    widgets.testBtn:Show()
     widgets.macroLbl:Show()
     widgets.macroBox:Show()
     widgets.tglSelfCast:Show()
@@ -570,11 +605,12 @@ local function RefreshDetail()
     widgets.poolBtn:Show()
     widgets.delBtn:Show()
 
-    local modeTxt = "Ziel: Alle"
-    if set.mode == "friend" then modeTxt = "Ziel: |cff00ff00Freund|r" end
-    if set.mode == "enemy" then modeTxt = "Ziel: |cffff0000Gegner|r" end
+    -- 2.18.52: value-only buttons, the prefixes are labels now
+    local modeTxt = T("target_all")
+    if set.mode == "friend" then modeTxt = "|cff00ff00" .. T("friend") .. "|r" end
+    if set.mode == "enemy" then modeTxt = "|cffff0000" .. T("enemy") .. "|r" end
     widgets.modeBtn:SetText(modeTxt)
-    widgets.channelBtn:SetText("Channel: " .. (set.channel or "SAY"))
+    widgets.channelBtn:SetText(set.channel or "SAY")
 
     local function TglText(on, label)
         return (on and "|cff00ff00[x]|r " or "|cffff6666[ ]|r ") .. label
@@ -582,12 +618,12 @@ local function RefreshDetail()
     if not widgets.macroBox:HasFocus() then
         widgets.macroBox:SetText('/run RPProc("' .. selectedSet .. '")')
     end
-    widgets.tglSelfCast:SetText(TglText(set.selfCast == true, "Ziel: Ich selbst"))
-    widgets.tglAllowSelf:SetText(TglText(set.allowSelf == true, "An mich als Freund"))
-    widgets.tglPetReq:SetText(TglText(set.petRequired == true, "Nur mit Pet aktiv"))
-    widgets.tglPetFor:SetText(TglText(set.petForbidden == true, "Nur ohne Pet"))
-    widgets.tglAllowDead:SetText(TglText(set.allowDead == true, "Auch tote Ziele"))
-    widgets.tglNoAnimals:SetText(TglText(set.excludeAnimals == true, "Keine Wildtiere"))
+    widgets.tglSelfCast:SetText(TglText(set.selfCast == true, T("tgl_self")))
+    widgets.tglAllowSelf:SetText(TglText(set.allowSelf == true, T("tgl_allow_self")))
+    widgets.tglPetReq:SetText(TglText(set.petRequired == true, T("tgl_pet_req")))
+    widgets.tglPetFor:SetText(TglText(set.petForbidden == true, T("tgl_pet_for")))
+    widgets.tglAllowDead:SetText(TglText(set.allowDead == true, T("tgl_allow_dead")))
+    widgets.tglNoAnimals:SetText(TglText(set.excludeAnimals == true, T("tgl_no_animals")))
 
     if not widgets.spellBox:HasFocus() then
         if set.spell == false then
@@ -597,6 +633,14 @@ local function RefreshDetail()
         else
             widgets.spellBox:SetText(set.spell)
         end
+        -- 2.18.37: SetText parks the cursor at the END -> the view
+        -- scrolls right ("...rust abschießen"). Put the cursor back to
+        -- the start so the text stays anchored left (1.12-safe guarded)
+        if widgets.spellBox.SetCursorPosition then
+            widgets.spellBox:SetCursorPosition(0)
+        elseif widgets.spellBox.HighlightText then
+            widgets.spellBox:HighlightText(0, 0)
+        end
     end
     widgets.langBtn:SetText(LangLabel(set.language))
     if not widgets.langIDBox:HasFocus() then
@@ -605,8 +649,8 @@ local function RefreshDetail()
     widgets.catBtn:SetText(set.cat or "General")
 end
 
--- Weist der Forward-Declaration oben zu (kein neues local!), damit
--- der SV-Sync-Handler RefreshAll nach dem Re-Sync aufrufen kann.
+-- Assigns to the forward declaration above (no new local!), so that
+-- the SV sync handler can call RefreshAll after the re-sync.
 function RefreshAll()
     RefreshConfig()
     RefreshSetList()
@@ -615,7 +659,7 @@ function RefreshAll()
 end
 
 ---------------------------------------------------------------------
--- Aktionen
+-- Actions
 ---------------------------------------------------------------------
 
 local function SelectSet(name)
@@ -636,10 +680,10 @@ local function DoMsgPage(delta)
     RefreshMessages()
 end
 
--- 2.18.14: Seite ermitteln, auf der ein Set-Name in der (ggf.
--- gefilterten) Liste liegt. NewSet springt so direkt auf die Seite
--- MIT dem neuen Set, statt blind auf die letzte Seite ( unter
--- Kat-Sortierung steht ein neues Set oft in der Mitte).
+-- 2.18.14: find the page on which a set name sits in the (possibly
+-- filtered) list. NewSet thus jumps directly to the page WITH the
+-- new set instead of blindly to the last page (under category
+-- sorting a new set often sits in the middle).
 local function PageOfSet(name)
     local keys = SortedSetNames()
     if catFilter then
@@ -657,31 +701,31 @@ end
 
 local function NewSet()
     local name = Trim(widgets.newSetBox:GetText())
-    if name == "" then Msg("Bitte links im Eingabefeld einen Namen eingeben") return end
-    if SETS[name] then Msg("Set existiert bereits: " .. name) return end
-    -- 2.18.7: Ist ein Klassen-Filter aktiv (z.B. Schurke), uebernimmt
-    -- das neue Set dessen Kategorie als Vorgabe (Nutzer-Wunsch).
-    -- Ohne Filter: General wie bisher.
+    if name == "" then Msg(T("msg_enter_name")) return end
+    if SETS[name] then Msg(string.format(T("msg_set_exists"), name)) return end
+    -- 2.18.7: if a class filter is active (e.g. rogue), the new set
+    -- inherits that category as a preset (user request).
+    -- Without a filter: General as before.
     SETS[name] = { chance = 15, messages = {}, cat = catFilter or "General" }
     widgets.newSetBox:SetText("")
     selectedSet = name
     selectedMsg = nil
-    -- 2.18.14: auf die Seite des neuen Sets springen (nicht blind auf
-    -- die letzte), damit es sofort sichtbar UND ausgewaehlt ist
+    -- 2.18.14: jump to the page of the new set (not blindly to the
+    -- last one) so it is immediately visible AND selected
     msgPage = 1
     setPage = PageOfSet(name) or math.ceil(SetCount() / SETS_PER_PAGE)
     RefreshAll()
-    Msg("Set angelegt: " .. name .. (catFilter and (" (" .. catFilter .. ")") or ""))
-    -- 2.18.8: Vanilla-Clients speichern SavedVariables NICHT bei
-    -- /reload (nur bei echtem Logout). Aenderungen, die nur im RAM
-    -- liegen, gehen bei /reload verloren. Der Hinweis erinnert daran.
-    Msg("Hinweis: /reload verwirft auf diesem Client neue Sets - vorher richtig ausloggen!")
+    Msg(string.format(T("msg_set_created"), name) .. (catFilter and (" (" .. catFilter .. ")") or ""))
+    -- 2.18.8: vanilla clients do NOT save SavedVariables on
+    -- /reload (only on a real logout). Changes that live only in RAM
+    -- are lost on /reload. This hint is a reminder.
+    Msg(T("msg_reload_note"))
 end
 
 local function DeleteSet()
     if not selectedSet then return end
     SETS[selectedSet] = nil
-    Msg("Set gelöscht: " .. selectedSet)
+    Msg(string.format(T("msg_set_deleted"), selectedSet))
     selectedSet = nil
     selectedMsg = nil
     setPage = Clamp(setPage, 1, math.max(1, math.ceil(SetCount() / SETS_PER_PAGE)))
@@ -705,22 +749,6 @@ local function CycleMode()
     RefreshDetail()
 end
 
-local function CycleChannel()
-    local set = selectedSet and SETS[selectedSet]
-    if not set then return end
-    -- "SAY" explizit statt nil: ipairs bricht beim ERSTEN nil sofort ab,
-    -- mit nil als erstem Eintrag lief die Suche nie und der Channel blieb
-    -- fuer immer SAY (der Ur-Bug des "wir haben nur SAY"-Zustands).
-    local order = { "SAY", "YELL", "PARTY", "RAID", "GUILD", "OFFICER",
-        "RAID_WARNING", "EMOTE", "WHISPER" }
-    local cur = set.channel or "SAY"
-    local nextCh = order[1]
-    for i, ch in ipairs(order) do
-        if ch == cur then nextCh = order[i + 1] or order[1] break end
-    end
-    set.channel = nextCh
-    RefreshDetail()
-end
 
 local function ToggleField(field)
     local set = selectedSet and SETS[selectedSet]
@@ -750,7 +778,7 @@ local function PickCat(cat)
     if widgets.catMenu then widgets.catMenu:Hide() end
 end
 
--- Generisches 2-spaltiges Popup-Menue unter einem Button
+-- Generic 2-column popup menu below a button
 local function MenuPopup(btn, menuKey, entries, cur, onSelect, tintFn)
     local menu = widgets[menuKey]
     if not menu then
@@ -763,7 +791,7 @@ local function MenuPopup(btn, menuKey, entries, cur, onSelect, tintFn)
     menu:SetPoint("TOPLEFT", btn, "BOTTOMLEFT", 0, -2)
     if menu:IsShown() then menu:Hide() return end
     local n = table.getn(entries)
-    -- bis 6 Eintraege einspaltig (lesbare Liste), darunter 2 Spalten
+    -- up to 6 entries single-column (readable list), above that 2 columns
     local cols = (n > 6) and 2 or 1
     local btnW = (cols == 2) and 80 or 160
     local rows = math.ceil(n / cols)
@@ -780,8 +808,8 @@ local function MenuPopup(btn, menuKey, entries, cur, onSelect, tintFn)
                     if menu:IsShown() then menu:Hide() end
                 end, "LEFT")
                 pool[i] = r
-                -- 2.18.4: Hover/Leave ueber die Tint-Helfer, damit die
-                -- Klassen-Farben nach Mouse-Over wiederkehren.
+                -- 2.18.4: hover/leave via the tint helpers so the
+                -- class colors return after mouse-over.
                 r:SetScript("OnEnter", function(self) HoverBG(self) end)
                 r:SetScript("OnLeave", function(self) BaseBG(self) end)
             end
@@ -790,9 +818,9 @@ local function MenuPopup(btn, menuKey, entries, cur, onSelect, tintFn)
             r.entry = entries[i]
             r.sel = (entries[i] == cur)
             r:SetText(tostring(entries[i]))
-            -- 2.18.4: Zeilen-Tint pro Eintrag (tintFn), Auswahl bleibt
-            -- Gold, "Alle"/unbekannt neutral. Tints hinterlegen wie in
-            -- der Set-Liste (_tintBase/_tintHover), Hover hellt auf.
+            -- 2.18.4: row tint per entry (tintFn), selection stays
+            -- gold, "Alle"/unknown neutral. Lay the tints like in the
+            -- set list (_tintBase/_tintHover), hover brightens.
             local t = r.sel and { 0.45, 0.35, 0.10 }
                 or (tintFn and tintFn(entries[i])) or { 0.12, 0.12, 0.12 }
             r._tintBase = t
@@ -811,11 +839,35 @@ local function MenuPopup(btn, menuKey, entries, cur, onSelect, tintFn)
     menu:Show()
 end
 
+-- 2.18.62: channel is a DROPDOWN now (like language/category), not a
+-- forward selector. "SAY" explicitly instead of nil: the entries double
+-- as set.channel values, ipairs stops at the FIRST nil -- with nil as
+-- the first entry the menu never worked (the original bug of the
+-- "we only have SAY" state).
+local CHANNEL_ENTRIES = {
+    "SAY", "YELL", "PARTY", "RAID", "GUILD", "OFFICER",
+    "RAID_WARNING", "EMOTE", "WHISPER",
+}
+
+local function PickChannel(ch)
+    local set = selectedSet and SETS[selectedSet]
+    if not set then return end
+    set.channel = ch
+    RefreshDetail()
+end
+
+local function ToggleChannelMenu()
+    local set = selectedSet and SETS[selectedSet]
+    if not set then return end
+    MenuPopup(widgets.channelBtn, "channelMenu", CHANNEL_ENTRIES,
+        set.channel or "SAY", PickChannel)
+end
+
 local function PickLang(label)
     local set = selectedSet and SETS[selectedSet]
     if not set then return end
     for _, e in ipairs(LANG_ENTRIES) do
-        if e.label == label then
+        if T(e.label) == label then
             set.language = e.value
             break
         end
@@ -823,25 +875,56 @@ local function PickLang(label)
     RefreshDetail()
 end
 
+-- 2.18.19 M0.8: App Language dropdown. CFG.uiLang = nil = Auto
+-- (engine re-detects uiLangDetected on every login), a value = the
+-- saved choice. Entries intentionally stay in their OWN language
+-- (a German user looking for "German" must find "Deutsch").
+local APP_LANG_ENTRIES = { "Auto", "Deutsch", "English", "Français", "Español" }
+local APP_LANG_VALUES  = { Auto = nil, Deutsch = "de", English = "en",
+    ["Français"] = "fr", ["Español"] = "es" }
+local function AppLangLabel()
+    local l = CFG.uiLang
+    if l == "de" then return "Deutsch" end
+    if l == "en" then return "English" end
+    if l == "fr" then return "Français" end
+    if l == "es" then return "Español" end
+    return "Auto"
+end
+local function PickAppLang(label)
+    if APP_LANG_VALUES[label] ~= nil or label == "Auto" then
+        CFG.uiLang = APP_LANG_VALUES[label]
+    end
+    -- immediate rebuild with the new language: drop the frame and
+    -- toggle it back up (Invalidate nils the upvalue, Toggle builds)
+    RPProcUI_Invalidate()
+    RPProcUI_Toggle()
+end
+local function ToggleAppLangMenu()
+    MenuPopup(widgets.appLangBtn, "appLangMenu", APP_LANG_ENTRIES, AppLangLabel(), PickAppLang)
+end
+
 local function ToggleLangMenu()
     local set = selectedSet and SETS[selectedSet]
     if not set then return end
     local entries = {}
-    for _, e in ipairs(LANG_ENTRIES) do table.insert(entries, e.label) end
+    for _, e in ipairs(LANG_ENTRIES) do table.insert(entries, T(e.label)) end
     local cur = LangLabel(set.language)
     if not set.language then
-        -- Standard ist immer dabei
+        -- Standard is always included
     elseif LangLabel(set.language) == ("ID " .. tostring(set.language)) then
-        table.insert(entries, LangLabel(set.language)) -- manuelle ID mit anzeigen
+        table.insert(entries, LangLabel(set.language)) -- also show a manual ID
         cur = LangLabel(set.language)
     end
     MenuPopup(widgets.langBtn, "langMenu", entries, cur, PickLang)
 end
--- Kategorie-Presets (enum-artig) + selbst vergebene Kategorien
+-- Category presets (enum-like) + user-assigned categories.
+-- Values stay in the client language (German) - they are the cat
+-- strings of the data, not display labels.
+-- 2.18.16: presets anglicized (M0.5, cats are English now).
 local CAT_PRESETS = {
-    "General", "Krieger", "Paladin", "Jäger", "Schurke", "Priester",
-    "Todesritter", "Schamane", "Magier", "Hexenmeister",
-    "Mönch", "Druide", "Dämonenjäger", "Evoker",
+    "General", "Warrior", "Paladin", "Hunter", "Rogue", "Priest",
+    "Death Knight", "Shaman", "Mage", "Warlock",
+    "Monk", "Druid", "Demon Hunter", "Evoker",
 }
 
 local function KnownCats()
@@ -864,32 +947,33 @@ local function ToggleCatMenu()
 end
 
 local function FilterPick(cat)
-    -- Achtung: "(cat == "Alle") and nil or cat" geht NICHT (and-or-Falle:
-    -- nil ist falsy, "Alle" wuerde als Filter gesetzt -> 0/42-Anzeige)
-    if cat == "Alle" then
+    -- Careful: "(cat == "All") and nil or cat" does NOT work (and-or
+    -- trap: nil is falsy, "All" would be set as the filter ->
+    -- 0/42 display)
+    if cat == T("all") then
         catFilter = nil
     else
         catFilter = cat
     end
-    widgets.filterBtn:SetText(catFilter or "Alle")
+    widgets.filterBtn:SetText(catFilter or T("all"))
     setPage = 1
     RefreshSetList()
 end
 
 local function ToggleFilterMenu()
-    local entries = { "Alle" }
+    local entries = { T("all") }
     for _, c in ipairs(KnownCats()) do table.insert(entries, c) end
-    MenuPopup(widgets.filterBtn, "filterMenu", entries, catFilter or "Alle", FilterPick, CatTintOf)
+    MenuPopup(widgets.filterBtn, "filterMenu", entries, catFilter or T("all"), FilterPick, CatTintOf)
 end
 
 local function NewMsg()
     local set = selectedSet and SETS[selectedSet]
     if not set then return end
     local text = Trim(widgets.msgEditBox:GetText())
-    if text == "" then text = "Neuer Spruch" end
+    if text == "" then text = "New line" end
     local pool
     if msgPoolEnemy then
-        set.messagesEnemy = set.messagesEnemy or {} -- Feind-Pool bei Bedarf anlegen
+        set.messagesEnemy = set.messagesEnemy or {} -- create enemy pool on demand
         pool = set.messagesEnemy
     else
         set.messages = set.messages or {}
@@ -908,7 +992,7 @@ local function DeleteMsg()
     local set = selectedSet and SETS[selectedSet]
     if not set or not selectedMsg then return end
     local pool = PoolOf(set)
-    if not pool then return end -- Feind-Pool existiert (noch) nicht
+    if not pool then return end -- enemy pool does not exist (yet)
     table.remove(pool, selectedMsg)
     selectedMsg = nil
     RefreshMessages()
@@ -940,20 +1024,32 @@ local function SelectMsg(idx)
 end
 
 ---------------------------------------------------------------------
--- Fenster bauen
+-- Build the window
 ---------------------------------------------------------------------
 
+-- 2.18.18: serial for unique frame names. A rebuild (after
+-- /rpp uilang) must NOT call CreateFrame with a name that already
+-- exists - depending on the client that throws or returns nil and
+-- leaves a zombie frame with a live X button (bug report 05.12.
+-- 12:01: RPProcUI.lua:1041 attempt to index upvalue 'frame').
+local frameSerial = 0
+
 local function BuildFrame()
-    -- 2.13.1: Frame mit BackdropTemplate anlegen. Moderne Clients
-    -- vergeben SetBackdrop NUR ueber dieses Template; alte/Custom-
-    -- Clients ignorieren unbekannte Templates stumm. pcall-Deckel
-    -- gegen exotische Fehlschlaege, sonst plain wie bisher.
-    local okF, f = pcall(CreateFrame, "Frame", "RPProcUIFrame", UIParent, "BackdropTemplate")
-    if okF and f then
-        frame = f
-    else
-        frame = CreateFrame("Frame", "RPProcUIFrame", UIParent)
+    -- 2.13.1: create the frame with the BackdropTemplate. Modern
+    -- clients only grant SetBackdrop through this template; old/custom
+    -- clients silently ignore unknown templates. pcall lid against
+    -- exotic failures, otherwise plain as before.
+    -- 2.18.18: unique name per build (see frameSerial above).
+    frameSerial = frameSerial + 1
+    local frameName = "RPProcUIFrame" .. frameSerial
+    local okF, f = pcall(CreateFrame, "Frame", frameName, UIParent, "BackdropTemplate")
+    if not (okF and f) then
+        f = CreateFrame("Frame", frameName, UIParent)
     end
+    if not f then
+        error("CreateFrame returned no frame (name: " .. frameName .. ")")
+    end
+    frame = f
     frame:SetWidth(950)
     frame:SetHeight(485)
     frame:SetPoint("CENTER", UIParent, "CENTER")
@@ -964,14 +1060,14 @@ local function BuildFrame()
     frame:SetScript("OnDragStart", frame.StartMoving)
     frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
     frame:SetClampedToScreen(true)
-    -- 2.17.2: Side-by-Side-Feinschliff (Nutzer-Vergleich Crafting
-    -- links / RPProc rechts): 1) Rand duenner/ornamentiger -> edgeSize
-    -- 16 -> 12. 2) Hintergrund leicht durchlaessig wie das Crafting-
-    -- Fenster -> Basis-Alpha 1.0 -> 0.9 (subtil, nicht der alte
-    -- Schleier). 3) Button-Goldrahmen sichtbarer (separater Block
-    -- unten, 2px statt 1px, helleres Gold).
-    -- 2.18.0: Fenster-Grundton auf gepipettete Interface-Farbe
-    -- #1b1612 (RGB 27,22,18 / 255) statt Schwarz.
+    -- 2.17.2: side-by-side polish (user comparison crafting left /
+    -- RPProc right): 1) border thinner/more ornamental -> edgeSize
+    -- 16 -> 12. 2) background slightly translucent like the crafting
+    -- window -> base alpha 1.0 -> 0.9 (subtle, not the old veil).
+    -- 3) button gold frames more visible (separate block below,
+    -- 2px instead of 1px, brighter gold).
+    -- 2.18.0: window base tone to the eyedropper interface color
+    -- #1b1612 (RGB 27,22,18 / 255) instead of black.
     MakeBG(frame, 0.106, 0.086, 0.071, 0.9)
     if frame.SetBackdrop then
         pcall(frame.SetBackdrop, frame, {
@@ -984,251 +1080,303 @@ local function BuildFrame()
         if frame.SetBackdropBorderColor then frame:SetBackdropBorderColor(1, 0.78, 0.25, 1) end
     end
     frame:EnableKeyboard(false)
-    tinsert(UISpecialFrames, "RPProcUIFrame") -- ESC schliesst das Fenster
+    -- 2.18.18: keep UISpecialFrames clean: remove ALL of our old
+    -- frame names (any serial, plus the pre-2.18.18 literal name),
+    -- then insert the current one. Stale names would make ESC call
+    -- Hide() on a nil global (error on ESC press).
+    for i = table.getn(UISpecialFrames), 1, -1 do
+        if UISpecialFrames[i] and string.find(UISpecialFrames[i], "^RPProcUIFrame") then
+            tremove(UISpecialFrames, i)
+        end
+    end
+    tinsert(UISpecialFrames, frameName) -- ESC closes the window
 
-    -- Titel + Close
-    -- Titel (2.13.2): zurueck auf die bewaehrte alte Position oben
-    -- links. Die goldene Header-Platte zeigte auf dem Custom-Client
-    -- in zwei Iterationen weder Ornament noch Titel-Text -> Experiment
-    -- beendet, der Dialog-Rahmen ist der eigentliche Gewinn.
-    -- (2.18.10-Cleanup: die unbenutzten Experiment-Locals header/tw
-    --  und die closeBtn-Referenz entfernt.)
+    -- Title + close
+    -- Title (2.13.2): back to the proven old position top left. The
+    -- golden header plate showed neither ornament nor title text on
+    -- the custom client in two iterations -> experiment ended, the
+    -- dialog frame is the real win.
+    -- (2.18.10 cleanup: the unused experiment locals header/tw
+    --  and the closeBtn reference removed.)
     MakeLabel(frame, "RPProc Editor " .. RPProcUI_VERSION, 15, -12, F_LARGE)
-    MakeButton(frame, "X", 26, 909, -10, function() frame:Hide() end)
+    -- 2.18.18: guard against a nil upvalue (zombie frame after a
+    -- failed rebuild) - never throw from a click handler.
+    MakeButton(frame, "X", 26, 909, -10, function() if frame then frame:Hide() end end)
 
-    -- Config-Zeile
-    MakeLabel(frame, "Global Cooldown", 15, -40)
-    MakeButton(frame, "-5s", 40, 140, -40, function()
+    -- Config row
+    MakeLabel(frame, T("global_cooldown"), 15, -40)
+    MakeButton(frame, "-5s", 40, 152, -40, function()
         CFG.cooldown = Clamp((CFG.cooldown or 0) - 5, 0, 120) RefreshConfig() end)
-    widgets.cdVal = MakeLabel(frame, "-", 185, -40, F_GREEN)
+    widgets.cdVal = MakeLabel(frame, "-", 197, -40, F_GREEN)
     widgets.cdVal:SetJustifyH("CENTER")
-    widgets.cdVal:SetWidth(60)
-    MakeButton(frame, "+5s", 40, 250, -40, function()
+    widgets.cdVal:SetWidth(56)
+    MakeButton(frame, "+5s", 40, 258, -40, function()
         CFG.cooldown = Clamp((CFG.cooldown or 0) + 5, 0, 120) RefreshConfig() end)
 
-    MakeLabel(frame, "Global Chance", 310, -40)
-    MakeButton(frame, "-10", 34, 415, -40, function()
+    MakeLabel(frame, T("global_chance"), 310, -40)
+    MakeButton(frame, "-10", 34, 425, -40, function()
         CFG.globalChance = Clamp((CFG.globalChance or 100) - 10, 0, 100) RefreshConfig() end)
-    widgets.gcVal = MakeLabel(frame, "-", 455, -40, F_GREEN)
+    widgets.gcVal = MakeLabel(frame, "-", 463, -40, F_GREEN)
     widgets.gcVal:SetJustifyH("CENTER")
-    widgets.gcVal:SetWidth(65)
-    MakeButton(frame, "+10", 34, 525, -40, function()
+    widgets.gcVal:SetWidth(50)
+    MakeButton(frame, "+10", 34, 517, -40, function()
         CFG.globalChance = Clamp((CFG.globalChance or 100) + 10, 0, 100) RefreshConfig() end)
 
-    widgets.debugBtn = MakeButton(frame, "Debug", 84, 651, -40, function()
+    widgets.debugBtn = MakeButton(frame, T("debug"), 84, 651, -40, function()
         CFG.debug = not CFG.debug RefreshConfig() end)
 
-    -- 2.12.6: Reseed-Button (Engine 2.9.7: RPProc_Reseed())
-    widgets.reseedBtn = MakeButton(frame, "Reseed", 80, 567, -40, function()
+    -- 2.12.6: reseed button (engine 2.9.7: RPProc_Reseed())
+    widgets.reseedBtn = MakeButton(frame, T("reseed"), 80, 567, -40, function()
         if not RPProc_Reseed then
-            DEFAULT_CHAT_FRAME:AddMessage("RPProcUI [error]: Reseed nicht verfuegbar, Engine 2.9.7+ noetig")
+            DEFAULT_CHAT_FRAME:AddMessage("RPProcUI [error]: reseed not available, engine 2.9.7+ required")
             return
         end
         local n = RPProc_Reseed()
-        -- Anzeige auf die neuen Daten zuruecksetzen (statt UI zu schliessen)
+        -- reset the view to the new data (instead of closing the UI)
         selectedSet = nil
         selectedMsg = nil
         setPage = 1
         msgPage = 1
         RefreshAll()
-        DEFAULT_CHAT_FRAME:AddMessage("RPProc: Seed neu eingespielt: " .. n .. " Sets ueberschrieben. Eigene Sets unangetastet.")
+        DEFAULT_CHAT_FRAME:AddMessage("RPProc: seed re-imported: " .. n .. " sets overwritten. Own sets untouched.")
     end)
-    AddTip(widgets.reseedBtn, "Reseed",
-        "Spielt die Seed-Sets aus RPProcData.lua neu in die Datenbank ein. UEBERSCHREIBT alle In-Game-Aenderungen an Seed-Sets (Chancen, Sprueche)! Selbst angelegte Sets bleiben unberuehrt.",
-        "Nach Addon-Updates in RPProcData.lua druecken, damit neue Sets/Zeilen erscheinen.")
+    AddTip(widgets.reseedBtn, T("tip_reseed"), T("tip_reseed_body"), T("tip_reseed_ex"))
 
-    widgets.powerBtn = MakeButton(frame, "Addon", 100, 835, -40, function()
+    widgets.powerBtn = MakeButton(frame, T("addon"), 100, 835, -40, function()
         CFG.enabled = not CFG.enabled RefreshConfig() end)
 
-    -- 2.12.7: Fluestermodus-Toggle (Engine 2.9.9): sitzt zwischen Debug
-    -- und Addon. AN = Procs spielen statt des Spruchs eine Zeile aus dem
-    -- Set "Emote Geflüster" ueber den EMOTE-Kanal (nur Chatfenster,
-    -- keine Sprechblase) - RP gedämpft statt stumm.
-    widgets.whisperBtn = MakeButton(frame, "Flüster: AN", 92, 739, -40, function()
+    -- 2.12.7: whisper mode toggle (engine 2.9.9): sits between Debug
+    -- and Addon. ON = instead of the line, procs play a line from the
+    -- set "Emote Geflüster" via the EMOTE channel (chat window only,
+    -- no speech bubble) - RP muted instead of silent.
+    widgets.whisperBtn = MakeButton(frame, T("whisper") .. ": " .. T("on"), 92, 739, -40, function()
         CFG.whisper = not CFG.whisper RefreshConfig() end)
-    AddTip(widgets.whisperBtn, "Flüstermodus",
-        "AN: Procs spielen statt des Spruchs ein Geflüster-Emote aus dem Set 'Emote Geflüster' (nur Chatfenster, keine Sprechblase). Chancen und Cooldown bleiben unangetastet.",
-        "Für Gruppen, denen das Gefechtsgebrabbel zu laut ist - Charakter bleibt hörbar, aber unverständlich.")
+    AddTip(widgets.whisperBtn, T("tip_whisper"), T("tip_whisper_body"), T("tip_whisper_ex"))
 
-    ------------------- Linke Spalte: Set-Liste -------------------
-    widgets.setCountLbl = MakeLabel(frame, "Sets:", 15, -68, F_NORMAL)
-    widgets.filterBtn = MakeButton(frame, "Alle", 95, 110, -68, ToggleFilterMenu)
-    widgets.newSetBox = MakeEditBox(frame, 140, 15, -93)
-    MakeButton(frame, "Neu", 46, 160, -94, NewSet)
+    ------------------- Left column: set list -------------------
+    widgets.setCountLbl = MakeLabel(frame, T("sets") .. ":", 15, -73, F_NORMAL)
+    widgets.filterBtn = MakeButton(frame, T("all"), 95, 110, -73, ToggleFilterMenu)
+    widgets.newSetBox = MakeEditBox(frame, 140, 15, -98)
+    MakeButton(frame, T("new"), 46, 160, -99, NewSet)
 
     for i = 1, SETS_PER_PAGE do
-        local row = MakeButton(frame, "", 190, 15, -121 - (i - 1) * 22, function(self)
+        local row = MakeButton(frame, "", 190, 15, -126 - (i - 1) * 22, function(self)
             if self.key then SelectSet(self.key) end
         end, "LEFT")
         row:SetHeight(20)
         setRows[i] = row
     end
 
-    MakeButton(frame, "<<", 34, 15, -443, function() DoSetPage(-1) end)
-    widgets.setPageLbl = MakeLabel(frame, "-", 60, -443, F_HIGH)
-    MakeButton(frame, ">>", 34, 170, -443, function() DoSetPage(1) end)
+    MakeButton(frame, "<<", 34, 15, -452, function() DoSetPage(-1) end)
+    widgets.setPageLbl = MakeLabel(frame, "-", 60, -452, F_HIGH)
+    MakeButton(frame, ">>", 34, 170, -452, function() DoSetPage(1) end)
 
-    ------------------- Rechte Spalte: Details -------------------
+    ------------------- Right column: details -------------------
     widgets.setNameLbl = MakeLabel(frame, "", 230, -68, F_LARGE)
     widgets.setNameLbl:SetTextColor(1.0, 0.82, 0.0)
 
-    widgets.testBtn = MakeButton(frame, "Test!", 70, 865, -66, function()
-        if selectedSet then RPProc(selectedSet, 100) end
-    end)
-    widgets.delBtn = MakeButton(frame, "Set löschen", 100, 745, -66, DeleteSet)
+    -- 2.18.20: Test button removed (user request). Its spot now
+    -- carries the App Language dropdown (moved from the config row).
+    -- 2.18.22: label "App Sprache:" left of the dropdown button;
+    -- the button itself now only shows the current value
+    -- 2.18.24: label right-aligned, anchored to the button's left edge
+    -- (grows leftwards), so every language keeps the same 8px gap
+    -- 2.18.25: fix: TOPRIGHT anchor is relative to the frame's RIGHT
+    -- edge (frame width 950), so the right edge at x=827 is offset -123
+    local appLangLbl = frame:CreateFontString(nil, "OVERLAY")
+    appLangLbl:SetPoint("TOPRIGHT", -123, -71)
+    if appLangLbl.SetFontObject then appLangLbl:SetFontObject(F_NORMAL) end
+    appLangLbl:SetJustifyH("RIGHT")
+    appLangLbl:SetText(T("app_lang_label"))
+    -- 2.18.23: button sized/aligned to the Addon On/Off toggle (100 @835)
+    widgets.appLangBtn = MakeButton(frame, AppLangLabel(), 100, 835, -66,
+        ToggleAppLangMenu)
+    AddTip(widgets.appLangBtn, T("tip_applang"), T("tip_applang_body"))
+    -- 2.18.20: Delete Set moved to the bottom right, directly
+    -- below the Save button.
+    widgets.delBtn = MakeButton(frame, T("delete_set"), 105, 830, -452, DeleteSet)
 
-    -- Chance
-    MakeLabel(frame, "Chance:", 230, -100)
-    MakeButton(frame, "-", 24, 300, -100, function() ChangeChance(-5) end)
-    widgets.chanceLbl = MakeLabel(frame, "-", 330, -100, F_GREEN)
+    -- Chance (2.18.52: "Proc Chance:", controls aligned to the
+    -- 2nd toggle column x=370 like the label/control pattern)
+    MakeLabel(frame, T("chance"), 230, -100)
+    MakeButton(frame, "-", 24, 370, -100, function() ChangeChance(-5) end)
+    widgets.chanceLbl = MakeLabel(frame, "-", 398, -100, F_GREEN)
     widgets.chanceLbl:SetJustifyH("CENTER")
     widgets.chanceLbl:SetWidth(45)
-    MakeButton(frame, "+", 24, 375, -100, function() ChangeChance(5) end)
+    MakeButton(frame, "+", 24, 445, -100, function() ChangeChance(5) end)
 
-    -- Mode + Channel
-    widgets.modeBtn = MakeButton(frame, "Ziel", 130, 415, -100, CycleMode)
-    widgets.channelBtn = MakeButton(frame, "Channel", 130, 552, -100, CycleChannel)
+    -- Mode + Channel (2.18.52: labels like the language row,
+    -- buttons carry the value only)
+    widgets.modeLbl = MakeLabel(frame, T("target_lbl"), 510, -177)
+    widgets.modeBtn = MakeButton(frame, "", 130, 620, -177, CycleMode)
+    widgets.channelLbl = MakeLabel(frame, T("channel_lbl"), 780, -177)
+    widgets.channelBtn = MakeButton(frame, "", 80, 855, -177, ToggleChannelMenu)
 
-    -- Toggles (2 pro Reihe)
-    widgets.macroLbl = MakeLabel(frame, "Makro:", 570, -204)
-    widgets.macroBox = MakeEditBox(frame, 310, 625, -202)
+    -- Toggles (2 per row)
+    widgets.macroLbl = MakeLabel(frame, T("macro"), 510, -203)
+    -- 2.18.27: macro box shrunk and moved onto the spell-ID column (640)
+    -- 2.18.28: widened again, right edge flush with the language-ID
+    -- field (855 + 80 = 935), so width 935 - 640 = 295
+    widgets.macroBox = MakeEditBox(frame, 315, 620, -201)
+    -- 2.18.50: tooltip explaining that this line goes into an
+    -- ingame macro (one click = select all, then Ctrl+C)
+    AddTip(widgets.macroBox, T("tip_macro"), T("tip_macro_body"), T("tip_macro_ex"))
     widgets.macroBox:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
-    -- Clipboard-ersatz: WoW hat KEINE Clipboard-API. Ein Klick markiert
-    -- den kompletten Makro-Text, danach reicht Strg+C.
+    -- Clipboard substitute: WoW has NO clipboard API. One click
+    -- selects the complete macro text, then Ctrl+C is enough.
     widgets.macroBox:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
 
-    widgets.tglSelfCast = MakeButton(frame, "", 160, 230, -128, function() ToggleField("selfCast") end, "LEFT")
-    AddTip(widgets.tglSelfCast, "Ziel: Ich selbst",
-        "Ein Spruch der ausschließlich auf dich selbst zielt. Ziel-Reihenfolge: Makro-Zwang > dieser Schalter > Mouseover > Ziel.",
-        "Beispiel: Steingestalt, Geisterwolf (Self-Buffs).")
-    widgets.tglAllowSelf = MakeButton(frame, "", 160, 400, -128, function() ToggleField("allowSelf") end, "LEFT")
-    AddTip(widgets.tglAllowSelf, "An mich als Freund",
-        "Freund-Sprüche lösen normal nicht aus, wenn du selbst das Ziel bist. Aktiviere dies, wenn dich ein eigener Spruch dennoch ansprechen soll.",
-        "Beispiel: Heilung auf dich selbst: 'Wird gleich besser, <dein Name>.'")
-    widgets.tglPetReq = MakeButton(frame, "", 160, 230, -152, function() ToggleField("petRequired") end, "LEFT")
-    AddTip(widgets.tglPetReq, "Nur mit Pet aktiv",
-        "Sprüche lösen nur aus, wenn dein Begleiter aktiv ist.",
-        "Beispiel: 'Fass!' beim Jägermal.")
-    widgets.tglPetFor = MakeButton(frame, "", 160, 400, -152, function() ToggleField("petForbidden") end, "LEFT")
-    AddTip(widgets.tglPetFor, "Nur ohne Pet",
-        "Sprüche lösen nur aus, wenn du kein Pet beschworen hast - ein totes Tier zählt noch als vorhanden.",
-        "Beispiel: Sprüche beim 'Tier rufen'.")
-    widgets.tglAllowDead = MakeButton(frame, "", 160, 230, -176, function() ToggleField("allowDead") end, "LEFT")
-    AddTip(widgets.tglAllowDead, "Auch tote Ziele",
-        "Sprüche lösen aus, wenn das anvisierte Ziel tot ist - Standardmässig schweigen Sets für Tote.",
-        "Beispiel: Auferstehung: 'Geh noch nicht ins Licht, {name}.'")
-    widgets.tglNoAnimals = MakeButton(frame, "", 160, 400, -176, function() ToggleField("excludeAnimals") end, "LEFT")
-    AddTip(widgets.tglNoAnimals, "Keine Wildtiere",
-        "Sprüche lösen nicht aus, wenn das Ziel ein Wildtier ist (Engine 2.9.3+: excludeAnimals). Wildtiere handeln nicht aus freiem Willen und können z.B. nicht 'im Namen des Lichts' angeklagt werden. Ist der Kreature-Typ nicht lesbar, schweigt das Set ebenfalls (fail-safe).",
-        "Beispiel: Siegel des Furors: Anklage nur gegen willenstragende Ziele, nicht gegen Eisgrizzly.")
+    widgets.tglSelfCast = MakeButton(frame, "", 130, 230, -128, function() ToggleField("selfCast") end, "LEFT")
+    AddTip(widgets.tglSelfCast, T("tip_self"), T("tip_self_body"), T("tip_self_ex"))
+    widgets.tglAllowSelf = MakeButton(frame, "", 130, 370, -128, function() ToggleField("allowSelf") end, "LEFT")
+    AddTip(widgets.tglAllowSelf, T("tip_allow_self"), T("tip_allow_self_body"), T("tip_allow_self_ex"))
+    widgets.tglPetReq = MakeButton(frame, "", 130, 230, -153, function() ToggleField("petRequired") end, "LEFT")
+    AddTip(widgets.tglPetReq, T("tip_pet_req"), T("tip_pet_req_body"), T("tip_pet_req_ex"))
+    widgets.tglPetFor = MakeButton(frame, "", 130, 370, -153, function() ToggleField("petForbidden") end, "LEFT")
+    AddTip(widgets.tglPetFor, T("tip_pet_for"), T("tip_pet_for_body"), T("tip_pet_for_ex"))
+    widgets.tglAllowDead = MakeButton(frame, "", 130, 230, -177, function() ToggleField("allowDead") end, "LEFT")
+    AddTip(widgets.tglAllowDead, T("tip_allow_dead"), T("tip_allow_dead_body"), T("tip_allow_dead_ex"))
+    widgets.tglNoAnimals = MakeButton(frame, "", 130, 370, -177, function() ToggleField("excludeAnimals") end, "LEFT")
+    AddTip(widgets.tglNoAnimals, T("tip_no_animals"), T("tip_no_animals_body"), T("tip_no_animals_ex"))
 
     -- spell + language
-    widgets.spellLbl = MakeLabel(frame, "Spell ID:", 570, -128)
-    widgets.spellBox = MakeEditBox(frame, 140, 625, -126)
+    widgets.spellLbl = MakeLabel(frame, T("spell_id"), 510, -128)
+    widgets.spellBox = MakeEditBox(frame, 130, 620, -128)
+    -- 2.18.45: EditBoxes in the toggle rows trimmed to button height
+    -- (22px) so the right column keeps the same visual rhythm
+    widgets.spellBox:SetHeight(22)
+    -- 2.18.36: left-justify so long spell names don't scroll to the
+    -- end on refresh (EditBox default is centered/right view)
+    if widgets.spellBox.SetJustifyH then widgets.spellBox:SetJustifyH("LEFT") end
+    -- 2.18.35: tooltip on the spell-ID field (ANCHOR_RIGHT like all tips)
+    AddTip(widgets.spellBox, T("tip_spell_id"), T("tip_spell_id_body"), T("tip_spell_id_ex"))
     widgets.spellBox:SetScript("OnTabPressed", SaveSpell)
     widgets.spellBox:SetScript("OnEnterPressed", function(self) SaveSpell() self:ClearFocus() end)
-    widgets.langLbl = MakeLabel(frame, "Sprache:", 570, -156)
-    widgets.langBtn = MakeButton(frame, "", 140, 625, -154, ToggleLangMenu)
-    -- Freie Sprach-ID (Forever-Client): verifiziert sind nur 6 = Zwergisch
-    -- und 7 = Gemein. Weitere IDs ermittelt man per /rpp langtest <ID>.
-    -- Das Feld zeigt/ändert die rohe ID des Sets (leer = Standard).
-    widgets.langIDLbl = MakeLabel(frame, "Sprach-ID:", 780, -156)
-    widgets.langIDBox = MakeEditBox(frame, 60, 825, -154)
+    widgets.langLbl = MakeLabel(frame, T("language"), 510, -153)
+    widgets.langBtn = MakeButton(frame, "", 130, 620, -153, ToggleLangMenu)
+    -- Free language ID (Forever client): only 6 = Dwarvish and
+    -- 7 = Common are verified. Further IDs are found via
+    -- /rpp langtest <ID>. The field shows/edits the raw ID of the
+    -- set (empty = default).
+    widgets.langIDLbl = MakeLabel(frame, T("lang_id"), 780, -153)
+    widgets.langIDBox = MakeEditBox(frame, 80, 855, -153)
+    widgets.langIDBox:SetHeight(22)
     if widgets.langIDBox.SetNumeric then widgets.langIDBox:SetNumeric(true) end
     widgets.langIDBox:SetScript("OnEnterPressed", function(self)
         local set = selectedSet and SETS[selectedSet]
         if set then
-            set.language = tonumber(Trim(self:GetText())) -- leer -> nil = Standard
+            set.language = tonumber(Trim(self:GetText())) -- empty -> nil = default
         end
         self:ClearFocus()
         RefreshDetail()
     end)
-    AddTip(widgets.langIDBox, "Sprach-ID direkt",
-        "Numerische Sprach-ID fuer dieses Set. Verifiziert: 6 = Zwergisch, 7 = Gemein. Unbekannte IDs findest du in einer Minute mit /rpp langtest <ID>.",
-        "Beispiel: /rpp langtest 5 sendet eine SAY-Nachricht in Sprache 5 - im Chat steht der Sprach-Tag.")
+    AddTip(widgets.langIDBox, T("tip_lang_id"), T("tip_lang_id_body"), T("tip_lang_id_ex"))
 
-    widgets.catLbl = MakeLabel(frame, "Kat.:", 780, -128)
-    widgets.catBtn = MakeButton(frame, "", 110, 825, -126, ToggleCatMenu)
+    widgets.catLbl = MakeLabel(frame, T("cat"), 780, -128)
+    widgets.catBtn = MakeButton(frame, "", 80, 855, -128, ToggleCatMenu)
 
-    ------------------- Sprüche -------------------
-    widgets.msgCountLbl = MakeLabel(frame, "Sprüche:", 230, -230, F_NORMAL)
-    widgets.msgPageLbl = MakeLabel(frame, "-", 785, -230, F_HIGH)
-    MakeButton(frame, "<<", 34, 863, -230, function() DoMsgPage(-1) end)
-    MakeButton(frame, ">>", 34, 901, -230, function() DoMsgPage(1) end)
+    ------------------- Lines -------------------
+    -- 2.18.26: "Zeilen - Standard (x):" label removed; the Lines-pool
+    -- button now sits in its spot (left, same row as the pager)
+    widgets.msgPageLbl = MakeLabel(frame, "-", 785, -244, F_HIGH)
+    MakeButton(frame, "<<", 34, 863, -244, function() DoMsgPage(-1) end)
+    MakeButton(frame, ">>", 34, 901, -244, function() DoMsgPage(1) end)
 
-    -- DualMode (Engine 2.9.5): Umschalter Freund-/Feind-Zeilenpool
-    widgets.poolBtn = MakeButton(frame, "Zeilen: Freund", 120, 640, -227, function()
+    -- DualMode (engine 2.9.5): friend/enemy line pool switch
+    widgets.poolBtn = MakeButton(frame, string.format(T("lines_btn"), T("friend")), 200, 230, -244, function()
         msgPoolEnemy = not msgPoolEnemy
         selectedMsg = nil
         msgPage = 1
         RefreshMessages()
     end)
-    AddTip(widgets.poolBtn, "Zeilen-Pool (DualMode 2.9.5)",
-        "Schaltet die Spruchliste zwischen Freund-Zeilen (messages) und Feind-Zeilen (messagesEnemy) um. Sets OHNE Feind-Zeilen zeigen 'Standard': Diese Zeilen gelten fuer alle Ziele. Umschalten + 'Hinzufuegen' legt einen neuen Feind-Pool an.",
-        "Beispiel: Magiebannung hat 4 Freund- und 3 Feind-Zeilen.")
+    AddTip(widgets.poolBtn, T("tip_pool"), T("tip_pool_body"), T("tip_pool_ex"))
 
     for i = 1, MSGS_PER_PAGE do
-        local row = MakeButton(frame, "", 700, 230, -256 - (i - 1) * 21, function(self)
+        local row = MakeButton(frame, "", 700, 230, -270 - (i - 1) * 21, function(self)
             if self.idx then SelectMsg(self.idx) end
         end, "LEFT")
         row:SetHeight(20)
         msgRows[i] = row
     end
 
-    -- Spruch-Editbox + Aktionen
-    widgets.msgEditBox = MakeEditBox(frame, 567, 230, -415)
+    -- Line edit box + actions
+    widgets.msgEditBox = MakeEditBox(frame, 567, 230, -424)
     widgets.msgEditBox:SetScript("OnEnterPressed", function(self) SaveMsg() self:ClearFocus() end)
-    -- 2.18.12: Aktions-Buttons als widgets refs, damit RefreshMessages
-    -- sie bei "kein Set gewaehlt" mit der EditBox zusammen disablen kann.
-    widgets.saveBtn   = MakeButton(frame, "Übernehmen", 105, 830, -415, SaveMsg)
-    widgets.addMsgBtn = MakeButton(frame, "Hinzufügen", 100, 230, -443, NewMsg)
-    widgets.delMsgBtn = MakeButton(frame, "Löschen", 70, 335, -443, DeleteMsg)
+    -- 2.18.12: action buttons as widget refs so RefreshMessages can
+    -- disable them together with the edit box when "no set selected".
+    widgets.saveBtn   = MakeButton(frame, T("save"), 105, 830, -424, SaveMsg)
+    widgets.addMsgBtn = MakeButton(frame, T("add"), 100, 230, -452, NewMsg)
+    widgets.delMsgBtn = MakeButton(frame, T("delete"), 70, 335, -452, DeleteMsg)
 
-    -- 2.12.4: {ziel}-Platzhalter-Button (fuer Nicht-Programmierer)
-    -- 2.18.12: als widgets ref, siehe Dis/Enable in RefreshMessages
-    widgets.zielBtn = MakeButton(frame, "{ziel}", 70, 415, -443, function()
+    -- 2.12.4: {ziel} placeholder button (for non-programmers)
+    -- 2.18.12: as widget ref, see the dis/enable in RefreshMessages
+    widgets.zielBtn = MakeButton(frame, "{ziel}", 70, 415, -452, function()
         widgets.msgEditBox:Insert("{ziel}")
     end)
-    AddTip(widgets.zielBtn, "{ziel}-Platzhalter",
-        "Fuegt {ziel} an der Cursor-Position in die Spruchzeile ein (oder haengt es am Ende an). Die Engine ersetzt {ziel} beim Aussprechen durch den Namen des aktuellen Ziels. {name} ist ein aequivalenter Alias und funktioniert genauso.",
-        "Beispiel: 'Eine Gnade fuer {ziel}.' -> 'Eine Gnade fuer Gromdir.'")
+    AddTip(widgets.zielBtn, T("tip_ziel"), T("tip_ziel_body"), T("tip_ziel_ex"))
 
-    -- 2.18.11: {me}-Platzhalter-Button (Nutzer-Wunsch), direkt rechts
-    -- neben {ziel}. Die Engine ersetzt {me} beim Aussprechen durch den
-    -- Namen des EIGENEN Charakters (UnitName("player")).
-    local meBtn = MakeButton(frame, "{me}", 70, 490, -443, function()
+    -- 2.18.11: {me} placeholder button (user request), directly to
+    -- the right of {ziel}. At proc time the engine replaces {me}
+    -- with the name of your OWN character (UnitName("player")).
+    local meBtn = MakeButton(frame, "{me}", 70, 490, -452, function()
         widgets.msgEditBox:Insert("{me}")
     end)
     widgets.meBtn = meBtn
-    AddTip(meBtn, "{me}-Platzhalter",
-        "Fuegt {me} an der Cursor-Position in die Spruchzeile ein (oder haengt es am Ende an). Die Engine ersetzt {me} beim Aussprechen durch den Namen deines EIGENEN Charakters.",
-        "Beispiel: 'War nich {me}!' -> 'War nich Brok!'")
+    AddTip(meBtn, T("tip_me"), T("tip_me_body"), T("tip_me_ex"))
 
     RefreshAll()
 end
 
 ---------------------------------------------------------------------
--- Toggle (Slash-Ziel von RPProc.lua: /rpp ui)
+-- Toggle (slash target of RPProc.lua: /rpp ui)
 ---------------------------------------------------------------------
+
+-- 2.18.17 M0.7: called by the engine after /rpp uilang changed the
+-- language. Drops the built frame so the next /rpp ui rebuilds all
+-- widgets with the new texts (keeps selectedSet state in mind: the
+-- selection resets, that is acceptable for a language switch).
+function RPProcUI_Invalidate()
+    if frame then
+        frame:Hide()
+        frame = nil
+        selectedSet = nil
+        selectedMsg = nil
+        -- 2.18.21: clear the widget cache! MenuPopup creates its
+        -- popup menus LAZILY and caches them in this table. After a
+        -- rebuild those cached menus are still CHILDREN OF THE OLD,
+        -- now hidden frame -> the new buttons opened an invisible
+        -- menu = "button has no function" (bug report 05.12., app
+        -- language dropdown after switching Auto -> English).
+        -- BuildFrame re-creates and re-assigns every widget anyway;
+        -- the menus are rebuilt lazily, parented to the NEW frame.
+        for k in pairs(widgets) do widgets[k] = nil end
+    end
+end
 
 function RPProcUI_Toggle()
     if not frame then
         local ok, err = pcall(BuildFrame)
         if ok then
-            DEFAULT_CHAT_FRAME:AddMessage("RPProcUI " .. RPProcUI_VERSION .. " geladen (/run print(RPProcUI_VERSION) zum Pruefen)")
+            DEFAULT_CHAT_FRAME:AddMessage("RPProcUI " .. RPProcUI_VERSION .. " loaded (/run print(RPProcUI_VERSION) to check)")
         end
         if not ok then
-            DEFAULT_CHAT_FRAME:AddMessage("RPProc [error]: UI-Aufbau fehlgeschlagen: " .. tostring(err))
-            frame = nil
+            DEFAULT_CHAT_FRAME:AddMessage("RPProc [error]: UI build failed: " .. tostring(err))
+            -- 2.18.18: hide a possible half-built zombie frame before
+            -- dropping the reference, so no live widgets remain on
+            -- screen with a nil 'frame' upvalue.
+            if frame then
+                pcall(function() frame:Hide() end)
+                frame = nil
+            end
             return
         end
     end
     if frame:IsShown() then
         frame:Hide()
     else
-        -- 2.18.12: Beim Oeffnen automatisch das erste (ggf. gefilterte)
-        -- Set waehlen. Nie wieder eine sichtbare, aber inaktive
-        -- Spruch-Zeile ohne Auswahl.
+        -- 2.18.12: on open, automatically select the first (possibly
+        -- filtered) set. Never again a visible but inactive line row
+        -- without a selection.
         if not selectedSet then
             local keys = SortedSetNames()
             if catFilter then

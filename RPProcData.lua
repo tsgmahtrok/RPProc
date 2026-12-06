@@ -1,32 +1,379 @@
 --[[=========================================================================
-    RPProcData - Seed-Sets fuer RPProc (NUR Daten, keine Logik)
+    RPProcData - seed sets for RPProc (data only, no logic)
     ---------------------------------------------------------------------------
-    Diese Datei enthaelt ausschliesslich die Seed-Tabelle als globale
-    Variable RPProc_SeedData. Sie wird in der .toc VOR RPProc.lua
-    geladen; die Engine uebernimmt die Sets beim allerersten Start in
-    die SavedVariables (RPProcDB) und per /rpp reseed auf Wunsch neu.
-    Ab dem ersten Start gilt die Datenbank, Aenderungen an dieser Datei
-    wirken nur noch ueber /rpp reseed.
+    This file contains exclusively the seed table as the global
+    variable RPProc_SeedData. It is loaded BEFORE RPProc.lua via the
+    .toc; the engine copies the sets into the SavedVariables
+    (RPProcDB) on the very first start, and again on demand via
+    /rpp reseed. After the first start the database counts; changes
+    to this file only take effect via /rpp reseed.
 
-    Format pro Set:
+    Format per set:
       ["Skillname"] = {
-          cat = "Kategorie",          -- General, Jäger, Krieger, Paladin...
-          chance = 25,                -- Proc-Chance in %
-          selfCast = true,            -- Spruch gilt dir selbst
-          mode = "enemy",             -- optional: friend/enemy-Zielfilter
-          petRequired = true,          -- optional: nur mit aktiven Pet
-          allowDead = true,           -- optional: Ziel darf tot sein
-          messages = { "Spruch mit {ziel}", ... },
+          cat = "Kategorie",          -- category (English, 2.9.13/M0.5: Hunter, Warrior, Paladin, Priest, Shaman, Rogue, Mage, Warlock, General)
+          chance = 25,                -- proc chance in %
+          selfCast = true,            -- line is about yourself
+          mode = "enemy",             -- optional: friend/enemy target filter
+          petRequired = true,          -- optional: only with an active pet
+          allowDead = true,           -- optional: target may be dead
+          messages = { "line with {ziel}", ... },
       },
-    Klassen-Sets (Engine 2.9.4+): Haben zwei Klassen denselben
-    Zaubernamen (z.B. "Krankheit heilen" bei Priester UND Schamane),
-    haengt das klassenspezifische Set den Suffix "#Klassenname" an
-    (["Krankheit heilen#Priester"]). Der Engine waehlt beim Proc das
-    Set der eigenen Klasse; das allgemeine Set bleibt Fallback.
-    Platzhalter: {ziel} oder {name} = Zielname, {me} = dein Name.
+    Class sets (engine 2.9.4+): if two classes share a spell name
+    (e.g. "Krankheit heilen" for priest AND shaman), the
+    class-specific set gets the suffix "#Classname"
+    (["Krankheit heilen#Priester"]). At proc time the engine picks
+    the set of your own class; the shared set stays the fallback.
+    Placeholders: {ziel} or {name} = target name, {me} = your name.
+    NOTE: set KEYS are the localized spell names of YOUR client
+    (German on a German client) - they must match the /wirken names
+    used in macros. Do not translate the keys.
 =========================================================================]]--
 
-RPProc_DataVersion = "2026-12-04b" -- /run print(RPProc_DataVersion) zum Pruefen
+RPProc_DataVersion = "2026-12-05e" -- /run print(RPProc_DataVersion) zum Pruefen
+
+--------------------------------------------------------------------------
+-- M0.7 UI TEXTS (2.9.14 / 2.18.17): localized texts for the editor UI.
+-- Keys are language-neutral ids; T(key) in the engine resolves them:
+--   current UI language -> "en" -> the key itself (never crashes).
+-- FR/ES contain the short labels; long tooltip bodies fall back to
+-- English by design (T() fallback chain). Chat/slash messages of the
+-- ENGINE stay English (M1 territory). Set KEYS are never translated.
+--------------------------------------------------------------------------
+RPProc_UI_TEXTS = {
+    en = {
+        global_cooldown = "Global Cooldown",
+        global_chance   = "Global Chance",
+        sets             = "Sets",
+        sets_shown       = "Sets (%d/%d):",
+        sets_total       = "Sets (%d):",
+        page             = "Page %d/%d",
+        all              = "All",
+        friend           = "Friend",
+        enemy            = "Enemy",
+        new              = "New",
+        add              = "Add",
+        delete           = "Delete",
+        delete_set       = "Delete Set",
+        test             = "Test!",
+        debug            = "Debug",
+        reseed           = "Reseed",
+        addon            = "Addon",
+        whisper          = "Whisper",
+        on               = "ON",
+        off              = "OFF",
+        chance           = "Proc Chance:",
+        target           = "Target",
+        target_lbl      = "Target:",
+        target_all       = "All",
+        channel          = "Channel",
+        channel_lbl     = "Channel:",
+        macro            = "Macro:",
+        spell_id         = "Spell ID:",
+        language         = "Language:",
+        lang_id          = "Lang ID:",
+        cat              = "Category:",
+        lines            = "Lines",
+        lines_no_set     = "Lines: (no set selected)",
+        lines_pool       = "Lines - %s (%d):",
+        lines_btn        = "Lines: %s",
+        pool_default     = "Default",
+        pool_enemy_new   = "Enemy (new, empty)",
+        select_hint      = "(select a set on the left or /rpp add)",
+        save             = "Save",
+        tgl_self         = "Target: Myself",
+        tgl_allow_self   = "Address me as friend",
+        tgl_pet_req      = "Only with pet active",
+        tgl_pet_for      = "Only without pet",
+        tgl_allow_dead   = "Also dead targets",
+        tgl_no_animals   = "No wild beasts",
+        msg_enter_name   = "Please enter a name in the input field on the left",
+        msg_set_exists   = "Set already exists: %s",
+        msg_set_created  = "Set created: %s",
+        msg_reload_note  = "Note: /reload discards new sets on this client - log out properly first!",
+        msg_set_deleted  = "Set deleted: %s",
+        -- Tooltip titles
+        tip_reseed    = "Reseed",
+        tip_whisper   = "Whisper mode",
+        tip_self      = "Target: Myself",
+        tip_allow_self = "Address me as friend",
+        tip_pet_req   = "Only with pet active",
+        tip_pet_for   = "Only without pet",
+        tip_allow_dead = "Also dead targets",
+        tip_no_animals = "No wild beasts",
+        tip_lang_id   = "Direct language ID",
+        app_lang      = "App",
+        app_lang_label = "App Language:",
+        tip_applang   = "App Language",
+        tip_applang_body = "Auto follows the client language at every game start (the Forever loader can change it). A chosen language is saved and overrides Auto. Applies to the editor texts; set lines are never translated automatically.",
+        tip_pool      = "Line pool (DualMode 2.9.5)",
+        tip_ziel      = "{ziel} placeholder",
+        tip_me        = "{me} placeholder",
+        -- Tooltip bodies/examples (EN = fallback for FR/ES)
+        tip_reseed_body = "Re-imports the seed sets from RPProcData.lua into the database. OVERWRITES all in-game changes to seed sets (chances, lines)! Self-created sets remain untouched.",
+        tip_reseed_ex   = "Press after addon updates to RPProcData.lua so new sets/lines appear.",
+        tip_whisper_body = "ON: instead of the line, procs play a murmur emote from the set 'Emote Geflüster' (chat window only, no speech bubble). Chances and cooldown remain untouched.",
+        tip_whisper_ex  = "For groups who find the battle chatter too loud - the character stays audible, but unintelligible.",
+        tip_self_body   = "A spell that exclusively targets yourself. Target order: macro force > this toggle > mouseover > target.",
+        tip_self_ex     = "Examples: Steingestalt, Geisterwolf (self buffs).",
+        tip_allow_self_body = "Friend lines normally do not proc when you are your own target. Enable this if your own line should address you anyway.",
+        tip_allow_self_ex = "Example: healing yourself: 'Will be better soon, <your name>.'",
+        tip_pet_req_body = "Lines only proc when your companion is active.",
+        tip_pet_req_ex  = "Example: 'Fass!' on the hunter's mark.",
+        tip_pet_for_body = "Lines only proc when you have no pet summoned - a dead pet still counts as present.",
+        tip_pet_for_ex  = "Example: lines on 'Tier rufen'.",
+        tip_allow_dead_body = "Lines proc when the targeted unit is dead - by default sets stay silent for the dead.",
+        tip_allow_dead_ex = "Example: Auferstehung: 'Geh noch nicht ins Licht, {name}.'",
+        tip_no_animals_body = "Lines do not proc when the target is a wild beast (engine 2.9.3+: excludeAnimals). Wild beasts do not act of free will and cannot, for example, be accused 'in the name of the Light'. If the creature type is not readable, the set stays silent as well (fail-safe).",
+        tip_no_animals_ex = "Example: Siegel des Furors: accusation only against targets with a will, not against an ice grizzly.",
+        tip_lang_id_body = "Numeric language ID for this set. Verified: 6 = Dwarvish, 7 = Common. Find unknown IDs in a minute with /rpp langtest <ID>.",
+        tip_lang_id_ex  = "Example: /rpp langtest 5 sends a SAY message in language 5 - the chat shows the language tag.",
+        tip_spell_id    = "Spell override",
+        tip_spell_id_body = "Which spell the engine checks for this set. Empty (or the set name itself) = default: the set procs on the spell of its name. Any other spell name = override: the set procs on THAT spell instead (e.g. if the set name is not a real spell).",
+        tip_spell_id_ex  = "'false' switches the spell check off completely: the set procs on every /run RPProc call of the macro.",
+        tip_macro      = "Macro text",
+        tip_macro_body = "Copy this text line into an INGAME MACRO. The macro contains your spell cast plus the proc trigger line. One click into this field selects the whole text, then Ctrl+C copies it.",
+        tip_macro_ex   = "Example macro: /wirken Zorn des Wildhammers followed by the copied line from this field.",
+        tip_pool_body   = "Switches the line list between friend lines (messages) and enemy lines (messagesEnemy). Sets WITHOUT enemy lines show 'Default': those lines apply to all targets. Switch + 'Add' creates a new enemy pool.",
+        tip_pool_ex     = "Example: Magiebannung has 4 friend and 3 enemy lines.",
+        tip_ziel_body   = "Inserts {ziel} at the cursor position into the line (or appends it at the end). At proc time the engine replaces {ziel} with the name of the current target. {name} is an equivalent alias and works the same.",
+        tip_ziel_ex     = "Example: 'Eine Gnade fuer {ziel}.' -> 'Eine Gnade fuer Gromdir.'",
+        tip_me_body     = "Inserts {me} at the cursor position into the line (or appends it at the end). At proc time the engine replaces {me} with the name of your OWN character.",
+        tip_me_ex       = "Example: 'War nich {me}!' -> 'War nich Brok!'",
+        -- In-game spoken language names (LANG_ENTRIES)
+        lang_standard   = "Standard",
+        lang_common     = "Common",
+        lang_dwarvish   = "Dwarvish",
+        lang_orcish     = "Orcish",
+        lang_darnassian = "Darnassian",
+        lang_taurahe    = "Taurahe",
+        lang_thalassian = "Thalassian",
+        lang_gnomish    = "Gnomish",
+        lang_zandali    = "Zandali",
+        lang_forsaken   = "Forsaken",
+    },
+    de = {
+        global_cooldown = "Globale Abklingzeit",
+        global_chance   = "Globale Chance",
+        sets             = "Sets",
+        sets_shown       = "Sets (%d/%d):",
+        sets_total       = "Sets (%d):",
+        page             = "Seite %d/%d",
+        all              = "Alle",
+        friend           = "Freund",
+        enemy            = "Feind",
+        new              = "Neu",
+        add              = "Neu",
+        delete           = "Löschen",
+        delete_set       = "Set löschen",
+        test             = "Test!",
+        debug            = "Debug",
+        reseed           = "Reseed",
+        addon            = "Addon",
+        whisper          = "Flüstern",
+        on               = "An",
+        off              = "Aus",
+        chance           = "Proc Chance:",
+        target           = "Ziel",
+        target_lbl      = "Ziel:",
+        target_all       = "Alle",
+        channel          = "Kanal",
+        channel_lbl     = "Kanal:",
+        macro            = "Makro:",
+        spell_id         = "Zauber-ID:",
+        language         = "Sprache:",
+        lang_id          = "Sprach-ID:",
+        cat              = "Kategorie:",
+        lines            = "Zeilen",
+        lines_no_set     = "Zeilen: (kein Set gewählt)",
+        lines_pool       = "Zeilen - %s (%d):",
+        lines_btn        = "Zeilen: %s",
+        pool_default     = "Standard",
+        pool_enemy_new   = "Feind (neu, leer)",
+        select_hint      = "(links ein Set wählen oder /rpp add)",
+        save             = "Speichern",
+        tgl_self         = "Ziel: Ich selbst",
+        tgl_allow_self   = "Mich als Freund ansprechen",
+        tgl_pet_req      = "Nur mit aktivem Begleiter",
+        tgl_pet_for      = "Nur ohne Begleiter",
+        tgl_allow_dead   = "Auch tote Ziele",
+        tgl_no_animals   = "Keine Wildtiere",
+        msg_enter_name   = "Bitte links einen Namen ins Eingabefeld eintragen",
+        msg_set_exists   = "Set existiert bereits: %s",
+        msg_set_created  = "Set erstellt: %s",
+        msg_reload_note  = "Hinweis: /reload verwirft neue Sets in diesem Client - vorher richtig ausloggen!",
+        msg_set_deleted  = "Set gelöscht: %s",
+        -- Tooltip-Titel
+        tip_reseed    = "Reseed",
+        tip_whisper   = "Flüstermodus",
+        tip_self      = "Ziel: Ich selbst",
+        tip_allow_self = "Mich als Freund ansprechen",
+        tip_pet_req   = "Nur mit aktivem Begleiter",
+        tip_pet_for   = "Nur ohne Begleiter",
+        tip_allow_dead = "Auch tote Ziele",
+        tip_no_animals = "Keine Wildtiere",
+        tip_lang_id   = "Direkte Sprach-ID",
+        tip_applang   = "App-Sprache",
+        app_lang_label = "App Sprache:",
+        tip_applang_body = "Auto folgt bei jedem Spielstart der Client-Sprache (der Forever-Loader kann sie ändern). Eine gewählte Sprache wird gespeichert und schlägt Auto. Gilt für die Editor-Texte; Spruchzeilen werden nie automatisch übersetzt.",
+        tip_pool      = "Zeilenpool (DualMode 2.9.5)",
+        tip_ziel      = "Platzhalter {ziel}",
+        tip_me        = "Platzhalter {me}",
+        -- Tooltip-Texte/Beispiele
+        tip_reseed_body = "Importiert die Seed-Sets aus RPProcData.lua erneut in die Datenbank. ÜBERSCHREIBT alle Ingame-Änderungen an Seed-Sets (Chancen, Zeilen)! Selbst erstellte Sets bleiben unberührt.",
+        tip_reseed_ex   = "Nach AddOn-Updates auf RPProcData.lua drücken, damit neue Sets/Zeilen erscheinen.",
+        tip_whisper_body = "AN: statt der Zeile spielen Procs ein Gemurmel-Emote aus dem Set 'Emote Geflüster' (nur Chatfenster, keine Sprechblase). Chancen und Abklingzeit bleiben unberührt.",
+        tip_whisper_ex  = "Für Gruppen, denen die Kampfplauderei zu laut ist - der Charakter bleibt hörbar, aber unverständlich.",
+        tip_self_body   = "Ein Zauber, der ausschließlich dich selbst zum Ziel hat. Zielreihenfolge: Makro-Override > dieser Schalter > Mausover > Ziel.",
+        tip_self_ex     = "Beispiele: Steingestalt, Geisterwolf (Selbstbuffs).",
+        tip_allow_self_body = "Freund-Zeilen procen normalerweise nicht, wenn du dein eigenes Ziel bist. Aktiviere dies, wenn deine Zeile dich trotzdem ansprechen soll.",
+        tip_allow_self_ex = "Beispiel: Selbstheilung: 'Wird gleich besser, <dein Name>.'",
+        tip_pet_req_body = "Zeilen procen nur, wenn dein Begleiter aktiv ist.",
+        tip_pet_req_ex  = "Beispiel: 'Fass!' auf dem Jägerzeichen.",
+        tip_pet_for_body = "Zeilen procen nur, wenn kein Begleiter beschworen ist - ein toter Begleiter zählt weiterhin als vorhanden.",
+        tip_pet_for_ex  = "Beispiel: Zeilen auf 'Tier rufen'.",
+        tip_allow_dead_body = "Zeilen procen, wenn die anvisierte Einheit tot ist - standardmäßig bleiben Sets bei Toten stumm.",
+        tip_allow_dead_ex = "Beispiel: Auferstehung: 'Geh noch nicht ins Licht, {name}.'",
+        tip_no_animals_body = "Zeilen procen nicht, wenn das Ziel ein Wildtier ist (Engine 2.9.3+: excludeAnimals). Wildtiere handeln nicht aus freiem Willen und können z.B. nicht 'im Namen des Lichts' angeklagt werden. Ist der Kreaturtyp nicht lesbar, bleibt das Set ebenfalls stumm (Fail-Safe).",
+        tip_no_animals_ex = "Beispiel: Siegel des Furors: Anklage nur gegen Ziele mit Willen, nicht gegen einen Eiszapfen-Gronnlings-Bären.",
+        tip_lang_id_body = "Numerische Sprach-ID für dieses Set. Verifiziert: 6 = Zwergisch, 7 = Gemeinsprache. Unbekannte IDs in einer Minute finden mit /rpp langtest <ID>.",
+        tip_lang_id_ex  = "Beispiel: /rpp langtest 5 sendet eine SAGEN-Nachricht in Sprache 5 - der Chat zeigt das Sprach-Tag.",
+        tip_spell_id    = "Zauber-Override",
+        tip_spell_id_body = "Welchen Zauber die Engine für dieses Set prüft. Leer (oder der Setname selbst) = Standard: Das Set procst bei dem Zauber seines Namens. Jeder andere Zaubername = Override: Das Set procst bei DIESEM Zauber (z.B. wenn der Setname kein echter Zauber ist).",
+        tip_spell_id_ex  = "'false' schaltet die Zauber-Prüfung komplett aus: Das Set procst bei jedem /run RPProc-Aufruf des Makros.",
+        tip_macro      = "Makro-Text",
+        tip_macro_body = "Füge GENAU DIESE Textzeile in ein INGAME-MAKRO ein. Das Makro enthält deinen Zauber plus diese Proc-Trigger-Zeile. Ein Klick in dieses Feld markiert den kompletten Text, dann reicht Strg+C zum Kopieren.",
+        tip_macro_ex   = "Beispiel-Makro: /wirken Zorn des Wildhammers und darunter die kopierte Zeile aus diesem Feld.",
+        tip_pool_body   = "Schaltet die Zeilenliste zwischen Freund-Zeilen (messages) und Feind-Zeilen (messagesEnemy). Sets OHNE Feind-Zeilen zeigen 'Standard': diese Zeilen gelten für alle Ziele. Umschalten + 'Neu' legt einen neuen Feind-Pool an.",
+        tip_pool_ex     = "Beispiel: Magiebannung hat 4 Freund- und 3 Feind-Zeilen.",
+        tip_ziel_body   = "Fügt {ziel} an der Cursorposition in die Zeile ein (oder hängt es hinten an). Zur Proc-Zeit ersetzt die Engine {ziel} durch den Namen des aktuellen Ziels. {name} ist ein gleichwertiger Alias.",
+        tip_ziel_ex     = "Beispiel: 'Eine Gnade fuer {ziel}.' -> 'Eine Gnade fuer Gromdir.'",
+        tip_me_body     = "Fügt {me} an der Cursorposition in die Zeile ein (oder hängt es hinten an). Zur Proc-Zeit ersetzt die Engine {me} durch den Namen deines EIGENEN Charakters.",
+        tip_me_ex       = "Beispiel: 'War nich {me}!' -> 'War nich Brok!'",
+        -- In-Game-Sprachnamen (LANG_ENTRIES)
+        lang_standard   = "Standard",
+        lang_common     = "Gemeinsprache",
+        lang_dwarvish   = "Zwergisch",
+        lang_orcish     = "Orkisch",
+        lang_darnassian = "Darnassisch",
+        lang_taurahe    = "Taurisch",
+        lang_thalassian = "Thalassisch",
+        lang_gnomish    = "Gnomisch",
+        lang_zandali    = "Zandali",
+        lang_forsaken   = "Verlassenen",
+    },
+    fr = {
+        global_cooldown = "Recharge globale",
+        global_chance   = "Chance globale",
+        page             = "Page %d/%d",
+        all              = "Tous",
+        friend           = "Ami",
+        enemy            = "Ennemi",
+        new              = "Nouveau",
+        add              = "Ajouter",
+        delete           = "Supprimer",
+        delete_set       = "Supprimer le set",
+        test             = "Test !",
+        whisper          = "Murmure",
+        on               = "OUI",
+        off              = "NON",
+        chance           = "Chance :",
+        target           = "Cible",
+        target_all       = "Toutes",
+        channel          = "Canal",
+        macro            = "Macro :",
+        spell_id         = "ID du sort :",
+        language         = "Langue :",
+        lang_id          = "ID langue :",
+        cat              = "Catégorie :",
+        lines            = "Lignes",
+        lines_no_set     = "Lignes : (aucun set)",
+        lines_pool       = "Lignes - %s (%d) :",
+        lines_btn        = "Lignes : %s",
+        pool_default     = "Défaut",
+        pool_enemy_new   = "Ennemi (nouveau, vide)",
+        select_hint      = "(choisissez un set à gauche ou /rpp add)",
+        save             = "Enregistrer",
+        tgl_self         = "Cible : moi-même",
+        tgl_allow_self   = "Me parler en ami",
+        tgl_pet_req      = "Uniquement avec un familier",
+        tgl_pet_for      = "Uniquement sans familier",
+        tgl_allow_dead   = "Aussi les cibles mortes",
+        tgl_no_animals   = "Pas de bêtes sauvages",
+        msg_enter_name   = "Entrez un nom dans le champ de gauche",
+        msg_set_exists   = "Le set existe déjà : %s",
+        msg_set_created  = "Set créé : %s",
+        msg_set_deleted  = "Set supprimé : %s",
+        tip_whisper   = "Mode murmure",
+        app_lang_label = "Langue de l'app :",
+        tip_lang_id   = "ID de langue direct",
+        tip_ziel      = "Paramètre {ziel}",
+        tip_me        = "Paramètre {me}",
+        lang_standard   = "Standard",
+        lang_common     = "Commun",
+        lang_dwarvish   = "Nain",
+        lang_orcish     = "Orc",
+        lang_darnassian = "Darnassien",
+        lang_thalassian = "Thalassien",
+        lang_gnomish    = "Gnome",
+        lang_forsaken   = "Déshérités",
+    },
+    es = {
+        global_cooldown = "Reutilización global",
+        global_chance   = "Probabilidad global",
+        page             = "Página %d/%d",
+        all              = "Todos",
+        friend           = "Amigo",
+        enemy            = "Enemigo",
+        new              = "Nuevo",
+        add              = "Añadir",
+        delete           = "Borrar",
+        delete_set       = "Borrar conjunto",
+        test             = "¡Test!",
+        whisper          = "Susurro",
+        on               = "SÍ",
+        off              = "NO",
+        chance           = "Prob.:",
+        target           = "Objetivo",
+        target_all       = "Todos",
+        channel          = "Canal",
+        macro            = "Macro:",
+        spell_id         = "ID de hechizo:",
+        language         = "Idioma:",
+        lang_id          = "ID de idioma:",
+        cat              = "Categoría:",
+        lines            = "Líneas",
+        lines_no_set     = "Líneas: (sin conjunto)",
+        lines_pool       = "Líneas - %s (%d):",
+        lines_btn        = "Líneas: %s",
+        pool_default     = "Predeterminado",
+        pool_enemy_new   = "Enemigo (nuevo, vacío)",
+        select_hint      = "(elige un conjunto a la izquierda o /rpp add)",
+        save             = "Guardar",
+        tgl_self         = "Objetivo: yo mismo",
+        tgl_allow_self   = "Tratarme como amigo",
+        tgl_pet_req      = "Solo con mascota activa",
+        tgl_pet_for      = "Solo sin mascota",
+        tgl_allow_dead   = "También objetivos muertos",
+        tgl_no_animals   = "Sin bestias salvajes",
+        msg_enter_name   = "Introduce un nombre en el campo de la izquierda",
+        msg_set_exists   = "El conjunto ya existe: %s",
+        msg_set_created  = "Conjunto creado: %s",
+        msg_set_deleted  = "Conjunto borrado: %s",
+        tip_whisper   = "Modo susurro",
+        app_lang_label = "Idioma de la app:",
+        tip_lang_id   = "ID de idioma directo",
+        tip_ziel      = "Parámetro {ziel}",
+        tip_me        = "Parámetro {me}",
+        lang_standard   = "Estándar",
+        lang_common     = "Común",
+        lang_dwarvish   = "Enano",
+        lang_orcish     = "Orco",
+        lang_darnassian = "Darnassiano",
+        lang_thalassian = "Thalassiano",
+        lang_gnomish    = "Gnomo",
+        lang_forsaken   = "Renegados",
+    },
+}
 
 RPProc_SeedData = {
     -- << General >>
@@ -211,7 +558,7 @@ RPProc_SeedData = {
     -- << Druide >>
     -- << Hexenmeister >>
     ["Schattenblitz"] = {
-        cat = "Hexenmeister",
+        cat = "Warlock",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -224,7 +571,7 @@ RPProc_SeedData = {
         },
     },
     ["Verderbnis"] = {
-        cat = "Hexenmeister",
+        cat = "Warlock",
         chance = 20,
         selfCast = false,
         mode = "enemy",
@@ -237,7 +584,7 @@ RPProc_SeedData = {
         },
     },
     ["Fluch der Pein"] = {
-        cat = "Hexenmeister",
+        cat = "Warlock",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -250,7 +597,7 @@ RPProc_SeedData = {
         },
     },
     ["Furcht"] = {
-        cat = "Hexenmeister",
+        cat = "Warlock",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -262,7 +609,7 @@ RPProc_SeedData = {
         },
     },
     ["Verbrennen"] = {
-        cat = "Hexenmeister",
+        cat = "Warlock",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -274,7 +621,7 @@ RPProc_SeedData = {
         },
     },
     ["Lebensentzug"] = {
-        cat = "Hexenmeister",
+        cat = "Warlock",
         chance = 20,
         selfCast = false,
         mode = "enemy",
@@ -287,7 +634,7 @@ RPProc_SeedData = {
     },
     -- << Jäger >>
     ["Ablenkender Schuss"] = {
-        cat = "Jäger",
+        cat = "Hunter",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -299,7 +646,7 @@ RPProc_SeedData = {
         },
     },
     ["Arkaner Schuss"] = {
-        cat = "Jäger",
+        cat = "Hunter",
         chance = 5,
         selfCast = false,
         mode = "enemy",
@@ -313,7 +660,7 @@ RPProc_SeedData = {
         },
     },
     ["Aspekt des Affen"] = {
-        cat = "Jäger",
+        cat = "Hunter",
         chance = 30,
         selfCast = true,
         messages = {
@@ -323,7 +670,7 @@ RPProc_SeedData = {
         },
     },
     ["Aspekt des Falken"] = {
-        cat = "Jäger",
+        cat = "Hunter",
         chance = 30,
         selfCast = true,
         messages = {
@@ -334,7 +681,7 @@ RPProc_SeedData = {
         },
     },
     ["Aspekt des Geparden"] = {
-        cat = "Jäger",
+        cat = "Hunter",
         chance = 30,
         selfCast = true,
         messages = {
@@ -347,7 +694,7 @@ RPProc_SeedData = {
         },
     },
     ["Aspekt des Rudels"] = {
-        cat = "Jäger",
+        cat = "Hunter",
         chance = 30,
         selfCast = true,
         messages = {
@@ -360,7 +707,7 @@ RPProc_SeedData = {
         },
     },
     ["Augen des Wildtiers"] = {
-        cat = "Jäger",
+        cat = "Hunter",
         chance = 30,
         selfCast = true,
         petRequired = true,
@@ -370,7 +717,7 @@ RPProc_SeedData = {
         },
     },
     ["Erschütternder Schuss"] = {
-        cat = "Jäger",
+        cat = "Hunter",
         chance = 5,
         selfCast = false,
         mode = "enemy",
@@ -381,7 +728,7 @@ RPProc_SeedData = {
         },
     },
     ["Gezielter Schuss"] = {
-        cat = "Jäger",
+        cat = "Hunter",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -393,7 +740,7 @@ RPProc_SeedData = {
         },
     },
     ["Humanoide aufspüren"] = {
-        cat = "Jäger",
+        cat = "Hunter",
         chance = 45,
         selfCast = true,
         messages = {
@@ -403,7 +750,7 @@ RPProc_SeedData = {
         },
     },
     ["Mal des Jägers"] = {
-        cat = "Jäger",
+        cat = "Hunter",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -419,7 +766,7 @@ RPProc_SeedData = {
         },
     },
     ["Mehrfachschuss"] = {
-        cat = "Jäger",
+        cat = "Hunter",
         chance = 5,
         selfCast = false,
         mode = "enemy",
@@ -429,7 +776,7 @@ RPProc_SeedData = {
         },
     },
     ["Mungobiss"] = {
-        cat = "Jäger",
+        cat = "Hunter",
         chance = 5,
         selfCast = false,
         mode = "enemy",
@@ -444,7 +791,7 @@ RPProc_SeedData = {
         },
     },
     ["Raptorstoß"] = {
-        cat = "Jäger",
+        cat = "Hunter",
         chance = 5,
         selfCast = false,
         mode = "enemy",
@@ -457,7 +804,7 @@ RPProc_SeedData = {
         },
     },
     ["Rückzug"] = {
-        cat = "Jäger",
+        cat = "Hunter",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -469,7 +816,7 @@ RPProc_SeedData = {
         },
     },
     ["Schlangenbiss"] = {
-        cat = "Jäger",
+        cat = "Hunter",
         chance = 5,
         selfCast = false,
         mode = "enemy",
@@ -481,7 +828,7 @@ RPProc_SeedData = {
         },
     },
     ["Tier freigeben"] = {
-        cat = "Jäger",
+        cat = "Hunter",
         chance = 90,
         petRequired = true, -- "Fass!" nur, wenn das Pet wirklich zuschlagen kann
         messages = {
@@ -491,7 +838,7 @@ RPProc_SeedData = {
         },
     },
     ["Tier füttern"] = {
-        cat = "Jäger",
+        cat = "Hunter",
         chance = 30,
         petRequired = true, -- "Fass!" nur, wenn das Pet wirklich zuschlagen kann
         messages = {
@@ -501,7 +848,7 @@ RPProc_SeedData = {
         },
     },
     ["Tier heilen"] = {
-        cat = "Jäger",
+        cat = "Hunter",
         chance = 30,
         selfCast = true,
         petRequired = true, -- "Fass!" nur, wenn das Pet wirklich zuschlagen kann
@@ -512,7 +859,7 @@ RPProc_SeedData = {
         },
     },
     ["Tier rufen"] = {
-        cat = "Jäger",
+        cat = "Hunter",
         chance = 90,
         selfCast = true,
         petRequired = true, -- "Fass!" nur, wenn das Pet wirklich zuschlagen kann
@@ -525,7 +872,7 @@ RPProc_SeedData = {
         },
     },
     ["Tier wiederbeleben"] = {
-        cat = "Jäger",
+        cat = "Hunter",
         chance = 90,
         petRequired = false,
         messages = {
@@ -537,7 +884,7 @@ RPProc_SeedData = {
         },
     },
     ["Untote aufspüren"] = {
-        cat = "Jäger",
+        cat = "Hunter",
         chance = 45,
         selfCast = true,
         messages = {
@@ -548,7 +895,7 @@ RPProc_SeedData = {
         },
     },
     ["Wildtier ängstigen"] = {
-        cat = "Jäger",
+        cat = "Hunter",
         chance = 30,
         selfCast = false,
         mode = "enemy",
@@ -559,7 +906,7 @@ RPProc_SeedData = {
         },
     },
     ["Wildtiere aufspüren"] = {
-        cat = "Jäger",
+        cat = "Hunter",
         chance = 45,
         selfCast = true,
         messages = {
@@ -571,7 +918,7 @@ RPProc_SeedData = {
         },
     },
     ["Wildtier zähmen"] = {
-        cat = "Jäger",
+        cat = "Hunter",
         chance = 90,
         petRequired = false, -- "Fass!" nur, wenn das Pet wirklich zuschlagen kann
         messages = {
@@ -580,7 +927,7 @@ RPProc_SeedData = {
         },
     },
     ["Zurechtstutzen"] = {
-        cat = "Jäger",
+        cat = "Hunter",
         chance = 30,
         selfCast = false,
         mode = "enemy",
@@ -597,7 +944,7 @@ RPProc_SeedData = {
 
     -- << Krieger >>
     ["Blutrausch"] = {
-        cat = "Krieger",
+        cat = "Warrior",
         chance = 10,
         selfCast = true,
         messages = {
@@ -607,7 +954,7 @@ RPProc_SeedData = {
         },
     },
     ["Demoralisierungsruf"] = {
-        cat = "Krieger",
+        cat = "Warrior",
         chance = 15,
         selfCast = true,
         messages = {
@@ -625,7 +972,7 @@ RPProc_SeedData = {
         },
     },
     ["Donnerknall"] = {
-        cat = "Krieger",
+        cat = "Warrior",
         chance = 10,
         selfCast = true,
         messages = {
@@ -635,7 +982,7 @@ RPProc_SeedData = {
         },
     },
 	["Drohruf"] = {
-        cat = "Krieger",
+        cat = "Warrior",
         chance = 30,
         selfCast = true,
         messages = {
@@ -652,7 +999,7 @@ RPProc_SeedData = {
         },
     },
     ["Entwaffnen"] = {
-        cat = "Krieger",
+        cat = "Warrior",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -667,7 +1014,7 @@ RPProc_SeedData = {
         },
     },
     ["Gegenschlag"] = {
-        cat = "Krieger",
+        cat = "Warrior",
         chance = 90,
         selfCast = true,
         messages = {
@@ -677,7 +1024,7 @@ RPProc_SeedData = {
         },
     },
     ["Heldenhafter Stoß"] = {
-        cat = "Krieger",
+        cat = "Warrior",
         chance = 10,
         selfCast = false,
         excludeAnimals = true,
@@ -690,7 +1037,7 @@ RPProc_SeedData = {
         },
     },
     ["Kniesehne"] = {
-        cat = "Krieger",
+        cat = "Warrior",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -702,7 +1049,7 @@ RPProc_SeedData = {
         },
     },
     ["Rache"] = {
-        cat = "Krieger",
+        cat = "Warrior",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -718,7 +1065,7 @@ RPProc_SeedData = {
         },
     },
     ["Rüstung zerreißen"] = {
-        cat = "Krieger",
+        cat = "Warrior",
         chance = 5,
         selfCast = false,
         mode = "enemy",
@@ -734,7 +1081,7 @@ RPProc_SeedData = {
         },
     },
     ["Schildhieb"] = {
-        cat = "Krieger",
+        cat = "Warrior",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -755,7 +1102,7 @@ RPProc_SeedData = {
         },
     },
     ["Schildschlag"] = {
-        cat = "Krieger",
+        cat = "Warrior",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -771,7 +1118,7 @@ RPProc_SeedData = {
         },
     },
     ["Schildwall"] = {
-        cat = "Krieger",
+        cat = "Warrior",
         chance = 90,
         selfCast = true,
         messages = {
@@ -787,7 +1134,7 @@ RPProc_SeedData = {
         },
     },
     ["Schlachtruf"] = {
-        cat = "Krieger",
+        cat = "Warrior",
         chance = 15,
         selfCast = true,
         messages = {
@@ -808,7 +1155,7 @@ RPProc_SeedData = {
         },
     },
     ["Siegesrausch"] = {
-        cat = "Krieger",
+        cat = "Warrior",
         chance = 15,
         selfCast = true,
         messages = {
@@ -819,7 +1166,7 @@ RPProc_SeedData = {
         },
     },
     ["Spalten"] = {
-        cat = "Krieger",
+        cat = "Warrior",
         chance = 5,
         selfCast = false,
         mode = "enemy",
@@ -828,7 +1175,7 @@ RPProc_SeedData = {
         },
     },
     ["Spott"] = {
-        cat = "Krieger",
+        cat = "Warrior",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -846,7 +1193,7 @@ RPProc_SeedData = {
         },
     },
     ["Sturmangriff"] = {
-        cat = "Krieger",
+        cat = "Warrior",
         chance = 20,
         selfCast = false,
         mode = "enemy",
@@ -870,7 +1217,7 @@ RPProc_SeedData = {
         },
     },
     ["Verwunden"] = {
-        cat = "Krieger",
+        cat = "Warrior",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -886,7 +1233,7 @@ RPProc_SeedData = {
         },
     },
     ["Zerschmettern"] = {
-        cat = "Krieger",
+        cat = "Warrior",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -896,7 +1243,7 @@ RPProc_SeedData = {
         },
     },
     ["Überwältigen"] = {
-        cat = "Krieger",
+        cat = "Warrior",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -915,7 +1262,7 @@ RPProc_SeedData = {
 
     -- << Magier >>
     ["Arkane Geschosse"] = {
-        cat = "Magier",
+        cat = "Mage",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -925,7 +1272,7 @@ RPProc_SeedData = {
         },
     },
     ["Arkane Intelligenz"] = {
-        cat = "Magier",
+        cat = "Mage",
         chance = 45,
         selfCast = false,
         messages = {
@@ -935,7 +1282,7 @@ RPProc_SeedData = {
         },
     },
     ["Essen herbeizaubern"] = {
-        cat = "Magier",
+        cat = "Mage",
         chance = 5,
         selfCast = true,
         messages = {
@@ -945,7 +1292,7 @@ RPProc_SeedData = {
         },
     },
     ["Feuerball"] = {
-        cat = "Magier",
+        cat = "Mage",
         chance = 10	,
         selfCast = false,
         mode = "enemy",
@@ -960,7 +1307,7 @@ RPProc_SeedData = {
         },
     },
     ["Feuerschlag"] = {
-        cat = "Magier",
+        cat = "Mage",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -972,7 +1319,7 @@ RPProc_SeedData = {
         },
     },
     ["Frostblitz"] = {
-        cat = "Magier",
+        cat = "Mage",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -985,7 +1332,7 @@ RPProc_SeedData = {
         },
     },
     ["Frostnova"] = {
-        cat = "Magier",
+        cat = "Mage",
         chance = 45,
         selfCast = true,
         messages = {
@@ -995,7 +1342,7 @@ RPProc_SeedData = {
         },
     },
     ["Frostrüstung"] = {
-        cat = "Magier",
+        cat = "Mage",
         chance = 45,
         selfCast = true,
         messages = {
@@ -1003,7 +1350,7 @@ RPProc_SeedData = {
         },
     },
     ["Verwandlung"] = {
-        cat = "Magier",
+        cat = "Mage",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -1014,7 +1361,7 @@ RPProc_SeedData = {
         },
     },
     ["Wasser herbeizaubern"] = {
-        cat = "Magier",
+        cat = "Mage",
         chance = 5,
         selfCast = true,
         messages = {
@@ -1328,7 +1675,7 @@ RPProc_SeedData = {
         },
     },
     ["Untote spüren"] = {
-        cat = "Jäger",
+        cat = "Hunter",
         chance = 45,
         selfCast = true,
         messages = {
@@ -1365,7 +1712,7 @@ RPProc_SeedData = {
 
     -- << Priester >>
     ["Auferstehung"] = {
-        cat = "Priester",
+        cat = "Priest",
         chance = 60,
         selfCast = false,
         mode = "friend",
@@ -1381,7 +1728,7 @@ RPProc_SeedData = {
         },
     },
     ["Blitzheilung"] = {
-        cat = "Priester",
+        cat = "Priest",
         chance = 15,
         selfCast = false,
         mode = "friend",
@@ -1398,7 +1745,7 @@ RPProc_SeedData = {
         },
     },
     ["Erneuerung"] = {
-        cat = "Priester",
+        cat = "Priest",
         chance = 5,
         selfCast = false,
         mode = "friend",
@@ -1416,7 +1763,7 @@ RPProc_SeedData = {
         },
     },
     ["Furchtzauberschutz"] = {
-        cat = "Priester",
+        cat = "Priest",
         chance = 45,
         selfCast = false,
         mode = "friend",
@@ -1430,7 +1777,7 @@ RPProc_SeedData = {
         },
     },
     ["Gedankenbesänftigung"] = {
-        cat = "Priester",
+        cat = "Priest",
         chance = 35,
         selfCast = false,
         mode = "enemy",
@@ -1443,7 +1790,7 @@ RPProc_SeedData = {
         },
     },
     ["Gedankenschlag"] = {
-        cat = "Priester",
+        cat = "Priest",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -1458,7 +1805,7 @@ RPProc_SeedData = {
         },
     },
     ["Geringes Heilen"] = {
-        cat = "Priester",
+        cat = "Priest",
         chance = 10,
         selfCast = false,
         mode = "friend",
@@ -1472,7 +1819,7 @@ RPProc_SeedData = {
         },
     },
     ["Großes Heilen"] = {
-        cat = "Priester",
+        cat = "Priest",
         chance = 10,
         selfCast = false,
         mode = "friend",
@@ -1487,7 +1834,7 @@ RPProc_SeedData = {
         },
     },
     ["Göttliche Pein"] = {
-        cat = "Priester",
+        cat = "Priest",
         chance = 5,
         selfCast = false,
         mode = "enemy",
@@ -1501,7 +1848,7 @@ RPProc_SeedData = {
         },
     },
     ["Heilen"] = {
-        cat = "Priester",
+        cat = "Priest",
         chance = 10,
         selfCast = false,
         mode = "friend",
@@ -1515,7 +1862,7 @@ RPProc_SeedData = {
         },
     },
     ["Heiliges Feuer"] = {
-        cat = "Priester",
+        cat = "Priest",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -1527,7 +1874,7 @@ RPProc_SeedData = {
         },
     },
     ["Inneres Feuer"] = {
-        cat = "Priester",
+        cat = "Priest",
         chance = 35,
         selfCast = true,
         messages = {
@@ -1539,7 +1886,7 @@ RPProc_SeedData = {
         },
     },
     ["Krankheit heilen#Priester"] = { -- Klassen-Suffix (Engine 2.9.4+): gleicher Zaubername wie der Schamanen-Set, eigene Priester-Stimme
-        cat = "Priester",
+        cat = "Priest",
         chance = 10,
         selfCast = false,
         mode = "friend",
@@ -1556,7 +1903,7 @@ RPProc_SeedData = {
         },
     },
     ["Machtwort: Schild"] = {
-        cat = "Priester",
+        cat = "Priest",
         chance = 25,
         selfCast = false,
         mode = "friend",
@@ -1568,7 +1915,7 @@ RPProc_SeedData = {
         },
     },
     ["Machtwort: Seelenstärke"] = {
-        cat = "Priester",
+        cat = "Priest",
         chance = 45,
         selfCast = false,
         mode = "friend",
@@ -1585,7 +1932,7 @@ RPProc_SeedData = {
         },
     },
     ["Magiebannung"] = { -- Dispel: Freund/Feind automatisch getrennt (Engine 2.9.5+ DualMode, messagesEnemy)
-        cat = "Priester",
+        cat = "Priest",
         chance = 15,
         selfCast = false,
         messages = {
@@ -1602,7 +1949,7 @@ RPProc_SeedData = {
         },
     },
     ["Psychischer Schrei"] = {
-        cat = "Priester",
+        cat = "Priest",
         chance = 35,
         selfCast = true,
         messages = {
@@ -1617,7 +1964,7 @@ RPProc_SeedData = {
         },
     },
     ["Schattenwort: Schmerz"] = {
-        cat = "Priester",
+        cat = "Priest",
         chance = 5,
         selfCast = false,
         mode = "enemy",
@@ -1630,7 +1977,7 @@ RPProc_SeedData = {
         },
     },
     ["Untote fesseln"] = {
-        cat = "Priester",
+        cat = "Priest",
         chance = 5,
         selfCast = false,
         mode = "enemy",
@@ -1644,7 +1991,7 @@ RPProc_SeedData = {
         },
     },
     ["Verblassen"] = {
-        cat = "Priester",
+        cat = "Priest",
         chance = 60,
         selfCast = true,
         messages = {
@@ -1656,7 +2003,7 @@ RPProc_SeedData = {
         },
     },
     ["Verschlingende Seuche"] = {
-        cat = "Priester",
+        cat = "Priest",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -1668,7 +2015,7 @@ RPProc_SeedData = {
         },
     },
     ["Verzweifeltes Gebet"] = {
-        cat = "Priester",
+        cat = "Priest",
         chance = 60,
         selfCast = true,
         messages = {
@@ -1679,7 +2026,7 @@ RPProc_SeedData = {
         },
     },
     ["Züchtigung"] = {
-        cat = "Priester",
+        cat = "Priest",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -1692,7 +2039,7 @@ RPProc_SeedData = {
 
     -- << Schamane >>
     ["Astraler Rückruf"] = {
-        cat = "Schamane",
+        cat = "Shaman",
         chance = 90,
         selfCast = true,
         messages = {
@@ -1702,7 +2049,7 @@ RPProc_SeedData = {
         },
     },
     ["Blitzschlag"] = {
-        cat = "Schamane",
+        cat = "Shaman",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -1715,7 +2062,7 @@ RPProc_SeedData = {
         },
     },
     ["Blitzschlagschild"] = {
-        cat = "Schamane",
+        cat = "Shaman",
         chance = 25,
         selfCast = true,
         messages = {
@@ -1725,7 +2072,7 @@ RPProc_SeedData = {
         },
     },
     ["Erdschock"] = {
-        cat = "Schamane",
+        cat = "Shaman",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -1738,7 +2085,7 @@ RPProc_SeedData = {
         },
     },
     ["Fernsicht"] = {
-        cat = "Schamane",
+        cat = "Shaman",
         chance = 60,
         selfCast = true,
         messages = {
@@ -1749,7 +2096,7 @@ RPProc_SeedData = {
         },
     },
     ["Flammenschock"] = {
-        cat = "Schamane",
+        cat = "Shaman",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -1762,7 +2109,7 @@ RPProc_SeedData = {
         },
     },
     ["Frostschock"] = {
-        cat = "Schamane",
+        cat = "Shaman",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -1775,7 +2122,7 @@ RPProc_SeedData = {
         },
     },
     ["Geisterwolf"] = {
-        cat = "Schamane",
+        cat = "Shaman",
         chance = 30,
         selfCast = true,
         messages = {
@@ -1785,7 +2132,7 @@ RPProc_SeedData = {
         },
     },
     ["Geist der Ahnen"] = {
-        cat = "Schamane",
+        cat = "Shaman",
         chance = 60,
         selfCast = false,
         mode = "friend",
@@ -1799,7 +2146,7 @@ RPProc_SeedData = {
         },
     },
     ["Geringe Welle der Heilung"] = {
-        cat = "Schamane",
+        cat = "Shaman",
         chance = 10,
         selfCast = false,
         mode = "friend",
@@ -1813,7 +2160,7 @@ RPProc_SeedData = {
         },
     },
     ["Krankheit heilen"] = {
-        cat = "Schamane",
+        cat = "Shaman",
         chance = 10,
         selfCast = false,
         mode = "friend",
@@ -1827,7 +2174,7 @@ RPProc_SeedData = {
         },
     },
     ["Ruf der Elemente"] = {
-        cat = "Schamane",
+        cat = "Shaman",
         chance = 10,
         selfCast = false,
         mode = "friend",
@@ -1839,7 +2186,7 @@ RPProc_SeedData = {
         },
     },
     ["Welle der Heilung"] = {
-        cat = "Schamane",
+        cat = "Shaman",
         chance = 10,
         selfCast = false,
         mode = "friend",
@@ -1853,7 +2200,7 @@ RPProc_SeedData = {
         },
     },
     ["Vergiftung heilen"] = {
-        cat = "Schamane",
+        cat = "Shaman",
         chance = 10,
         selfCast = false,
         mode = "friend",
@@ -1865,7 +2212,7 @@ RPProc_SeedData = {
         },
     },
 	["Waffe des Felsbeißers"] = {
-        cat = "Schamane",
+        cat = "Shaman",
         chance = 35,
         selfCast = true,
         messages = {
@@ -1874,7 +2221,7 @@ RPProc_SeedData = {
         },
     },
 	["Waffe der Flammenzunge"] = {
-        cat = "Schamane",
+        cat = "Shaman",
         chance = 35,
         selfCast = true,
         messages = {
@@ -1883,7 +2230,7 @@ RPProc_SeedData = {
         },
     },
 	["Waffe des Windzorns"] = {
-        cat = "Schamane",
+        cat = "Shaman",
         chance = 35,
         selfCast = true,
         messages = {
@@ -1892,7 +2239,7 @@ RPProc_SeedData = {
         },
     },
 	["Waffe des Frostbrands"] = {
-        cat = "Schamane",
+        cat = "Shaman",
         chance = 35,
         selfCast = true,
         messages = {
@@ -1901,7 +2248,7 @@ RPProc_SeedData = {
         },
     },
     ["Wasseratmung"] = {
-        cat = "Schamane",
+        cat = "Shaman",
         chance = 10,
         selfCast = false,
         mode = "friend",
@@ -1913,7 +2260,7 @@ RPProc_SeedData = {
         },
     },
 	["Wasserschild"] = {
-        cat = "Schamane",
+        cat = "Shaman",
         chance = 5,
         selfCast = true,
         messages = {
@@ -1923,7 +2270,7 @@ RPProc_SeedData = {
         },
     },
     ["Wasserwandeln"] = {
-        cat = "Schamane",
+        cat = "Shaman",
         chance = 45,
         selfCast = false,
         mode = "friend",
@@ -1934,7 +2281,7 @@ RPProc_SeedData = {
 
     -- << Schurke >>
     ["Ausweiden"] = {
-        cat = "Schurke",
+        cat = "Rogue",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -1957,7 +2304,7 @@ RPProc_SeedData = {
         },
     },
     ["Blutung"] = {
-        cat = "Schurke",
+        cat = "Rogue",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -1970,7 +2317,7 @@ RPProc_SeedData = {
         },
     },
     ["Entrinnen"] = {
-        cat = "Schurke",
+        cat = "Rogue",
         chance = 65,
         selfCast = false,
         mode = "enemy",
@@ -1992,7 +2339,7 @@ RPProc_SeedData = {
         },
     },
     ["Erdrosseln"] = {
-        cat = "Schurke",
+        cat = "Rogue",
         chance = 35,
         selfCast = false,
         mode = "enemy",
@@ -2003,7 +2350,7 @@ RPProc_SeedData = {
         },
     },
     ["Finsterer Stoß"] = {
-        cat = "Schurke",
+        cat = "Rogue",
         chance = 5,
         selfCast = false,
         mode = "enemy",
@@ -2022,7 +2369,7 @@ RPProc_SeedData = {
         },
     },
     ["Finte"] = {
-        cat = "Schurke",
+        cat = "Rogue",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -2042,7 +2389,7 @@ RPProc_SeedData = {
         },
     },
     ["Hinterhalt"] = {
-        cat = "Schurke",
+        cat = "Rogue",
         chance = 35,
         selfCast = false,
         mode = "enemy",
@@ -2056,7 +2403,7 @@ RPProc_SeedData = {
         },
     },
     ["Kopfnuss"] = {
-        cat = "Schurke",
+        cat = "Rogue",
         chance = 45,
         selfCast = false,
         mode = "enemy",
@@ -2074,7 +2421,7 @@ RPProc_SeedData = {
         },
     },
     ["Meucheln"] = {
-        cat = "Schurke",
+        cat = "Rogue",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -2090,7 +2437,7 @@ RPProc_SeedData = {
         },
     },
     ["Rüstung schwächen"] = {
-        cat = "Schurke",
+        cat = "Rogue",
         chance = 35,
         selfCast = false,
         mode = "enemy",
@@ -2102,7 +2449,7 @@ RPProc_SeedData = {
         },
     },
     ["Solarplexus"] = {
-        cat = "Schurke",
+        cat = "Rogue",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -2124,7 +2471,7 @@ RPProc_SeedData = {
         },
     },
     ["Sprinten"] = {
-        cat = "Schurke",
+        cat = "Rogue",
         chance = 35,
         selfCast = true,
         messages = {
@@ -2132,13 +2479,13 @@ RPProc_SeedData = {
             "Flinke Füße!",
             "Auf die Sock'n.",
             "Bin schon weg.",
-            "Sch'mach'n Fuß.",
+            "Sch'mach'n Schuh.",
             "Muss geh'n, muss geh'n, auf Wiederseh'n.",
             "Der Weg is' weit, un' ich werd' nich' jünger.",
         },
     },
     ["Tritt"] = {
-        cat = "Schurke",
+        cat = "Rogue",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -2160,7 +2507,7 @@ RPProc_SeedData = {
         },
     },
     ["Verstohlenheit"] = {
-        cat = "Schurke",
+        cat = "Rogue",
         chance = 25,
         selfCast = true,
         messages = {
@@ -2175,7 +2522,7 @@ RPProc_SeedData = {
         },
     },
     ["Zerhäckseln"] = {
-        cat = "Schurke",
+        cat = "Rogue",
         chance = 25,
         selfCast = false,
         mode = "enemy",
