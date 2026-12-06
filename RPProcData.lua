@@ -29,7 +29,7 @@
     used in macros. Do not translate the keys.
 =========================================================================]]--
 
-RPProc_DataVersion = "2026-12-05e" -- /run print(RPProc_DataVersion) zum Pruefen
+RPProc_DataVersion = "2026-12-06c" -- /run print(RPProc_DataVersion) zum Pruefen
 
 --------------------------------------------------------------------------
 -- M0.7 UI TEXTS (2.9.14 / 2.18.17): localized texts for the editor UI.
@@ -1401,7 +1401,7 @@ RPProc_SeedData = {
             "Weiche, {ziel}!",
             "Kehre zurück in die Finsternis, {ziel}!",
             "Das Licht wird dich bestrafen, {ziel}!",
-            "Ich übergebe dich dem Licht, {ziel}!",
+            "Ich üBergebe dich dem Licht, {ziel}!",
         },
     },
     ["Göttlicher Schutz"] = {
@@ -2115,10 +2115,10 @@ RPProc_SeedData = {
         mode = "enemy",
         excludeAnimals = true,
         messages = {
-            "Ihr Geister der Wasser und Winde, wirkt durch meine Hand!",
-            "Geister der Wasser und Winde, folgt meinem Ruf!",
-            "Geister der Wasser und Winde, leiht mir eure Kraft!",
-            "Ich beschwöre euch, Geister der Wasser und Winde, wirkt durch meine Hand!",
+            "Ihr Geister der Berge, wirkt durch meine Hand!",
+            "Geister der Berge, folgt meinem Ruf!",
+            "Geister der Berge, leiht mir eure Kraft!",
+            "Ich beschwöre euch, Geister der Berge, wirkt durch meine Hand!",
         },
     },
     ["Geisterwolf"] = {
@@ -2268,8 +2268,8 @@ RPProc_SeedData = {
         chance = 35,
         selfCast = true,
         messages = {
-            "Geister der Wasser und Winde, segnet diese Waffe mit eurer Macht!",
-            "Ihr Geister der Wasser und Winde, erfüllt diese Waffe mit eurer Macht!",
+            "Geister der Berge, segnet diese Waffe mit eurer Macht!",
+            "Ihr Geister der Berge, erfüllt diese Waffe mit eurer Macht!",
         },
     },
     ["Wasseratmung"] = {
