@@ -97,7 +97,7 @@
       /rpp langtest 5          -- test a language ID: sends SAY in that language
 =========================================================================]]--
 
-RPProc_Version = "2.9.16-AppLanguage" -- /run print(RPProc_Version) to check
+RPProc_Version = "2.9.18-EmotesKey" -- /run print(RPProc_Version) to check
 -- Data file: /run print(RPProc_DataVersion) shows the seed version
 
 ---------------------------------------------------------------------
@@ -167,6 +167,16 @@ function RPProc_T(key)
     if t and t[lang] and t[lang][key] then return t[lang][key] end
     if t and t.en and t.en[key] then return t.en[key] end
     return key
+end
+
+-- 2.9.18: language TAG for set lang flags ("De"/"En"/"Fr"/"Es").
+-- Same fallback chain as RPProc_T (explicit uiLang -> detected -> en).
+-- The UI filter and NewSet use this; whisper mode appends it to the
+-- "Emotes#" key.
+function RPProc_LangTag()
+    local cfg = RPProcDB and RPProcDB.config
+    local lang = (cfg and (cfg.uiLang or cfg.uiLangDetected)) or "en"
+    return string.upper(string.sub(lang, 1, 1)) .. string.sub(lang, 2)
 end
 
 -- All module parts access the persistent config through this reference:
@@ -296,6 +306,19 @@ local function RPProc_MigrateCats(sets)
 end
 RPProc_MigrateCats(RPProcDB.sets)
 
+-- 2.9.18: idempotent lang-flag migration: every set WITHOUT a lang
+-- flag gets the CURRENT UI language tag (own legacy sets -> "De" on
+-- a German setup, per decision 339). Seed sets carry their flag from
+-- the data file; reseeded sets keep it. nil stays the safety net.
+local function RPProc_TagUntaggedSets(sets)
+    if type(sets) ~= "table" then return end
+    local tag = RPProc_LangTag()
+    for _, s in pairs(sets) do
+        if type(s) == "table" and s.lang == nil then s.lang = tag end
+    end
+end
+RPProc_TagUntaggedSets(RPProcDB.sets)
+
 -- All runtime access goes to the database.
 local RPProc_Sets = RPProcDB.sets
 
@@ -336,6 +359,10 @@ RPProc_SyncFrame:SetScript("OnEvent", function()
         RPProc_MigrateCats(RPProc_Sets)
         RPProc_Debug("SV re-sync: runtime references moved to client table")
     end
+    -- 2.9.18: lang-flag migration on the live table (idempotent;
+    -- runs after the language re-detection above so the tag matches
+    -- the CURRENT session language for yet untagged sets)
+    RPProc_TagUntaggedSets(RPProc_Sets)
 end)
 
 ---------------------------------------------------------------------
@@ -588,11 +615,13 @@ local function RPProc_Impl(setName, chance, forceUnit, channel, language)
 
     -- 3b) Whisper mode (2.9.9): proc roll and throttle still run
     --     through the skill set as before, but instead of the line a
-    --     line from "Emote Geflüster" goes out via the EMOTE channel
-    --     (chat window only, no speech bubble). Override principle:
-    --     one set, all classes, all situations.
+    --     line from the language-tagged emote pool goes out via the
+    --     EMOTE channel (chat window only, no speech bubble). Override
+    --     principle: one set, all classes, all situations.
+    --     2.9.18: "Emotes#De"/"Emotes#En" per current UI language
+    --     (339), fallback "Emotes#En" if the tagged pool is missing.
     if RPProc_Global.whisper then
-        local eset = RPProc_Sets["Emote Geflüster"]
+        local eset = RPProc_Sets["Emotes#" .. RPProc_LangTag()] or RPProc_Sets["Emotes#En"]
         if eset and eset.messages and table.getn(eset.messages) > 0 then
             lastSay = now
             local en = table.getn(eset.messages)
@@ -867,6 +896,40 @@ local function RPProc_EditHandler(args)
         return true
     end
 
+    -- 2.9.17 (Rollback-Stand) Reset command.
+    -- /rpp reset sets        -> ALL sets (incl. self-made) replaced by
+    --                            the seed from RPProcData.lua;
+    --                            config stays untouched.
+    -- /rpp reset all confirm -> full factory reset: sets + config back
+    --                            to defaults (two-step guard, the literal
+    --                            word "confirm" is required).
+    if sub == "reset" then
+        local what = string.lower(rest or "")
+        if what == "" then
+            RPProc_Msg("Usage: /rpp reset sets | /rpp reset all confirm")
+            RPProc_Msg("sets: ALL sets incl. self-made replaced by the seed (config kept) | all: full factory reset (needs confirm)")
+            return true
+        end
+        if what == "sets" then
+            RPProcDB.sets = {}
+            local n = RPProc_Reseed()
+            RPProc_Msg("Reset sets: " .. n .. " seed sets loaded; config kept")
+            return true
+        end
+        if what == "all confirm" then
+            RPProcDB.sets = {}
+            RPProcDB.config = {}
+            for k, v in pairs(RPProc_Defaults) do RPProcDB.config[k] = v end
+            RPProcDB.seeded = true
+            local n = RPProc_Reseed()
+            RPProc_Msg("Full reset: sets + config back to defaults, "
+                .. n .. " seed sets loaded")
+            return true
+        end
+        RPProc_Msg('Destructive - safety guard: "/rpp reset all confirm" (sets: "/rpp reset sets")')
+        return true
+    end
+
     -- 2.9.14 M0.7: UI language switch. "/rpp lang" stays reserved
     -- for M1 (message language), hence the separate uilang command.
     if sub == "uilang" then
@@ -924,7 +987,7 @@ local function RPProc_EditHandler(args)
     end
 
     if sub == "help" then
-        RPProc_Msg("Editor: /rpp ui | reseed | langtest | add/del/addmsg/delmsg/chance/opt/show + cooldown/globalchance + uilang de/en/fr/es | Test: /rpp <set> [chance] | see file header")
+        RPProc_Msg("Editor: /rpp ui | reseed | reset sets/all | langtest | add/del/addmsg/delmsg/chance/opt/show + cooldown/globalchance + uilang de/en/fr/es | Test: /rpp <set> [chance] | see file header")
         return true
     end
 

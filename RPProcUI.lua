@@ -63,7 +63,7 @@ local SETS_PER_PAGE = 14
 local MSGS_PER_PAGE = 7
 
 -- Font objects with fallback (in case one is missing on the client)
-RPProcUI_VERSION = "2.18.62-ChannelDropdown"
+RPProcUI_VERSION = "2.18.65-LangFilter"
 
 -- 2.18.17 M0.7: localized UI texts (engine 2.9.14 RPProc_T with
 -- fallback chain lang -> en -> key). RPProc.lua loads first (toc).
@@ -211,9 +211,43 @@ local function CatTintOf(cat)
     return CLASS_TINTS[cat] -- nil = neutral (e.g. "Alle"/all)
 end
 
+---------------------------------------------------------------------
+-- 2.18.63 CatLocales: display-only category labels. cat VALUES stay
+-- English (M0.5); the UI shows the localized label via T("cat_<cat>")
+-- and maps a picked label back to the internal value.
+---------------------------------------------------------------------
+local function CatLabel(cat)
+    local key = "cat_" .. string.gsub(cat or "", " ", "_")
+    local l = T(key)
+    if l ~= key then return l end
+    return cat -- no translation found -> show raw value (legacy cats)
+end
+
+local function CatFromLabel(label, catList)
+    for _, c in ipairs(catList) do
+        if CatLabel(c) == label then return c end
+    end
+    return label -- unknown/legacy label -> raw passthrough
+end
+
+---------------------------------------------------------------------
+-- 2.18.65 LangFilter (decision 339): the set list is HARD-coupled
+-- to the active UI language. A set is visible if its lang flag
+-- matches RPProc_LangTag() or if it has no flag (safety net so
+-- nothing ever disappears). No "all languages" toggle by design.
+---------------------------------------------------------------------
+local function LangVisible(name)
+    local s = SETS[name]
+    if not s then return false end
+    return s.lang == nil or s.lang == RPProc_LangTag()
+end
+
 local function SortedSetNames()
     local keys = {}
-    for k in pairs(SETS) do table.insert(keys, k) end
+    for k in pairs(SETS) do
+        -- 2.18.65: only sets of the active UI language (or without flag)
+        if LangVisible(k) then table.insert(keys, k) end
+    end
     table.sort(keys, function(a, b)
         local ca, cb = CatOf(a), CatOf(b)
         if ca ~= cb then
@@ -228,7 +262,10 @@ end
 
 local function SetCount()
     local n = 0
-    for _ in pairs(SETS) do n = n + 1 end
+    -- 2.18.65: counts only sets visible in the active language
+    for k in pairs(SETS) do
+        if LangVisible(k) then n = n + 1 end
+    end
     return n
 end
 
@@ -277,7 +314,8 @@ local function MakeButton(parent, text, width, x, y, onClick, align)
     local baseC = { 0.15, 0.15, 0.15 }
     local hovC  = { 0.35, 0.35, 0.15 }
     if text == "X" or string.find(text, "Delete") or string.find(text, "ösch") or string.find(text, "oesch")
-        or string.find(text, "Suppr") or string.find(text, "Borr") or string.find(text, "elim") then
+        or string.find(text, "Suppr") or string.find(text, "Borr") or string.find(text, "elim")
+        or string.find(text, "Reset") then
         baseC = { 0.22, 0.11, 0.11 }
         hovC  = { 0.40, 0.18, 0.14 }
     elseif text == "Neu" or text == "New" or string.find(text, "Hinzuf") or string.find(text, "Add")
@@ -646,7 +684,7 @@ local function RefreshDetail()
     if not widgets.langIDBox:HasFocus() then
         widgets.langIDBox:SetText(set.language and tostring(set.language) or "")
     end
-    widgets.catBtn:SetText(set.cat or "General")
+    widgets.catBtn:SetText(CatLabel(set.cat or "General"))
 end
 
 -- Assigns to the forward declaration above (no new local!), so that
@@ -706,7 +744,7 @@ local function NewSet()
     -- 2.18.7: if a class filter is active (e.g. rogue), the new set
     -- inherits that category as a preset (user request).
     -- Without a filter: General as before.
-    SETS[name] = { chance = 15, messages = {}, cat = catFilter or "General" }
+    SETS[name] = { chance = 15, messages = {}, cat = catFilter or "General", lang = RPProc_LangTag() }
     widgets.newSetBox:SetText("")
     selectedSet = name
     selectedMsg = nil
@@ -931,10 +969,15 @@ local function KnownCats()
     local seen, list = {}, {}
     for _, c in ipairs(CAT_PRESETS) do seen[c] = true table.insert(list, c) end
     for _, set in pairs(SETS) do
+        -- 2.18.65: custom cats only from sets visible in the active language
+        if set.lang and set.lang ~= RPProc_LangTag() then
+            -- skip: other language
+        else
         local c = set.cat
         if c and c ~= "" and not seen[c] then
             seen[c] = true
             table.insert(list, c)
+        end
         end
     end
     return list
@@ -943,27 +986,40 @@ end
 local function ToggleCatMenu()
     local set = selectedSet and SETS[selectedSet]
     if not set then return end
-    MenuPopup(widgets.catBtn, "catMenu", KnownCats(), set.cat or "General", PickCat, CatTintOf)
+    -- 2.18.63: menu shows localized labels; selection maps back to
+    -- the internal English cat value (set.cat stays "Hunter" etc.)
+    local cats = KnownCats()
+    local labels = {}
+    for _, c in ipairs(cats) do table.insert(labels, CatLabel(c)) end
+    MenuPopup(widgets.catBtn, "catMenu", labels, CatLabel(set.cat or "General"),
+        function(label) PickCat(CatFromLabel(label, cats)) end,
+        function(label) return CatTintOf(CatFromLabel(label, cats)) end)
 end
 
-local function FilterPick(cat)
+local function FilterPick(label)
     -- Careful: "(cat == "All") and nil or cat" does NOT work (and-or
     -- trap: nil is falsy, "All" would be set as the filter ->
     -- 0/42 display)
-    if cat == T("all") then
+    -- 2.18.63: parameter is the localized LABEL; map back to value.
+    if label == T("all") then
         catFilter = nil
     else
-        catFilter = cat
+        catFilter = CatFromLabel(label, KnownCats())
     end
-    widgets.filterBtn:SetText(catFilter or T("all"))
+    widgets.filterBtn:SetText(catFilter and CatLabel(catFilter) or T("all"))
     setPage = 1
     RefreshSetList()
 end
 
 local function ToggleFilterMenu()
     local entries = { T("all") }
-    for _, c in ipairs(KnownCats()) do table.insert(entries, c) end
-    MenuPopup(widgets.filterBtn, "filterMenu", entries, catFilter or T("all"), FilterPick, CatTintOf)
+    for _, c in ipairs(KnownCats()) do table.insert(entries, CatLabel(c)) end
+    -- "all" stays neutral (nil tint): CatFromLabel("Alle") has no match
+    -- and passes it through raw, so CatTintOf returns nil as before.
+    local cats = KnownCats()
+    MenuPopup(widgets.filterBtn, "filterMenu", entries, catFilter and CatLabel(catFilter) or T("all"),
+        FilterPick,
+        function(label) return CatTintOf(CatFromLabel(label, cats)) end)
 end
 
 local function NewMsg()
@@ -1142,13 +1198,36 @@ local function BuildFrame()
     end)
     AddTip(widgets.reseedBtn, T("tip_reseed"), T("tip_reseed_body"), T("tip_reseed_ex"))
 
+    -- 2.18.64: reset button (engine 2.9.17 /rpp reset sets, mirrored
+    -- as a button): deletes ALL sets incl. self-made, re-imports the
+    -- seed, keeps config. Same y-column as reseed, one row below.
+    widgets.resetBtn = MakeButton(frame, T("reset"), 80, 567, -66, function()
+        if not RPProc_Reseed then
+            DEFAULT_CHAT_FRAME:AddMessage("RPProcUI [error]: reset not available, engine 2.9.7+ required")
+            return
+        end
+        -- clear IN PLACE (not RPProcDB.sets = {}): the UI's local SETS
+        -- reference is only re-bound on login/reload (SVSync), replacing
+        -- the table would leave the editor on the stale old one.
+        for k in pairs(RPProcDB.sets) do RPProcDB.sets[k] = nil end
+        local n = RPProc_Reseed()
+        selectedSet = nil
+        selectedMsg = nil
+        setPage = 1
+        msgPage = 1
+        RefreshAll()
+        DEFAULT_CHAT_FRAME:AddMessage("RPProc: sets reset: " .. n .. " seed sets loaded; own sets deleted; config kept.")
+    end)
+    AddTip(widgets.resetBtn, T("tip_reset"), T("tip_reset_body"), T("tip_reset_ex"))
+
     widgets.powerBtn = MakeButton(frame, T("addon"), 100, 835, -40, function()
         CFG.enabled = not CFG.enabled RefreshConfig() end)
 
     -- 2.12.7: whisper mode toggle (engine 2.9.9): sits between Debug
     -- and Addon. ON = instead of the line, procs play a line from the
-    -- set "Emote Geflüster" via the EMOTE channel (chat window only,
-    -- no speech bubble) - RP muted instead of silent.
+    -- language-tagged emote pool ("Emotes#De"/"Emotes#En", engine
+    -- 2.9.18) via the EMOTE channel (chat window only, no speech
+    -- bubble) - RP muted instead of silent.
     widgets.whisperBtn = MakeButton(frame, T("whisper") .. ": " .. T("on"), 92, 739, -40, function()
         CFG.whisper = not CFG.whisper RefreshConfig() end)
     AddTip(widgets.whisperBtn, T("tip_whisper"), T("tip_whisper_body"), T("tip_whisper_ex"))

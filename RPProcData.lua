@@ -11,6 +11,7 @@
     Format per set:
       ["Skillname"] = {
           cat = "Kategorie",          -- category (English, 2.9.13/M0.5: Hunter, Warrior, Paladin, Priest, Shaman, Rogue, Mage, Warlock, General)
+          lang = "De",                -- language flag (339): "De"/"En"; nil = visible in every UI language
           chance = 25,                -- proc chance in %
           selfCast = true,            -- line is about yourself
           mode = "enemy",             -- optional: friend/enemy target filter
@@ -24,12 +25,13 @@
     (["Krankheit heilen#Priester"]). At proc time the engine picks
     the set of your own class; the shared set stays the fallback.
     Placeholders: {ziel} or {name} = target name, {me} = your name.
-    NOTE: set KEYS are the localized spell names of YOUR client
-    (German on a German client) - they must match the /wirken names
-    used in macros. Do not translate the keys.
+    NOTE (2.9.18/2026-12-08a, decision 339): BILINGUAL seed. Set KEYS
+    are the localized spell names of the matching client language; each
+    set carries a lang flag ("De"/"En"). The UI list shows only sets of
+    the active UI language (lang = nil = always visible, safety net).
 =========================================================================]]--
 
-RPProc_DataVersion = "2026-12-06c" -- /run print(RPProc_DataVersion) zum Pruefen
+RPProc_DataVersion = "2026-12-08a" -- /run print(RPProc_DataVersion) zum Pruefen
 
 --------------------------------------------------------------------------
 -- M0.7 UI TEXTS (2.9.14 / 2.18.17): localized texts for the editor UI.
@@ -57,6 +59,7 @@ RPProc_UI_TEXTS = {
         test             = "Test!",
         debug            = "Debug",
         reseed           = "Reseed",
+        reset            = "Reset",
         addon            = "Addon",
         whisper          = "Whisper",
         on               = "ON",
@@ -93,6 +96,7 @@ RPProc_UI_TEXTS = {
         msg_set_deleted  = "Set deleted: %s",
         -- Tooltip titles
         tip_reseed    = "Reseed",
+        tip_reset     = "Reset sets",
         tip_whisper   = "Whisper mode",
         tip_self      = "Target: Myself",
         tip_allow_self = "Address me as friend",
@@ -111,6 +115,8 @@ RPProc_UI_TEXTS = {
         -- Tooltip bodies/examples (EN = fallback for FR/ES)
         tip_reseed_body = "Re-imports the seed sets from RPProcData.lua into the database. OVERWRITES all in-game changes to seed sets (chances, lines)! Self-created sets remain untouched.",
         tip_reseed_ex   = "Press after addon updates to RPProcData.lua so new sets/lines appear.",
+        tip_reset_body  = "DELETES all sets including your own and re-imports the seed sets from RPProcData.lua. Config (chances of the addon, cooldown, UI language) is kept. Same as '/rpp reset sets'.",
+        tip_reset_ex    = "Destructive! Your self-made sets and lines are gone for good. Reseed only overwrites seed sets.",
         tip_whisper_body = "ON: instead of the line, procs play a murmur emote from the set 'Emote Geflüster' (chat window only, no speech bubble). Chances and cooldown remain untouched.",
         tip_whisper_ex  = "For groups who find the battle chatter too loud - the character stays audible, but unintelligible.",
         tip_self_body   = "A spell that exclusively targets yourself. Target order: macro force > this toggle > mouseover > target.",
@@ -150,6 +156,22 @@ RPProc_UI_TEXTS = {
         lang_gnomish    = "Gnomish",
         lang_zandali    = "Zandali",
         lang_forsaken   = "Forsaken",
+        -- 2026-12-07a: display-only category labels (UI 2.18.63 rebuild).
+        -- cat VALUES stay English (M0.5); spaces become underscores in keys.
+        cat_General      = "General",
+        cat_Warrior      = "Warrior",
+        cat_Paladin      = "Paladin",
+        cat_Hunter       = "Hunter",
+        cat_Rogue        = "Rogue",
+        cat_Priest       = "Priest",
+        cat_Death_Knight = "Death Knight",
+        cat_Shaman       = "Shaman",
+        cat_Mage         = "Mage",
+        cat_Warlock      = "Warlock",
+        cat_Monk         = "Monk",
+        cat_Druid        = "Druid",
+        cat_Demon_Hunter = "Demon Hunter",
+        cat_Evoker      = "Evoker",
     },
     de = {
         global_cooldown = "Globale Abklingzeit",
@@ -168,6 +190,7 @@ RPProc_UI_TEXTS = {
         test             = "Test!",
         debug            = "Debug",
         reseed           = "Reseed",
+        reset            = "Reset",
         addon            = "Addon",
         whisper          = "Flüstern",
         on               = "An",
@@ -204,6 +227,7 @@ RPProc_UI_TEXTS = {
         msg_set_deleted  = "Set gelöscht: %s",
         -- Tooltip-Titel
         tip_reseed    = "Reseed",
+        tip_reset     = "Sets zurücksetzen",
         tip_whisper   = "Flüstermodus",
         tip_self      = "Ziel: Ich selbst",
         tip_allow_self = "Mich als Freund ansprechen",
@@ -221,6 +245,8 @@ RPProc_UI_TEXTS = {
         -- Tooltip-Texte/Beispiele
         tip_reseed_body = "Importiert die Seed-Sets aus RPProcData.lua erneut in die Datenbank. ÜBERSCHREIBT alle Ingame-Änderungen an Seed-Sets (Chancen, Zeilen)! Selbst erstellte Sets bleiben unberührt.",
         tip_reseed_ex   = "Nach AddOn-Updates auf RPProcData.lua drücken, damit neue Sets/Zeilen erscheinen.",
+        tip_reset_body  = "LÖSCHT alle Sets inklusive deinen eigenen und importiert die Seed-Sets aus RPProcData.lua neu. Config (Addon-Einstellungen, Abklingzeit, UI-Sprache) bleibt. Wie '/rpp reset sets'.",
+        tip_reset_ex    = "Destruktiv! Selbst erstellte Sets und Zeilen sind endgültig weg. Reseed überschreibt nur Seed-Sets.",
         tip_whisper_body = "AN: statt der Zeile spielen Procs ein Gemurmel-Emote aus dem Set 'Emote Geflüster' (nur Chatfenster, keine Sprechblase). Chancen und Abklingzeit bleiben unberührt.",
         tip_whisper_ex  = "Für Gruppen, denen die Kampfplauderei zu laut ist - der Charakter bleibt hörbar, aber unverständlich.",
         tip_self_body   = "Ein Zauber, der ausschließlich dich selbst zum Ziel hat. Zielreihenfolge: Makro-Override > dieser Schalter > Mausover > Ziel.",
@@ -260,6 +286,21 @@ RPProc_UI_TEXTS = {
         lang_gnomish    = "Gnomisch",
         lang_zandali    = "Zandali",
         lang_forsaken   = "Verlassenen",
+        -- 2026-12-07a: Anzeige-Labels für Kategorien (Werte bleiben Englisch).
+        cat_General      = "Allgemein",
+        cat_Warrior      = "Krieger",
+        cat_Paladin      = "Paladin",
+        cat_Hunter       = "Jäger",
+        cat_Rogue        = "Schurke",
+        cat_Priest       = "Priester",
+        cat_Death_Knight = "Todesritter",
+        cat_Shaman       = "Schamane",
+        cat_Mage         = "Magier",
+        cat_Warlock      = "Hexenmeister",
+        cat_Monk         = "Mönch",
+        cat_Druid        = "Druide",
+        cat_Demon_Hunter = "Dämonenjäger",
+        cat_Evoker      = "Evoker",
     },
     fr = {
         global_cooldown = "Recharge globale",
@@ -316,6 +357,21 @@ RPProc_UI_TEXTS = {
         lang_thalassian = "Thalassien",
         lang_gnomish    = "Gnome",
         lang_forsaken   = "Déshérités",
+        -- 2026-12-07a: libellés d'affichage des catégories (valeurs restent en anglais).
+        cat_General      = "Général",
+        cat_Warrior      = "Guerrier",
+        cat_Paladin      = "Paladin",
+        cat_Hunter       = "Chasseur",
+        cat_Rogue        = "Voleur",
+        cat_Priest       = "Prêtre",
+        cat_Death_Knight = "Chevalier de la mort",
+        cat_Shaman       = "Chaman",
+        cat_Mage         = "Mage",
+        cat_Warlock      = "Démoniste",
+        cat_Monk         = "Moine",
+        cat_Druid        = "Druide",
+        cat_Demon_Hunter = "Chasseur de démons",
+        cat_Evoker      = "Évocateur",
     },
     es = {
         global_cooldown = "Reutilización global",
@@ -372,6 +428,21 @@ RPProc_UI_TEXTS = {
         lang_thalassian = "Thalassiano",
         lang_gnomish    = "Gnomo",
         lang_forsaken   = "Renegados",
+        -- 2026-12-07a: etiquetas de visualización de categorías (valores siguen en inglés).
+        cat_General      = "General",
+        cat_Warrior      = "Guerrero",
+        cat_Paladin      = "Paladín",
+        cat_Hunter       = "Cazador",
+        cat_Rogue        = "Pícaro",
+        cat_Priest       = "Sacerdote",
+        cat_Death_Knight = "Caballero de la Muerte",
+        cat_Shaman       = "Chamán",
+        cat_Mage         = "Mago",
+        cat_Warlock      = "Brujo",
+        cat_Monk         = "Monje",
+        cat_Druid        = "Druida",
+        cat_Demon_Hunter = "Cazador de demonios",
+        cat_Evoker      = "Evocador",
     },
 }
 
@@ -381,6 +452,7 @@ RPProc_SeedData = {
     -- nur per Makro: /greet + /RPProc("Begruessung")
     ["Begrüßung"] = {
         cat = "General",
+        lang = "De",
         chance = 60,
         selfCast = false,
         mode = "friend",
@@ -394,6 +466,7 @@ RPProc_SeedData = {
     },
     ["Bereitschaft"] = {
         cat = "General",
+        lang = "De",
         chance = 90,
         selfCast = false,
         mode = "friend",
@@ -406,6 +479,7 @@ RPProc_SeedData = {
     },
     ["Armbrust abschießen"] = {
         cat = "General",
+        lang = "De",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -420,6 +494,7 @@ RPProc_SeedData = {
     },
     ["Entfesselungskünstler"] = {
         cat = "General",
+        lang = "De",
         chance = 45,
         selfCast = true,
         messages = {
@@ -430,6 +505,7 @@ RPProc_SeedData = {
     },
     ["Mineraliensuche"] = {
         cat = "General",
+        lang = "De",
         chance = 45,
         selfCast = true,
         messages = {
@@ -442,6 +518,7 @@ RPProc_SeedData = {
     },
     ["Kräutersuche"] = {
         cat = "General",
+        lang = "De",
         chance = 45,
         selfCast = true,
         messages = {
@@ -456,6 +533,7 @@ RPProc_SeedData = {
     },
     ["Heureka!"] = {
         cat = "General",
+        lang = "De",
         chance = 45,
         selfCast = true,
         messages = {
@@ -468,6 +546,7 @@ RPProc_SeedData = {
     },
     ["Steingestalt"] = {
         cat = "General",
+        lang = "De",
         chance = 45,
         selfCast = true,
         messages = {
@@ -488,6 +567,7 @@ RPProc_SeedData = {
     },
     ["Schatzsucher"] = {
         cat = "General",
+        lang = "De",
         chance = 45,
         selfCast = true,
         messages = {
@@ -498,6 +578,7 @@ RPProc_SeedData = {
     },
     ["Schießen"] = {	-- Zauberstäbe
         cat = "General",
+        lang = "De",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -508,8 +589,9 @@ RPProc_SeedData = {
             "Scintilla Magicka.",
         },
     },
-    ["Emote Geflüster"] = {	-- Override-Pool für Flüstermodus, wird nie direkt getriggert
+    ["Emotes#De"] = {	-- Override-Pool für Flüstermodus, wird nie direkt getriggert
         cat = "General",
+        lang = "De",
         chance = 100,
         selfCast = true,
         emoteOnly = true,
@@ -529,6 +611,7 @@ RPProc_SeedData = {
     },
     ["Schusswaffe abfeuern"] = {
         cat = "General",
+        lang = "De",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -543,6 +626,7 @@ RPProc_SeedData = {
     },
     ["Werfen"] = {
         cat = "General",
+        lang = "De",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -559,6 +643,7 @@ RPProc_SeedData = {
     -- << Hexenmeister >>
     ["Schattenblitz"] = {
         cat = "Warlock",
+        lang = "De",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -572,6 +657,7 @@ RPProc_SeedData = {
     },
     ["Verderbnis"] = {
         cat = "Warlock",
+        lang = "De",
         chance = 20,
         selfCast = false,
         mode = "enemy",
@@ -585,6 +671,7 @@ RPProc_SeedData = {
     },
     ["Fluch der Pein"] = {
         cat = "Warlock",
+        lang = "De",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -598,6 +685,7 @@ RPProc_SeedData = {
     },
     ["Furcht"] = {
         cat = "Warlock",
+        lang = "De",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -610,6 +698,7 @@ RPProc_SeedData = {
     },
     ["Verbrennen"] = {
         cat = "Warlock",
+        lang = "De",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -622,6 +711,7 @@ RPProc_SeedData = {
     },
     ["Lebensentzug"] = {
         cat = "Warlock",
+        lang = "De",
         chance = 20,
         selfCast = false,
         mode = "enemy",
@@ -635,6 +725,7 @@ RPProc_SeedData = {
     -- << Jäger >>
     ["Ablenkender Schuss"] = {
         cat = "Hunter",
+        lang = "De",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -647,6 +738,7 @@ RPProc_SeedData = {
     },
     ["Arkaner Schuss"] = {
         cat = "Hunter",
+        lang = "De",
         chance = 5,
         selfCast = false,
         mode = "enemy",
@@ -661,6 +753,7 @@ RPProc_SeedData = {
     },
     ["Aspekt des Affen"] = {
         cat = "Hunter",
+        lang = "De",
         chance = 30,
         selfCast = true,
         messages = {
@@ -671,6 +764,7 @@ RPProc_SeedData = {
     },
     ["Aspekt des Falken"] = {
         cat = "Hunter",
+        lang = "De",
         chance = 30,
         selfCast = true,
         messages = {
@@ -682,6 +776,7 @@ RPProc_SeedData = {
     },
     ["Aspekt des Geparden"] = {
         cat = "Hunter",
+        lang = "De",
         chance = 30,
         selfCast = true,
         messages = {
@@ -695,6 +790,7 @@ RPProc_SeedData = {
     },
     ["Aspekt des Rudels"] = {
         cat = "Hunter",
+        lang = "De",
         chance = 30,
         selfCast = true,
         messages = {
@@ -708,6 +804,7 @@ RPProc_SeedData = {
     },
     ["Augen des Wildtiers"] = {
         cat = "Hunter",
+        lang = "De",
         chance = 30,
         selfCast = true,
         petRequired = true,
@@ -718,6 +815,7 @@ RPProc_SeedData = {
     },
     ["Erschütternder Schuss"] = {
         cat = "Hunter",
+        lang = "De",
         chance = 5,
         selfCast = false,
         mode = "enemy",
@@ -729,6 +827,7 @@ RPProc_SeedData = {
     },
     ["Gezielter Schuss"] = {
         cat = "Hunter",
+        lang = "De",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -741,6 +840,7 @@ RPProc_SeedData = {
     },
     ["Humanoide aufspüren"] = {
         cat = "Hunter",
+        lang = "De",
         chance = 45,
         selfCast = true,
         messages = {
@@ -751,6 +851,7 @@ RPProc_SeedData = {
     },
     ["Mal des Jägers"] = {
         cat = "Hunter",
+        lang = "De",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -767,6 +868,7 @@ RPProc_SeedData = {
     },
     ["Mehrfachschuss"] = {
         cat = "Hunter",
+        lang = "De",
         chance = 5,
         selfCast = false,
         mode = "enemy",
@@ -777,6 +879,7 @@ RPProc_SeedData = {
     },
     ["Mungobiss"] = {
         cat = "Hunter",
+        lang = "De",
         chance = 5,
         selfCast = false,
         mode = "enemy",
@@ -792,6 +895,7 @@ RPProc_SeedData = {
     },
     ["Raptorstoß"] = {
         cat = "Hunter",
+        lang = "De",
         chance = 5,
         selfCast = false,
         mode = "enemy",
@@ -805,6 +909,7 @@ RPProc_SeedData = {
     },
     ["Rückzug"] = {
         cat = "Hunter",
+        lang = "De",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -817,6 +922,7 @@ RPProc_SeedData = {
     },
     ["Schlangenbiss"] = {
         cat = "Hunter",
+        lang = "De",
         chance = 5,
         selfCast = false,
         mode = "enemy",
@@ -829,6 +935,7 @@ RPProc_SeedData = {
     },
     ["Tier freigeben"] = {
         cat = "Hunter",
+        lang = "De",
         chance = 90,
         petRequired = true, -- "Fass!" nur, wenn das Pet wirklich zuschlagen kann
         messages = {
@@ -839,6 +946,7 @@ RPProc_SeedData = {
     },
     ["Tier füttern"] = {
         cat = "Hunter",
+        lang = "De",
         chance = 30,
         petRequired = true, -- "Fass!" nur, wenn das Pet wirklich zuschlagen kann
         messages = {
@@ -849,6 +957,7 @@ RPProc_SeedData = {
     },
     ["Tier heilen"] = {
         cat = "Hunter",
+        lang = "De",
         chance = 30,
         selfCast = true,
         petRequired = true, -- "Fass!" nur, wenn das Pet wirklich zuschlagen kann
@@ -860,6 +969,7 @@ RPProc_SeedData = {
     },
     ["Tier rufen"] = {
         cat = "Hunter",
+        lang = "De",
         chance = 90,
         selfCast = true,
         petRequired = true, -- "Fass!" nur, wenn das Pet wirklich zuschlagen kann
@@ -873,6 +983,7 @@ RPProc_SeedData = {
     },
     ["Tier wiederbeleben"] = {
         cat = "Hunter",
+        lang = "De",
         chance = 90,
         petRequired = false,
         messages = {
@@ -885,6 +996,7 @@ RPProc_SeedData = {
     },
     ["Untote aufspüren"] = {
         cat = "Hunter",
+        lang = "De",
         chance = 45,
         selfCast = true,
         messages = {
@@ -896,6 +1008,7 @@ RPProc_SeedData = {
     },
     ["Wildtier ängstigen"] = {
         cat = "Hunter",
+        lang = "De",
         chance = 30,
         selfCast = false,
         mode = "enemy",
@@ -907,6 +1020,7 @@ RPProc_SeedData = {
     },
     ["Wildtiere aufspüren"] = {
         cat = "Hunter",
+        lang = "De",
         chance = 45,
         selfCast = true,
         messages = {
@@ -919,6 +1033,7 @@ RPProc_SeedData = {
     },
     ["Wildtier zähmen"] = {
         cat = "Hunter",
+        lang = "De",
         chance = 90,
         petRequired = false, -- "Fass!" nur, wenn das Pet wirklich zuschlagen kann
         messages = {
@@ -928,6 +1043,7 @@ RPProc_SeedData = {
     },
     ["Zurechtstutzen"] = {
         cat = "Hunter",
+        lang = "De",
         chance = 30,
         selfCast = false,
         mode = "enemy",
@@ -945,6 +1061,7 @@ RPProc_SeedData = {
     -- << Krieger >>
     ["Blutrausch"] = {
         cat = "Warrior",
+        lang = "De",
         chance = 10,
         selfCast = true,
         messages = {
@@ -955,6 +1072,7 @@ RPProc_SeedData = {
     },
     ["Demoralisierungsruf"] = {
         cat = "Warrior",
+        lang = "De",
         chance = 15,
         selfCast = true,
         messages = {
@@ -973,6 +1091,7 @@ RPProc_SeedData = {
     },
     ["Donnerknall"] = {
         cat = "Warrior",
+        lang = "De",
         chance = 10,
         selfCast = true,
         messages = {
@@ -983,6 +1102,7 @@ RPProc_SeedData = {
     },
 	["Drohruf"] = {
         cat = "Warrior",
+        lang = "De",
         chance = 30,
         selfCast = true,
         messages = {
@@ -1000,6 +1120,7 @@ RPProc_SeedData = {
     },
     ["Entwaffnen"] = {
         cat = "Warrior",
+        lang = "De",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -1015,6 +1136,7 @@ RPProc_SeedData = {
     },
     ["Gegenschlag"] = {
         cat = "Warrior",
+        lang = "De",
         chance = 90,
         selfCast = true,
         messages = {
@@ -1025,6 +1147,7 @@ RPProc_SeedData = {
     },
     ["Heldenhafter Stoß"] = {
         cat = "Warrior",
+        lang = "De",
         chance = 10,
         selfCast = false,
         excludeAnimals = true,
@@ -1038,6 +1161,7 @@ RPProc_SeedData = {
     },
     ["Kniesehne"] = {
         cat = "Warrior",
+        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -1050,6 +1174,7 @@ RPProc_SeedData = {
     },
     ["Rache"] = {
         cat = "Warrior",
+        lang = "De",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -1066,6 +1191,7 @@ RPProc_SeedData = {
     },
     ["Rüstung zerreißen"] = {
         cat = "Warrior",
+        lang = "De",
         chance = 5,
         selfCast = false,
         mode = "enemy",
@@ -1082,6 +1208,7 @@ RPProc_SeedData = {
     },
     ["Schildhieb"] = {
         cat = "Warrior",
+        lang = "De",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -1103,6 +1230,7 @@ RPProc_SeedData = {
     },
     ["Schildschlag"] = {
         cat = "Warrior",
+        lang = "De",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -1119,6 +1247,7 @@ RPProc_SeedData = {
     },
     ["Schildwall"] = {
         cat = "Warrior",
+        lang = "De",
         chance = 90,
         selfCast = true,
         messages = {
@@ -1135,6 +1264,7 @@ RPProc_SeedData = {
     },
     ["Schlachtruf"] = {
         cat = "Warrior",
+        lang = "De",
         chance = 15,
         selfCast = true,
         messages = {
@@ -1156,6 +1286,7 @@ RPProc_SeedData = {
     },
     ["Siegesrausch"] = {
         cat = "Warrior",
+        lang = "De",
         chance = 15,
         selfCast = true,
         messages = {
@@ -1167,6 +1298,7 @@ RPProc_SeedData = {
     },
     ["Spalten"] = {
         cat = "Warrior",
+        lang = "De",
         chance = 5,
         selfCast = false,
         mode = "enemy",
@@ -1176,6 +1308,7 @@ RPProc_SeedData = {
     },
     ["Spott"] = {
         cat = "Warrior",
+        lang = "De",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -1194,6 +1327,7 @@ RPProc_SeedData = {
     },
     ["Sturmangriff"] = {
         cat = "Warrior",
+        lang = "De",
         chance = 20,
         selfCast = false,
         mode = "enemy",
@@ -1218,6 +1352,7 @@ RPProc_SeedData = {
     },
     ["Verwunden"] = {
         cat = "Warrior",
+        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -1234,6 +1369,7 @@ RPProc_SeedData = {
     },
     ["Zerschmettern"] = {
         cat = "Warrior",
+        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -1244,6 +1380,7 @@ RPProc_SeedData = {
     },
     ["Überwältigen"] = {
         cat = "Warrior",
+        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -1263,6 +1400,7 @@ RPProc_SeedData = {
     -- << Magier >>
     ["Arkane Geschosse"] = {
         cat = "Mage",
+        lang = "De",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -1273,6 +1411,7 @@ RPProc_SeedData = {
     },
     ["Arkane Intelligenz"] = {
         cat = "Mage",
+        lang = "De",
         chance = 45,
         selfCast = false,
         messages = {
@@ -1283,6 +1422,7 @@ RPProc_SeedData = {
     },
     ["Essen herbeizaubern"] = {
         cat = "Mage",
+        lang = "De",
         chance = 5,
         selfCast = true,
         messages = {
@@ -1293,6 +1433,7 @@ RPProc_SeedData = {
     },
     ["Feuerball"] = {
         cat = "Mage",
+        lang = "De",
         chance = 10	,
         selfCast = false,
         mode = "enemy",
@@ -1308,6 +1449,7 @@ RPProc_SeedData = {
     },
     ["Feuerschlag"] = {
         cat = "Mage",
+        lang = "De",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -1320,6 +1462,7 @@ RPProc_SeedData = {
     },
     ["Frostblitz"] = {
         cat = "Mage",
+        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -1333,6 +1476,7 @@ RPProc_SeedData = {
     },
     ["Frostnova"] = {
         cat = "Mage",
+        lang = "De",
         chance = 45,
         selfCast = true,
         messages = {
@@ -1343,6 +1487,7 @@ RPProc_SeedData = {
     },
     ["Frostrüstung"] = {
         cat = "Mage",
+        lang = "De",
         chance = 45,
         selfCast = true,
         messages = {
@@ -1351,6 +1496,7 @@ RPProc_SeedData = {
     },
     ["Verwandlung"] = {
         cat = "Mage",
+        lang = "De",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -1362,6 +1508,7 @@ RPProc_SeedData = {
     },
     ["Wasser herbeizaubern"] = {
         cat = "Mage",
+        lang = "De",
         chance = 5,
         selfCast = true,
         messages = {
@@ -1376,6 +1523,7 @@ RPProc_SeedData = {
     -- << Paladin >>
     ["Erlösung"] = {
         cat = "Paladin",
+        lang = "De",
         chance = 60,
         selfCast = false,
         mode = "friend",
@@ -1393,6 +1541,7 @@ RPProc_SeedData = {
     },
     ["Exorzismus"] = {
         cat = "Paladin",
+        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -1406,6 +1555,7 @@ RPProc_SeedData = {
     },
     ["Göttlicher Schutz"] = {
         cat = "Paladin",
+        lang = "De",
         chance = 95,
         selfCast = true,
         messages = {
@@ -1417,6 +1567,7 @@ RPProc_SeedData = {
     },
     ["Hammer der Gerechtigkeit"] = {
         cat = "Paladin",
+        lang = "De",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -1436,6 +1587,7 @@ RPProc_SeedData = {
     },
     ["Handauflegung"] = {
         cat = "Paladin",
+        lang = "De",
         chance = 95,
         selfCast = false,
         mode = "friend",
@@ -1448,6 +1600,7 @@ RPProc_SeedData = {
     },
     ["Heiliges Licht"] = {
         cat = "Paladin",
+        lang = "De",
         chance = 15,
         selfCast = false,
         mode = "friend",
@@ -1463,6 +1616,7 @@ RPProc_SeedData = {
     },
     ["Heiliger Stoß"] = {
         cat = "Paladin",
+        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -1479,6 +1633,7 @@ RPProc_SeedData = {
     },
     ["Läutern"] = {
         cat = "Paladin",
+        lang = "De",
         chance = 15,
         selfCast = false,
         mode = "friend",
@@ -1496,6 +1651,7 @@ RPProc_SeedData = {
     },
     ["Lichtblitz"] = {
         cat = "Paladin",
+        lang = "De",
         chance = 5,
         selfCast = false,
         mode = "friend",
@@ -1513,6 +1669,7 @@ RPProc_SeedData = {
     },
     ["Richturteil"] = {
         cat = "Paladin",
+        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -1528,6 +1685,7 @@ RPProc_SeedData = {
     },
     ["Segen der Freiheit"] = {
         cat = "Paladin",
+        lang = "De",
         chance = 15,
         selfCast = false,
         mode = "friend",
@@ -1542,6 +1700,7 @@ RPProc_SeedData = {
     },
     ["Segen der Könige"] = {
         cat = "Paladin",
+        lang = "De",
         chance = 40,
         selfCast = false,
         mode = "friend",
@@ -1556,6 +1715,7 @@ RPProc_SeedData = {
     },
     ["Segen der Macht"] = {
         cat = "Paladin",
+        lang = "De",
         chance = 40,
         selfCast = false,
         mode = "friend",
@@ -1575,6 +1735,7 @@ RPProc_SeedData = {
     },
     ["Segen der Rettung"] = {
         cat = "Paladin",
+        lang = "De",
         chance = 65,
         selfCast = false,
         mode = "friend",
@@ -1590,6 +1751,7 @@ RPProc_SeedData = {
     },
     ["Segen des Schutzes"] = {
         cat = "Paladin",
+        lang = "De",
         chance = 65,
         selfCast = false,
         mode = "friend",
@@ -1602,6 +1764,7 @@ RPProc_SeedData = {
     },
     ["Segen der Weisheit"] = {
         cat = "Paladin",
+        lang = "De",
         chance = 40,
         selfCast = false,
         mode = "friend",
@@ -1619,6 +1782,7 @@ RPProc_SeedData = {
     },
     ["Siegel des Gerechtigkeit"] = {
         cat = "Paladin",
+        lang = "De",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -1630,6 +1794,7 @@ RPProc_SeedData = {
     },
     ["Siegel des Furors"] = {
         cat = "Paladin",
+        lang = "De",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -1643,6 +1808,7 @@ RPProc_SeedData = {
     },
     ["Siegel des Kreuzfahrers"] = {
         cat = "Paladin",
+        lang = "De",
         chance = 5,
         selfCast = true,
         messages = {
@@ -1661,6 +1827,7 @@ RPProc_SeedData = {
     },
     ["Siegel der Rechtschaffenheit"] = {
         cat = "Paladin",
+        lang = "De",
         chance = 5,
         selfCast = true,
         messages = {
@@ -1676,6 +1843,7 @@ RPProc_SeedData = {
     },
     ["Untote spüren"] = {
         cat = "Hunter",
+        lang = "De",
         chance = 45,
         selfCast = true,
         messages = {
@@ -1684,6 +1852,7 @@ RPProc_SeedData = {
     },
     ["Weihe"] = {
         cat = "Paladin",
+        lang = "De",
         chance = 10,
         selfCast = true,
         messages = {
@@ -1695,6 +1864,7 @@ RPProc_SeedData = {
     },
     ["Zorn der Gerechtigkeit"] = {
         cat = "Paladin",
+        lang = "De",
         chance = 90,
         selfCast = true,
         messages = {
@@ -1713,6 +1883,7 @@ RPProc_SeedData = {
     -- << Priester >>
     ["Auferstehung"] = {
         cat = "Priest",
+        lang = "De",
         chance = 60,
         selfCast = false,
         mode = "friend",
@@ -1729,6 +1900,7 @@ RPProc_SeedData = {
     },
     ["Blitzheilung"] = {
         cat = "Priest",
+        lang = "De",
         chance = 15,
         selfCast = false,
         mode = "friend",
@@ -1746,6 +1918,7 @@ RPProc_SeedData = {
     },
     ["Erneuerung"] = {
         cat = "Priest",
+        lang = "De",
         chance = 5,
         selfCast = false,
         mode = "friend",
@@ -1764,6 +1937,7 @@ RPProc_SeedData = {
     },
     ["Furchtzauberschutz"] = {
         cat = "Priest",
+        lang = "De",
         chance = 45,
         selfCast = false,
         mode = "friend",
@@ -1778,6 +1952,7 @@ RPProc_SeedData = {
     },
     ["Gedankenbesänftigung"] = {
         cat = "Priest",
+        lang = "De",
         chance = 35,
         selfCast = false,
         mode = "enemy",
@@ -1791,6 +1966,7 @@ RPProc_SeedData = {
     },
     ["Gedankenschlag"] = {
         cat = "Priest",
+        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -1806,6 +1982,7 @@ RPProc_SeedData = {
     },
     ["Geringes Heilen"] = {
         cat = "Priest",
+        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "friend",
@@ -1820,6 +1997,7 @@ RPProc_SeedData = {
     },
     ["Großes Heilen"] = {
         cat = "Priest",
+        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "friend",
@@ -1835,6 +2013,7 @@ RPProc_SeedData = {
     },
     ["Göttliche Pein"] = {
         cat = "Priest",
+        lang = "De",
         chance = 5,
         selfCast = false,
         mode = "enemy",
@@ -1849,6 +2028,7 @@ RPProc_SeedData = {
     },
     ["Heilen"] = {
         cat = "Priest",
+        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "friend",
@@ -1863,6 +2043,7 @@ RPProc_SeedData = {
     },
     ["Heiliges Feuer"] = {
         cat = "Priest",
+        lang = "De",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -1875,6 +2056,7 @@ RPProc_SeedData = {
     },
     ["Inneres Feuer"] = {
         cat = "Priest",
+        lang = "De",
         chance = 35,
         selfCast = true,
         messages = {
@@ -1887,6 +2069,7 @@ RPProc_SeedData = {
     },
     ["Krankheit heilen#Priester"] = { -- Klassen-Suffix (Engine 2.9.4+): gleicher Zaubername wie der Schamanen-Set, eigene Priester-Stimme
         cat = "Priest",
+        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "friend",
@@ -1904,6 +2087,7 @@ RPProc_SeedData = {
     },
     ["Machtwort: Schild"] = {
         cat = "Priest",
+        lang = "De",
         chance = 25,
         selfCast = false,
         mode = "friend",
@@ -1916,6 +2100,7 @@ RPProc_SeedData = {
     },
     ["Machtwort: Seelenstärke"] = {
         cat = "Priest",
+        lang = "De",
         chance = 45,
         selfCast = false,
         mode = "friend",
@@ -1933,6 +2118,7 @@ RPProc_SeedData = {
     },
     ["Magiebannung"] = { -- Dispel: Freund/Feind automatisch getrennt (Engine 2.9.5+ DualMode, messagesEnemy)
         cat = "Priest",
+        lang = "De",
         chance = 15,
         selfCast = false,
         messages = {
@@ -1950,6 +2136,7 @@ RPProc_SeedData = {
     },
     ["Psychischer Schrei"] = {
         cat = "Priest",
+        lang = "De",
         chance = 35,
         selfCast = true,
         messages = {
@@ -1965,6 +2152,7 @@ RPProc_SeedData = {
     },
     ["Schattenwort: Schmerz"] = {
         cat = "Priest",
+        lang = "De",
         chance = 5,
         selfCast = false,
         mode = "enemy",
@@ -1978,6 +2166,7 @@ RPProc_SeedData = {
     },
     ["Untote fesseln"] = {
         cat = "Priest",
+        lang = "De",
         chance = 5,
         selfCast = false,
         mode = "enemy",
@@ -1992,6 +2181,7 @@ RPProc_SeedData = {
     },
     ["Verblassen"] = {
         cat = "Priest",
+        lang = "De",
         chance = 60,
         selfCast = true,
         messages = {
@@ -2004,6 +2194,7 @@ RPProc_SeedData = {
     },
     ["Verschlingende Seuche"] = {
         cat = "Priest",
+        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -2016,6 +2207,7 @@ RPProc_SeedData = {
     },
     ["Verzweifeltes Gebet"] = {
         cat = "Priest",
+        lang = "De",
         chance = 60,
         selfCast = true,
         messages = {
@@ -2027,6 +2219,7 @@ RPProc_SeedData = {
     },
     ["Züchtigung"] = {
         cat = "Priest",
+        lang = "De",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -2040,6 +2233,7 @@ RPProc_SeedData = {
     -- << Schamane >>
     ["Astraler Rückruf"] = {
         cat = "Shaman",
+        lang = "De",
         chance = 90,
         selfCast = true,
         messages = {
@@ -2050,6 +2244,7 @@ RPProc_SeedData = {
     },
     ["Blitzschlag"] = {
         cat = "Shaman",
+        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -2063,6 +2258,7 @@ RPProc_SeedData = {
     },
     ["Blitzschlagschild"] = {
         cat = "Shaman",
+        lang = "De",
         chance = 25,
         selfCast = true,
         messages = {
@@ -2073,6 +2269,7 @@ RPProc_SeedData = {
     },
     ["Erdschock"] = {
         cat = "Shaman",
+        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -2086,6 +2283,7 @@ RPProc_SeedData = {
     },
     ["Fernsicht"] = {
         cat = "Shaman",
+        lang = "De",
         chance = 60,
         selfCast = true,
         messages = {
@@ -2097,6 +2295,7 @@ RPProc_SeedData = {
     },
     ["Flammenschock"] = {
         cat = "Shaman",
+        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -2110,6 +2309,7 @@ RPProc_SeedData = {
     },
     ["Frostschock"] = {
         cat = "Shaman",
+        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -2123,6 +2323,7 @@ RPProc_SeedData = {
     },
     ["Geisterwolf"] = {
         cat = "Shaman",
+        lang = "De",
         chance = 30,
         selfCast = true,
         messages = {
@@ -2133,6 +2334,7 @@ RPProc_SeedData = {
     },
     ["Geist der Ahnen"] = {
         cat = "Shaman",
+        lang = "De",
         chance = 60,
         selfCast = false,
         mode = "friend",
@@ -2147,6 +2349,7 @@ RPProc_SeedData = {
     },
     ["Geringe Welle der Heilung"] = {
         cat = "Shaman",
+        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "friend",
@@ -2161,6 +2364,7 @@ RPProc_SeedData = {
     },
     ["Krankheit heilen"] = {
         cat = "Shaman",
+        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "friend",
@@ -2177,6 +2381,7 @@ RPProc_SeedData = {
     },
     ["Kettenblitzschlag"] = {
         cat = "Shaman",
+        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -2190,6 +2395,7 @@ RPProc_SeedData = {
     },
     ["Reinigen"] = {
         cat = "Shaman",
+        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -2200,6 +2406,7 @@ RPProc_SeedData = {
     },
     ["Ruf der Elemente"] = {
         cat = "Shaman",
+        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "friend",
@@ -2212,6 +2419,7 @@ RPProc_SeedData = {
     },
     ["Welle der Heilung"] = {
         cat = "Shaman",
+        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "friend",
@@ -2226,6 +2434,7 @@ RPProc_SeedData = {
     },
     ["Vergiftung heilen"] = {
         cat = "Shaman",
+        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "friend",
@@ -2238,6 +2447,7 @@ RPProc_SeedData = {
     },
 	["Waffe des Felsbeißers"] = {
         cat = "Shaman",
+        lang = "De",
         chance = 35,
         selfCast = true,
         messages = {
@@ -2247,6 +2457,7 @@ RPProc_SeedData = {
     },
 	["Waffe der Flammenzunge"] = {
         cat = "Shaman",
+        lang = "De",
         chance = 35,
         selfCast = true,
         messages = {
@@ -2256,6 +2467,7 @@ RPProc_SeedData = {
     },
 	["Waffe des Windzorns"] = {
         cat = "Shaman",
+        lang = "De",
         chance = 35,
         selfCast = true,
         messages = {
@@ -2265,6 +2477,7 @@ RPProc_SeedData = {
     },
 	["Waffe des Frostbrands"] = {
         cat = "Shaman",
+        lang = "De",
         chance = 35,
         selfCast = true,
         messages = {
@@ -2274,6 +2487,7 @@ RPProc_SeedData = {
     },
     ["Wasseratmung"] = {
         cat = "Shaman",
+        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "friend",
@@ -2286,6 +2500,7 @@ RPProc_SeedData = {
     },
 	["Wasserschild"] = {
         cat = "Shaman",
+        lang = "De",
         chance = 5,
         selfCast = true,
         messages = {
@@ -2296,6 +2511,7 @@ RPProc_SeedData = {
     },
     ["Wasserwandeln"] = {
         cat = "Shaman",
+        lang = "De",
         chance = 45,
         selfCast = false,
         mode = "friend",
@@ -2307,6 +2523,7 @@ RPProc_SeedData = {
     -- << Schurke >>
     ["Ausweiden"] = {
         cat = "Rogue",
+        lang = "De",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -2330,6 +2547,7 @@ RPProc_SeedData = {
     },
     ["Blutung"] = {
         cat = "Rogue",
+        lang = "De",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -2343,6 +2561,7 @@ RPProc_SeedData = {
     },
     ["Entrinnen"] = {
         cat = "Rogue",
+        lang = "De",
         chance = 65,
         selfCast = false,
         mode = "enemy",
@@ -2365,6 +2584,7 @@ RPProc_SeedData = {
     },
     ["Erdrosseln"] = {
         cat = "Rogue",
+        lang = "De",
         chance = 35,
         selfCast = false,
         mode = "enemy",
@@ -2376,6 +2596,7 @@ RPProc_SeedData = {
     },
     ["Finsterer Stoß"] = {
         cat = "Rogue",
+        lang = "De",
         chance = 5,
         selfCast = false,
         mode = "enemy",
@@ -2395,6 +2616,7 @@ RPProc_SeedData = {
     },
     ["Finte"] = {
         cat = "Rogue",
+        lang = "De",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -2415,6 +2637,7 @@ RPProc_SeedData = {
     },
     ["Hinterhalt"] = {
         cat = "Rogue",
+        lang = "De",
         chance = 35,
         selfCast = false,
         mode = "enemy",
@@ -2429,6 +2652,7 @@ RPProc_SeedData = {
     },
     ["Kopfnuss"] = {
         cat = "Rogue",
+        lang = "De",
         chance = 45,
         selfCast = false,
         mode = "enemy",
@@ -2447,6 +2671,7 @@ RPProc_SeedData = {
     },
     ["Meucheln"] = {
         cat = "Rogue",
+        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -2463,6 +2688,7 @@ RPProc_SeedData = {
     },
     ["Rüstung schwächen"] = {
         cat = "Rogue",
+        lang = "De",
         chance = 35,
         selfCast = false,
         mode = "enemy",
@@ -2475,6 +2701,7 @@ RPProc_SeedData = {
     },
     ["Solarplexus"] = {
         cat = "Rogue",
+        lang = "De",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -2497,6 +2724,7 @@ RPProc_SeedData = {
     },
     ["Sprinten"] = {
         cat = "Rogue",
+        lang = "De",
         chance = 35,
         selfCast = true,
         messages = {
@@ -2511,6 +2739,7 @@ RPProc_SeedData = {
     },
     ["Tritt"] = {
         cat = "Rogue",
+        lang = "De",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -2533,6 +2762,7 @@ RPProc_SeedData = {
     },
     ["Verstohlenheit"] = {
         cat = "Rogue",
+        lang = "De",
         chance = 25,
         selfCast = true,
         messages = {
@@ -2544,6 +2774,7 @@ RPProc_SeedData = {
     },
     ["Verschwinden"] = {
         cat = "Rogue",
+        lang = "De",
         chance = 25,
         selfCast = true,
         messages = {
@@ -2558,6 +2789,7 @@ RPProc_SeedData = {
     },
     ["Zerhäckseln"] = {
         cat = "Rogue",
+        lang = "De",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -2570,4 +2802,2361 @@ RPProc_SeedData = {
         },
     },
     -- << Todesritter >>
+    -- << General >> EN (decision 339): set KEYS are the ENGLISH client
+    -- spell names; they must match the /cast names on an English client.
+    -- lang = "En" on every EN set (whisper pool: "Emotes#En", engine 2.9.18).
+    -- Greeting: never auto-triggered (no skill is called that way),
+    -- macro only: /greet + /RPProc("Greeting")
+    ["Greeting"] = {
+        cat = "General",
+        lang = "En",
+        chance = 60,
+        selfCast = false,
+        mode = "friend",
+        messages = {
+            "I greet you, {ziel}.",
+            "Well met, {ziel}!",
+            "A good day starts with a greeting, {ziel}.",
+            "Good to see you, {ziel}!",
+            "Greetings, {ziel} - may the road be kind to you.",
+        },
+    },
+    ["Ready"] = {
+        cat = "General",
+        lang = "En",
+        chance = 90,
+        selfCast = false,
+        mode = "friend",
+        messages = {
+            "I am ready.",
+            "I'm good to go.",
+            "Whenever you are.",
+            "A fine day to die.",
+        },
+    },
+    ["Shoot Crossbow"] = {
+        cat = "General",
+        lang = "En",
+        chance = 25,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Well aimed is half hit..",
+            "Careful, loose bolt.",
+            "Quiet, I'm aiming..",
+            "Target in my sights.",
+            "That one lands right between the eyes!",
+            "They don't call me 'Bullseye {me}' for nothing!",
+        },
+    },
+    ["Escape Artist"] = {
+        cat = "General",
+        lang = "En",
+        chance = 45,
+        selfCast = true,
+        messages = {
+            "You have to tie that properly!",
+            "That's not even properly tight..",
+            "Oops, and now I broke it..",
+        },
+    },
+    ["Find Minerals"] = {
+        cat = "General",
+        lang = "En",
+        chance = 45,
+        selfCast = true,
+        messages = {
+            "You can see the ground slowly change near particularly valuable ore veins.",
+            "Follow the traces attentively and it becomes clear where to find the ore.",
+            "To find the truly valuable ore, you only need to follow the signs closely.",
+            "Sometimes it's as if I could smell the ore.",
+            "The rock tells you where its riches lie, if you listen closely.",
+        },
+    },
+    ["Find Herbs"] = {
+        cat = "General",
+        lang = "En",
+        chance = 45,
+        selfCast = true,
+        messages = {
+            "If you know what plants like, you'll find the herb you're looking for.",
+            "I always keep an eye out for rare herbs.",
+            "I've got a nose for special herbs.",
+            "When it comes to herbs, I've got a fine nose for quality.",
+            "Telling the good herbs from the bad ones, that's the art.",
+            "I always keep my eyes open for the especially valuable herbs.",
+            "Herbs grow where the soil is good - you can tell, if you know what to look for.",
+        },
+    },
+    ["Eureka!"] = {
+        cat = "General",
+        lang = "En",
+        chance = 45,
+        selfCast = true,
+        messages = {
+            "Eureka!",
+            "That's how it's done!",
+            "Ah, I know!",
+            "Ah, I see!",
+            "It works!",
+        },
+    },
+    ["Stoneform"] = {
+        cat = "General",
+        lang = "En",
+        chance = 45,
+        selfCast = true,
+        messages = {
+            "Hard as stone!",
+            "Rune hor Mitta!",
+            "Rock and stone!",
+            "Hine ahz Mitta!",
+            "Strength of the ancestors!",
+            "Mitta ahz Skalf!",
+            "Strength of the earthen!",
+            "Mitta ahz Godkend!",
+            "I am hard as stone!",
+            "Red gar rune hor Mitta!",
+            "I am a child of the earthen!",
+            "Red gar red Helm ahz Godkend!",
+            "You'll break your teeth on me!",
+        },
+    },
+    ["Treasure Hunter"] = {
+        cat = "General",
+        lang = "En",
+        chance = 45,
+        selfCast = true,
+        messages = {
+            "A treasure hunter who knows what to look for needs no luck - only patience.",
+            "Where are the treasures hiding?",
+            "I think I smell riches..",
+        },
+    },
+    ["Shoot"] = {	-- wands
+        cat = "General",
+        lang = "En",
+        chance = 25,
+        selfCast = false,
+        mode = "enemy",
+        excludeAnimals = true,
+        messages = {
+            "Iacio ex Bacillo Meo!",
+            "Iacio ex Bacillo.",
+            "Scintilla Magicka.",
+        },
+    },
+    ["Emotes#En"] = {	-- whisper-mode override pool for English UI, never triggered directly (engine 2.9.18: "Emotes#" .. lang tag)
+        cat = "General",
+        lang = "En",
+        chance = 100,
+        selfCast = true,
+        emoteOnly = true,
+        messages = {
+            "babbles unintelligible sounds to himself.",
+            "murmurs unspeakable syllables.",
+            "babbles quietly to himself.",
+            "murmurs something barely intelligible.",
+            "babbles soft words, barely understandable.",
+            "murmurs, hardly audible, to himself.",
+            "says something, but it can barely be heard.",
+            "grumbles something unintelligible.",
+            "grumbles something, too quiet to understand.",
+            "grumbles softly to himself.",
+            "whispers something, it sounds like 'Mmmmh mmh mmmmmmh mmh.'",
+        },
+    },
+    ["Shoot Gun"] = {
+        cat = "General",
+        lang = "En",
+        chance = 25,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Well aimed is half hit..",
+            "Careful, loose shot.",
+            "Quiet, I'm aiming..",
+            "Target in my sights.",
+            "That one lands right between the eyes!",
+            "They don't call me 'Bullseye {me}' for nothing!",
+        },
+    },
+    ["Throw"] = {
+        cat = "General",
+        lang = "En",
+        chance = 25,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Well aimed is half hit..",
+            "Bullseye!",
+            "Hit!",
+            "Catch!",
+            "They don't call me 'Bullseye {me}' for nothing!",
+        },
+    },
+
+    -- << Druid >>
+    -- << Warlock >>
+    ["Shadow Bolt"] = {
+        cat = "Warlock",
+        lang = "En",
+        chance = 15,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Zhargul vor'kaz, {ziel}!",
+            "Lok Amanalar karaman, {ziel}. Tor belanka kar.",
+            "Xul'gathar!",
+            "Ashjrethul belankar arakal, ashj lok kar adare, {ziel}.",
+            "Zhargul... vor'kaz, {ziel}!",
+        },
+    },
+    ["Corruption"] = {
+        cat = "Warlock",
+        lang = "En",
+        chance = 20,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Ver'gul thal'kaz, {ziel}!",
+            "Tor Modas gulamir modas Mishunadare, {ziel}.",
+            "Kar zenn ur zar zennshi, {ziel}.",
+            "Thal'kaz... ver'gul, {ziel}!",
+            "Laz tor zar danashj, {ziel}, rethul orah adare revola.",
+        },
+    },
+    ["Curse of Agony"] = {
+        cat = "Warlock",
+        lang = "En",
+        chance = 25,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Nath'zulor, {ziel}!",
+            "Adare thorje faramos, {ziel}.",
+            "Nath'zulor. Tor sorankar laz Zenn adare.",
+            "Parn lek alar Arakalada, {ziel}. Me rikk lok Theramas.",
+            "Zulor nath'kaz, {ziel}!",
+        },
+    },
+    ["Fear"] = {
+        cat = "Warlock",
+        lang = "En",
+        chance = 25,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Kiz'zharn, {ziel}!",
+            "Zila shi, {ziel}. Tor adare ashj.",
+            "Kiz'zharn. Karkun Zennshinagas aman tor tor ashj kieldaz.",
+            "No me kiel arakalada, {ziel} - za modas lek zar.",
+        },
+    },
+    ["Immolate"] = {
+        cat = "Warlock",
+        lang = "En",
+        chance = 15,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Zhul'khorim, {ziel}!",
+            "Modas adare modas Zennshinagas, {ziel}.",
+            "Zhul'khorim! Sorankar archim me, sorankar modas me.",
+            "Modas lek kiel alar Amanare, {ziel}.",
+        },
+    },
+    ["Drain Life"] = {
+        cat = "Warlock",
+        lang = "En",
+        chance = 20,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Vaz'kular, {ziel}!",
+            "Ante Adare gul modas maladath Zennshinagas, {ziel}.",
+            "Vaz'kular... me modas faramos, ruk tichar za orah rakkas rethul.",
+            "Tor adare ruk shi, {ziel}. Zenn Tichar. Zenn Arakalada.",
+        },
+    },
+
+    -- << Hunter >> EN
+    ["Distracting Shot"] = {
+        cat = "Hunter",
+        lang = "En",
+        chance = 15,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Leave him alone, {ziel}!",
+            "Oy, {ziel}! I'm over here!",
+            "Oy, {ziel}! Look over here!",
+            "Oy! {ziel}!",
+        },
+    },
+    ["Arcane Shot"] = {
+        cat = "Hunter",
+        lang = "En",
+        chance = 5,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Loose bolt.",
+            "Now it goes bang.",
+            "Full charge.",
+            "This one's especially for you, {ziel}.",
+            "This shot carries the name {ziel}.",
+            "Right between the eyes.",
+        },
+    },
+    ["Aspect of the Monkey"] = {
+        cat = "Hunter",
+        lang = "En",
+        chance = 30,
+        selfCast = true,
+        messages = {
+            "Alertness and speed.",
+            "All a matter of reflexes.",
+            "Strength and agility.",
+        },
+    },
+    ["Aspect of the Hawk"] = {
+        cat = "Hunter",
+        lang = "En",
+        chance = 30,
+        selfCast = true,
+        messages = {
+            "I have the eyes of a hawk.",
+            "Concentration is all it takes.",
+            "I can see like the hawk.",
+            "You just have to focus properly.",
+        },
+    },
+    ["Aspect of the Cheetah"] = {
+        cat = "Hunter",
+        lang = "En",
+        chance = 30,
+        selfCast = true,
+        messages = {
+            "Quick feet!",
+            "Time for a little speed.",
+            "Breathe evenly, that's the trick.",
+            "The road is long, let's go.",
+            "Speed is of the essence.",
+            "Faster than a cheetah.",
+        },
+    },
+    ["Aspect of the Pack"] = {
+        cat = "Hunter",
+        lang = "En",
+        chance = 30,
+        selfCast = true,
+        messages = {
+            "Quick feet!",
+            "Time for a little speed.",
+            "Breathe evenly, that's the trick.",
+            "The road is long, let's go.",
+            "Speed is of the essence.",
+            "Faster than a cheetah.",
+        },
+    },
+    ["Eyes of the Beast"] = {
+        cat = "Hunter",
+        lang = "En",
+        chance = 30,
+        selfCast = true,
+        petRequired = true,
+        messages = {
+            "Show me what you see.",
+            "Let me take a closer look at that.",
+        },
+    },
+    ["Concussive Shot"] = {
+        cat = "Hunter",
+        lang = "En",
+        chance = 5,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Easy now, {ziel}.",
+            "Not so fast, {ziel}.",
+            "Oy, slow down, {ziel}.",
+        },
+    },
+    ["Aimed Shot"] = {
+        cat = "Hunter",
+        lang = "En",
+        chance = 15,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Hold steady..",
+            "Breathe calmly..",
+            "Taking aim at..{ziel}",
+            "{ziel} in my sights..",
+        },
+    },
+    ["Track Humanoids"] = {
+        cat = "Hunter",
+        lang = "En",
+        chance = 45,
+        selfCast = true,
+        messages = {
+            "I'm looking for the tracks of other two-legs around here.",
+            "I follow the tracks of other two-legs in the area.",
+            "The world tells you who walks it, you only have to listen.",
+        },
+    },
+    ["Hunter's Mark"] = {
+        cat = "Hunter",
+        lang = "En",
+        chance = 15,
+        selfCast = false,
+        mode = "enemy",
+        petRequired = true, -- "Sic 'em!" only if the pet can actually strike
+        messages = {
+            "Sic 'em!",
+            "Go get {ziel}!",
+            "Bite!",
+            "And go!",
+            "Fetch {ziel}!",
+            "Off we go!",
+            "Go play with {ziel}!",
+        },
+    },
+    ["Multi-Shot"] = {
+        cat = "Hunter",
+        lang = "En",
+        chance = 5,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Three for the price of one...",
+            "All at once...",
+        },
+    },
+    ["Mongoose Bite"] = {
+        cat = "Hunter",
+        lang = "En",
+        chance = 5,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Hah!",
+            "Ney!",
+            "Hahah!",
+            "Thought you had me!",
+            "Hoo ya!",
+            "Try that again!",
+            "Not like that!",
+        },
+    },
+    ["Raptor Strike"] = {
+        cat = "Hunter",
+        lang = "En",
+        chance = 5,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "I'll take a piece out of you, {ziel}.",
+            "Feel the blade, {ziel}.",
+            "Feel my blade, {ziel}.",
+            "Between the ribs is fastest.",
+            "I'll make mincemeat out of you, {ziel}.",
+        },
+    },
+    ["Disengage"] = {
+        cat = "Hunter",
+        lang = "En",
+        chance = 25,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Oy, {ziel}, not like that.",
+            "Oha!",
+            "Oops!",
+            "Oy, keep your distance!",
+        },
+    },
+    ["Serpent Sting"] = {
+        cat = "Hunter",
+        lang = "En",
+        chance = 5,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Let's see how you like that, {ziel}.",
+            "Venom solves most problems.",
+            "An extra high dose for you, {ziel}.",
+            "The dose makes the poison.",
+        },
+    },
+    ["Dismiss Pet"] = {
+        cat = "Hunter",
+        lang = "En",
+        chance = 90,
+        petRequired = true,
+        messages = {
+            "To your place.",
+            "See you soon.",
+            "You've got a round of free time now.",
+        },
+    },
+    ["Feed Pet"] = {
+        cat = "Hunter",
+        lang = "En",
+        chance = 30,
+        petRequired = true,
+        messages = {
+            "Here, a little something for you..",
+            "Who's a good boy? Here, for you..",
+            "Well done! Here, have some..",
+        },
+    },
+    ["Mend Pet"] = {
+        cat = "Hunter",
+        lang = "En",
+        chance = 30,
+        selfCast = true,
+        petRequired = true,
+        messages = {
+            "Here, you'll feel better soon..",
+            "Eaaasy, I'll take care of it..",
+            "Nice and calm, I'm here..",
+        },
+    },
+    ["Call Pet"] = {
+        cat = "Hunter",
+        lang = "En",
+        chance = 90,
+        selfCast = true,
+        petRequired = true,
+		spell = false,
+        messages = {
+            "Heeere, come!",
+            "By my heel!",
+            "Come here!",
+            "Baaack!",
+        },
+    },
+    ["Revive Pet"] = {
+        cat = "Hunter",
+        lang = "En",
+        chance = 90,
+        petRequired = false,
+        messages = {
+            "I'm here, I've got you.",
+            "You'll feel better soon.",
+            "Let me take a look, you'll be better in a moment.",
+            "I'll take care of you.",
+            "We'll fix this right away, stay calm.",
+        },
+    },
+    ["Track Undead"] = {
+        cat = "Hunter",
+        lang = "En",
+        chance = 45,
+        selfCast = true,
+        messages = {
+            "I'm looking for the tracks of undead monstrosities in the area.",
+            "Undead monstrosities leave their very own tracks, that's what I search for.",
+            "The undead usually leave more traces than just the foul smell, that's how I find them.",
+            "I pay special attention to the tracks of undead monstrosities.",
+        },
+    },
+    ["Scare Beast"] = {
+        cat = "Hunter",
+        lang = "En",
+        chance = 30,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Boo!",
+            "Grooarr!",
+            "Get lost!",
+        },
+    },
+    ["Track Beasts"] = {
+        cat = "Hunter",
+        lang = "En",
+        chance = 45,
+        selfCast = true,
+        messages = {
+            "Ah, the scent of the wild.",
+            "I search for the tracks that all wild animals leave behind.",
+            "I pay special attention to the tracks of wild animals in the area.",
+            "I'm looking for the tracks of wild beasts.",
+            "I follow the tracks of wild creatures.",
+        },
+    },
+    ["Tame Beast"] = {
+        cat = "Hunter",
+        lang = "En",
+        chance = 90,
+        petRequired = false,
+        messages = {
+            "Easy, {ziel}.",
+            "Good, {ziel}.",
+        },
+    },
+    ["Intimidate"] = {
+        cat = "Hunter",
+        lang = "En",
+        chance = 30,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Not so fast, {ziel}!",
+            "One string less!",
+            "Snip snap, string off!",
+            "Easy now, {ziel}!",
+            "Stay away from me, {ziel}!",
+            "Catch me if you can, {ziel}!",
+            "I'll trim you down, {ziel}!",
+        },
+    },
+
+    -- << Warrior >> EN
+    ["Bloodrage"] = {
+        cat = "Warrior",
+        lang = "En",
+        chance = 10,
+        selfCast = true,
+        messages = {
+            "Aargh!",
+            "Graah!",
+            "For Grim Batol!",
+        },
+    },
+    ["Demoralizing Shout"] = {
+        cat = "Warrior",
+        lang = "En",
+        chance = 15,
+        selfCast = true,
+        messages = {
+            "Is that all you've got?!",
+            "I laugh in your faces!",
+            "Granny Goldfluff is more dangerous than you!",
+            "From here to Khaz Modan!",
+            "Rock and stone!",
+            "Not one inch back!",
+            "I will not yield!",
+            "Strength and honor!",
+            "I am a Bronzebeard of Ironforge!",
+            "The shorter the legs, the greater the fury!",
+            "I hold the line, for Magni and the Bronzebeards!",
+        },
+    },
+    ["Thunder Clap"] = {
+        cat = "Warrior",
+        lang = "En",
+        chance = 10,
+        selfCast = true,
+        messages = {
+            "Now it goes boom!",
+            "Rock and stone!",
+            "Come on then, let's dance!",
+        },
+    },
+    ["Challenging Shout"] = {
+        cat = "Warrior",
+        lang = "En",
+        chance = 30,
+        selfCast = true,
+        messages = {
+            "How about a song?",
+            "How about I sing us a dwarven tune?!",
+            "NOW you've made me angry!",
+            "Now I'm slowly getting cross!",
+            "You want to pick a fight with ME?!",
+            "Hahahaa, now that's fun!",
+            "Finally, almost a challenge!",
+            "I am DEATH! I am DOOM!",
+            "Death, doom and a curse upon you!",
+            "You want a piece of me? That's a laugh!",
+        },
+    },
+    ["Disarm"] = {
+        cat = "Warrior",
+        lang = "En",
+        chance = 25,
+        selfCast = false,
+        mode = "enemy",
+        excludeAnimals = true,
+        messages = {
+            "Ow! Give me that!",
+            "Hand it over!",
+            "Ooh, shiny, can I have a look?",
+            "Give it here, you'll hurt somebody!",
+            "Let me see, what have you got there, {ziel}?",
+            "Show me that toy of yours.",
+        },
+    },
+    ["Retaliation"] = {
+        cat = "Warrior",
+        lang = "En",
+        chance = 90,
+        selfCast = true,
+        messages = {
+            "Come at me!",
+            "I'll take you all on!",
+            "One dwarf is more than enough for you!",
+        },
+    },
+    ["Heroic Strike"] = {
+        cat = "Warrior",
+        lang = "En",
+        chance = 10,
+        selfCast = false,
+        excludeAnimals = true,
+        messages = {
+            "Take that, {ziel}!",
+            "I'll halve you, {ziel}!",
+            "Rock and stone!",
+            "I'll show you, {ziel}!",
+            "Ever seen a more heroic strike than this one, {ziel}?",
+        },
+    },
+    ["Hamstring"] = {
+        cat = "Warrior",
+        lang = "En",
+        chance = 10,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Not so fast, {ziel}!",
+            "Right on the tendon!",
+            "Snip snap, tendon off!",
+            "Easy now, {ziel}!",
+        },
+    },
+    ["Revenge"] = {
+        cat = "Warrior",
+        lang = "En",
+        chance = 25,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Hah!",
+            "Ney!",
+            "Hahah!",
+            "Thought you had me!",
+            "Hoo ya!",
+            "Try that again!",
+            "Not like that!",
+            "Headbutt!",
+        },
+    },
+    ["Sunder Armor"] = {
+        cat = "Warrior",
+        lang = "En",
+        chance = 5,
+        selfCast = false,
+        mode = "enemy",
+        excludeAnimals = true,
+        messages = {
+            "The armor is weak here..., and here!",
+            "The armor is weak under the arms!",
+            "The armor is weak at the neck!",
+            "You call that armor?!",
+            "That's more holes than armor!",
+            "You call those rags armor?!",
+            "I'll take you apart, piece by piece!",
+        },
+    },
+    ["Shield Bash"] = {
+        cat = "Warrior",
+        lang = "En",
+        chance = 25,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "No spellcasting here!",
+            "Shut your mouth!",
+            "I'll spell you a ring around your eyes!",
+            "Zip it!",
+            "Outsmarted!",
+            "Out-spelled!",
+            "Ah, ah, ah!",
+            "Eat my shield!",
+            "Thought you had me!",
+            "Silence!",
+            "Are you quiet now!",
+            "Ney, not like that!",
+            "You'd better be!",
+        },
+    },
+    ["Shield Slam"] = {
+        cat = "Warrior",
+        lang = "En",
+        chance = 25,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Eat my shield!",
+            "Eat this!",
+            "Take that!",
+            "Right on the twelve!",
+            "Walked right into it!",
+            "Square on the mouth!",
+            "That'll give you a headache!",
+            "That'll leave a bump!",
+        },
+    },
+    ["Shield Wall"] = {
+        cat = "Warrior",
+        lang = "En",
+        chance = 90,
+        selfCast = true,
+        messages = {
+            "I will not waver!",
+            "I will not stumble!",
+            "This far, and no further!",
+            "You shall not get past me!",
+            "Khaz Modan and Grim Batol!",
+            "Steel and stone!",
+            "Like rock and stone!",
+            "Today is not the day!",
+            "I am the wall you shatter against!",
+        },
+    },
+    ["Battle Shout"] = {
+        cat = "Warrior",
+        lang = "En",
+        chance = 15,
+        selfCast = true,
+        messages = {
+            "Bronzebeards, forward!",
+            "Bronzebeards always in front!",
+            "Rock and stone!",
+            "Khaz Modan!",
+            "For Ironforge!",
+            "Mod Gol'gethrunon!",
+            "For Ironforge and the High King!",
+            "For the High King!",
+            "Mod Modan!",
+            "Mod Hoga-modan!",
+            "For Magni and the Bronzebeards!",
+            "Mod Modan ahz mok Robush-moga!",
+            "Mod Azgol-haman ahz mok Goten!",
+            "Mod mok Goten!",
+        },
+    },
+    ["Victory Rush"] = {
+        cat = "Warrior",
+        lang = "En",
+        chance = 15,
+        selfCast = true,
+        messages = {
+            "And what do we have here?",
+            "Now for you!",
+            "And now for us!",
+            "On we go!",
+        },
+    },
+    ["Cleave"] = {
+        cat = "Warrior",
+        lang = "En",
+        chance = 5,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Hahaa!",
+        },
+    },
+    ["Taunt"] = {
+        cat = "Warrior",
+        lang = "En",
+        chance = 15,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Oink oink!",
+            "Ey, {ziel}!",
+            "Come over here!",
+            "You'd better watch it!",
+            "Look at me, {ziel}!",
+            "Your head, on a spike, {ziel}!",
+            "Fancy a headbutt?",
+            "I'll take a piece of you, {ziel}!",
+            "You want a piece of me?!",
+            "Who hasn't had a turn yet, who wants another go!",
+        },
+    },
+    ["Charge"] = {
+        cat = "Warrior",
+        lang = "En",
+        chance = 20,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Dwarf incoming!",
+            "Adare ul re!",
+            "Chaaarge!",
+            "Mishunad!",
+            "Bronzebeards, forward!",
+            "Zennshinaga laz!",
+            "Out of the waaay!",
+            "Daz daz Archim!",
+            "Cleeear the road!",
+            "Here comes the dwarf!",
+            "Ashj adare Adare!",
+            "Here I come!",
+            "Chargeee!",
+            "Arakalada!",
+            "Into the fray, for the High King!",
+            "For Khaz Modan!",
+        },
+    },
+    ["Rend"] = {
+        cat = "Warrior",
+        lang = "En",
+        chance = 10,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Oy, don't scatter your organs everywhere!",
+            "Oy, don't spray your guts all over the place!",
+            "Let me see: liver, kidney, gallbladder, all there.",
+            "Oy, all over my new boots!",
+            "I'll hack you to pieces!",
+            "Oy! Don't bleed on my boots!",
+            "I'll slit you open, {ziel}!",
+            "Mincemeat tonight, and you're invited, {ziel}!",
+        },
+    },
+    ["Slam"] = {
+        cat = "Warrior",
+        lang = "En",
+        chance = 10,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Die!",
+            "Modas!",
+        },
+    },
+    ["Overpower"] = {
+        cat = "Warrior",
+        lang = "En",
+        chance = 10,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Hoo!",
+            "Zap!",
+            "Got you!",
+            "Amanalar!",
+            "Too slow!",
+            "Ul faramos!",
+            "Right on the twelve!",
+            "I'll split your skull!",
+            "Tor adare' zar laz Therama!",
+        },
+    },
+
+    -- << Mage >> EN
+    ["Arcane Missiles"] = {
+        cat = "Mage",
+        lang = "En",
+        chance = 15,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Salvo... Arcanum, {ziel}!",
+            "Salvo Arcanum!",
+        },
+    },
+    ["Arcane Intellect"] = {
+        cat = "Mage",
+        lang = "En",
+        chance = 45,
+        selfCast = false,
+        messages = {
+            "Mens Lucidus, {ziel}!",
+            "Cogitatio Magnus, {ziel}!",
+            "Cogitatio Arcanum, {ziel}!",
+        },
+    },
+    ["Conjure Food"] = {
+        cat = "Mage",
+        lang = "En",
+        chance = 5,
+        selfCast = true,
+        messages = {
+            "Arcanum de Panis.",
+            "Arcanum de Panis, what else.",
+            "Not like I have anything better to do - Arcanum de Panis.",
+        },
+    },
+    ["Fireball"] = {
+        cat = "Mage",
+        lang = "En",
+        chance = 10,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Boltus... Ignis, {ziel}!",
+            "Boltus Ignis, {ziel}, burn!",
+            "Boltus Ignis, {ziel}, burn to cinders!",
+            "Boltus Ignis!",
+            "You shall burn, Boltus Ignis!",
+            "You shall burn, {ziel} - Boltus Ignis!",
+            "Burn, {ziel} - in the scholar's tongue: Boltus Ignis!",
+        },
+    },
+    ["Fire Blast"] = {
+        cat = "Mage",
+        lang = "En",
+        chance = 15,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Ictus... Ignis, {ziel}!",
+            "Ictus Ignis!",
+            "Too slow, {ziel} - Ictus Ignis!",
+            "The master strikes back: Ictus Ignis!",
+        },
+    },
+    ["Frostbolt"] = {
+        cat = "Mage",
+        lang = "En",
+        chance = 10,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Boltus... Glacies, {ziel}!",
+            "Boltus Glacies, {ziel}, here comes the frost!",
+            "Boltus Glacies!",
+            "Freeze - Boltus Glacies!",
+            "Freeze, {ziel} - Boltus Glacies!",
+        },
+    },
+    ["Frost Nova"] = {
+        cat = "Mage",
+        lang = "En",
+        chance = 45,
+        selfCast = true,
+        messages = {
+            "Nova Glacies!",
+            "Let the ice take you ..Nova Glacies!",
+            "Let there be ice! ..Nova Glacies!",
+        },
+    },
+    ["Frost Armor"] = {
+        cat = "Mage",
+        lang = "En",
+        chance = 45,
+        selfCast = true,
+        messages = {
+            "Aegida Glacies!",
+        },
+    },
+    ["Polymorph"] = {
+        cat = "Mage",
+        lang = "En",
+        chance = 25,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Mutatio... Ovis, {ziel}!",
+            "Mutatio Ovis!",
+            "Baaah, {ziel} - in the scholar's tongue: Mutatio Ovis!",
+        },
+    },
+    ["Conjure Water"] = {
+        cat = "Mage",
+        lang = "En",
+        chance = 5,
+        selfCast = true,
+        messages = {
+            "Arcanum de Aqua.",
+            "Arcanum de Aqua - let there be water.",
+            "Always the same: Arcanum de Aqua.",
+            "What else: Arcanum de Aqua.",
+            "Water out of thin air: Arcanum de Aqua.",
+        },
+    },
+
+    -- << Paladin >> EN
+    ["Redemption"] = {
+        cat = "Paladin",
+        lang = "En",
+        chance = 60,
+        selfCast = false,
+        mode = "friend",
+        messages = {
+            "Light, banish the darkness, so that {ziel} may see the light once more!",
+            "Light, redeem {ziel}'s soul from the call of the darkness!",
+            "I redeem your soul, {ziel}, from the call of the darkness!",
+            "Do not follow the path of darkness, {ziel}, return to the light!",
+            "Rise, {ziel}, and walk in the light once more!",
+            "Those who walk in the light shall not fear the darkness, {ziel}, rise!",
+            "I banish the darkness, {ziel}, see the light once more!",
+            "I redeem you, {ziel}, from the darkness that has seized your soul - rise!",
+            "Your path is not at its end, {ziel}, arise in the glory of a new day!",
+        },
+    },
+    ["Exorcism"] = {
+        cat = "Paladin",
+        lang = "En",
+        chance = 10,
+        selfCast = false,
+        mode = "enemy",
+        excludeAnimals = true,
+        messages = {
+            "Begone, {ziel}!",
+            "Return to the darkness, {ziel}!",
+            "The Light shall punish you, {ziel}!",
+            "I deliver you to the Light, {ziel}!",
+        },
+    },
+    ["Divine Protection"] = {
+        cat = "Paladin",
+        lang = "En",
+        chance = 95,
+        selfCast = true,
+        messages = {
+            "Those who walk the righteous path shall not fear the darkness!",
+            "Though I walk through the darkest path, I shall feel no fear, for the Light dwells within me!",
+            "Those who follow the path of the Light shall not fear the darkness!",
+            "Those who follow the path of righteousness be filled with the Light!",
+        },
+    },
+    ["Hammer of Justice"] = {
+        cat = "Paladin",
+        lang = "En",
+        chance = 25,
+        selfCast = false,
+        mode = "enemy",
+        excludeAnimals = true,
+        messages = {
+            "I am the Light and the Hammer of Justice!",
+            "You shall not pass, {ziel}!",
+            "Here comes the hammer!",
+            "I am the hammer and the justice!",
+            "Desist, in the name of the Light!",
+            "Desist, {ziel}!",
+            "Stop, {ziel}, in the name of the Light!",
+            "Halt, {ziel}, in the name of the Light!",
+            "Be stunned, {ziel}, before the face of justice!",
+            "You shall be stunned, before the face of justice!",
+        },
+    },
+    ["Lay on Hands"] = {
+        cat = "Paladin",
+        lang = "En",
+        chance = 95,
+        selfCast = false,
+        mode = "friend",
+        messages = {
+            "Not yet, {ziel}, in the name of the Light!",
+            "Hold the line, {ziel}, in the name of the Light!",
+            "Stand firm, {ziel}, the Light is with us!",
+            "Do not waver, {ziel}, the Light is with you!",
+        },
+    },
+    ["Holy Light"] = {
+        cat = "Paladin",
+        lang = "En",
+        chance = 15,
+        selfCast = false,
+        mode = "friend",
+        messages = {
+            "May the Light fill you with new strength, {ziel}.",
+            "Light, fill {ziel} with your strength!",
+            "Hold on, {ziel}, the Light is with you!",
+            "The Light is with you, {ziel}!",
+            "Light, hear my prayer!",
+            "Light, grant {ziel} new strength!",
+            "Fear not the darkness, {ziel}, the Light is with you!",
+        },
+    },
+    ["Holy Strike"] = {
+        cat = "Paladin",
+        lang = "En",
+        chance = 10,
+        selfCast = false,
+        mode = "enemy",
+        excludeAnimals = true,
+        messages = {
+            "I am the Light and the fist!",
+            "May the power of the Light strike you, {ziel}!",
+            "May the Light strike you, {ziel}!",
+            "Feel the full power of the Light, {ziel}!",
+            "I am the Light, I am retribution!",
+            "Despair, {ziel}, for the Light is with me!",
+            "Despair, {ziel}, before the face of the Light!",
+        },
+    },
+    ["Purify"] = {
+        cat = "Paladin",
+        lang = "En",
+        chance = 15,
+        selfCast = false,
+        mode = "friend",
+        messages = {
+            "May the Light free you of sickness and suffering, {ziel}.",
+            "May the Light redeem you of sickness and suffering, {ziel}.",
+            "Light, redeem {ziel} of sickness and suffering.",
+            "Light, cleanse {ziel}'s body of sickness and suffering.",
+            "Sickness and poison be banished, {ziel}.",
+            "Be cleansed, {ziel}, in the name of the Light.",
+            "In the Light's glory neither sickness nor poison can persist, {ziel}.",
+            "Those who walk in the Light fear neither sickness nor poison, {ziel}.",
+            "Those who walk in the Light shall fear neither sickness nor poison, {ziel}.",
+        },
+    },
+    ["Flash of Light"] = {
+        cat = "Paladin",
+        lang = "En",
+        chance = 5,
+        selfCast = false,
+        mode = "friend",
+        messages = {
+            "I am the Light!",
+            "The Light is with me.",
+            "The Light is within me.",
+            "Light, stand by me!",
+            "Light, give me strength!",
+            "In the name of the Light!",
+            "Light!",
+            "Give me strength!",
+            "Strength of the Light!",
+        },
+    },
+    ["Judgement"] = {
+        cat = "Paladin",
+        lang = "En",
+        chance = 10,
+        selfCast = false,
+        mode = "enemy",
+        excludeAnimals = true,
+        messages = {
+            "I am the Light, I am justice!",
+            "The Light shall judge you, {ziel}!",
+            "Receive your verdict, {ziel}!",
+            "The Light shall deliberate your judgment, {ziel}!",
+            "Face your judgment, {ziel}!",
+            "I have come to judge you, {ziel}, in the name of the Light!",
+        },
+    },
+    ["Blessing of Freedom"] = {
+        cat = "Paladin",
+        lang = "En",
+        chance = 15,
+        selfCast = false,
+        mode = "friend",
+        messages = {
+            "Go in Light and freedom, {ziel}!",
+            "Cast off your shackles, {ziel}, in the name of the Light!",
+            "The Light sets you free, {ziel}!",
+            "Light, grant {ziel} freedom!",
+            "Go with the freedom the Light bestows, {ziel}!",
+            "Those who walk in the Light shall walk in freedom!",
+        },
+    },
+    ["Blessing of Kings"] = {
+        cat = "Paladin",
+        lang = "En",
+        chance = 40,
+        selfCast = false,
+        mode = "friend",
+        messages = {
+            "Those who walk in the Light shall be as kings, {ziel}.",
+            "I bless you, {ziel}, with the strength granted only to kings.",
+            "Light, bless {ziel} with the strength of kings.",
+            "May the Light give you the strength of kings, {ziel}.",
+            "May the Light grant you the strength of kings, {ziel}.",
+            "Receive the strength of kings, {ziel}.",
+        },
+    },
+    ["Blessing of Might"] = {
+        cat = "Paladin",
+        lang = "En",
+        chance = 40,
+        selfCast = false,
+        mode = "friend",
+        messages = {
+            "I bless you, {ziel}, with the might of the Light - do not abuse it.",
+            "The blessing of might, {ziel}, use it wisely.",
+            "Light, fill {ziel} with your might, may you not stumble before the face of darkness.",
+            "Light, bless {ziel} with your might, may you stand firm before the face of darkness.",
+            "Receive the blessing of the Light's might, {ziel}, fear no darkness.",
+            "I bless {ziel} with the might of the Light, may you stand firm before the face of darkness.",
+            "Those who walk in the Light be filled with its might, {ziel}.",
+            "May the Light give you might, {ziel}, wield it wisely.",
+            "The righteous shall know the might of the Light, {ziel}, but do not abuse it.",
+            "Might be with the righteous, {ziel}, and fear not the darkness.",
+            "Might be with the righteous ones, {ziel}, wield it wisely.",
+        },
+    },
+    ["Blessing of Salvation"] = {
+        cat = "Paladin",
+        lang = "En",
+        chance = 65,
+        selfCast = false,
+        mode = "friend",
+        messages = {
+            "I bless you, {ziel}, may the Light save you.",
+            "Light, bless {ziel} and save his soul.",
+            "May the Light save you, {ziel}.",
+            "Receive salvation, {ziel}, through the strength of the Light.",
+            "Walk in the Light and be free, {ziel}.",
+            "The Light makes free, {ziel}.",
+            "Those who walk in the Light be free, {ziel}.",
+        },
+    },
+    ["Blessing of Protection"] = {
+        cat = "Paladin",
+        lang = "En",
+        chance = 65,
+        selfCast = false,
+        mode = "friend",
+        messages = {
+            "Fear not the darkness, {ziel}, the Light protects!",
+            "{ziel}, fear not the darkness!",
+            "Receive the protection the Light brings, {ziel}!",
+            "{ziel} be protected, in the name of the Light!",
+        },
+    },
+    ["Blessing of Wisdom"] = {
+        cat = "Paladin",
+        lang = "En",
+        chance = 40,
+        selfCast = false,
+        mode = "friend",
+        messages = {
+            "Those who walk in the Light be filled with its wisdom, {ziel}.",
+            "I bless you, {ziel}, with the wisdom of the Light.",
+            "{ziel}, receive the blessing of wisdom.",
+            "The blessing of wisdom, {ziel}.",
+            "Light, grant {ziel} your wisdom.",
+            "Receive the blessing of wisdom, {ziel}.",
+            "I bless {ziel} with the wisdom of the Light.",
+            "Light, bless {ziel} with your wisdom.",
+            "May the Light grant you its wisdom, {ziel}.",
+        },
+    },
+    ["Seal of Justice"] = {
+        cat = "Paladin",
+        lang = "En",
+        chance = 15,
+        selfCast = false,
+        mode = "enemy",
+        excludeAnimals = true,
+        messages = {
+            "For justice!",
+            "Face justice, {ziel}!",
+        },
+    },
+    ["Seal of Fury"] = {
+        cat = "Paladin",
+        lang = "En",
+        chance = 15,
+        selfCast = false,
+        mode = "enemy",
+        excludeAnimals = true,
+        messages = {
+            "Let this be my accusation, {ziel}!",
+            "Hear my accusation, {ziel}!",
+            "Face your accuser, {ziel}!",
+            "I accuse you, {ziel}, in the name of the Light!",
+        },
+    },
+    ["Seal of the Crusader"] = {
+        cat = "Paladin",
+        lang = "En",
+        chance = 5,
+        selfCast = true,
+        messages = {
+            "I am the Light and the truth!",
+            "In the name of the Light!",
+            "I bring the Light!",
+            "I fear not the darkness!",
+            "Light, guide my hand!",
+            "Light, lead my hand!",
+            "Light, illuminate my path!",
+            "I bear the seal of the crusader!",
+            "My cause is just!",
+            "To bring the Light to dark places!",
+            "Those who walk in darkness shall fear the Light!",
+        },
+    },
+    ["Seal of Righteousness"] = {
+        cat = "Paladin",
+        lang = "En",
+        chance = 5,
+        selfCast = true,
+        messages = {
+            "Those who carry the Light within shall not fear the darkness!",
+            "The Light is with the righteous!",
+            "Those who walk the path of righteousness shall not fear the darkness!",
+            "Those who walk the path of righteousness shall not waver before the face of darkness!",
+            "May the righteous shine in the Light!",
+            "The righteous shall walk in the Light!",
+            "The righteous shall not walk in the darkness!",
+            "I bear the seal of righteousness!",
+        },
+    },
+    ["Sense Undead"] = {
+        cat = "Hunter",
+        lang = "En",
+        chance = 45,
+        selfCast = true,
+        messages = {
+            "I sense the presence of the undead abominations.",
+        },
+    },
+    ["Consecration"] = {
+        cat = "Paladin",
+        lang = "En",
+        chance = 10,
+        selfCast = true,
+        messages = {
+            "The darkness shall not persist on consecrated ground!",
+            "Those who walk the dark path shall not endure on holy ground!",
+            "I consecrate this patch of earth to the Light, the darkness shall not persist!",
+            "This patch of earth be hereby consecrated in the name of the Light!",
+        },
+    },
+    ["Righteous Fury"] = {
+        cat = "Paladin",
+        lang = "En",
+        chance = 90,
+        selfCast = true,
+        messages = {
+            "I am the Light, I am the wrath of the righteous!",
+            "The Light is with the righteous!",
+            "May the righteous grow strong in the Light!",
+            "I am the Light, I am the wrath!",
+            "I am the Light and the wrath of justice!",
+            "I am the Light and the shield of the innocent!",
+            "I am the Light and the shield of the weak!",
+            "Those who walk in the darkness shall feel the righteous wrath!",
+            "Those who act with dark intent shall fear the wrath of justice!",
+        },
+    },
+
+    -- << Priest >> EN
+    ["Resurrection"] = {
+        cat = "Priest",
+        lang = "En",
+        chance = 60,
+        selfCast = false,
+        mode = "friend",
+        allowDead = true,
+        messages = {
+            "Do not go into the darkness yet, {ziel}, follow my voice back.",
+            "Light, banish the darkness and show {ziel} the way back!",
+            "Do not give up so quickly, {ziel}, you are not finished with this life.",
+            "Do not go into the darkness alone, {ziel}, come back into the light!",
+            "See me, {ziel}, and follow my voice back into the light!",
+            "Follow my voice, {ziel}, and step back into the light!",
+            "Do not despair in the darkness, {ziel}, the Light is with you!",
+        },
+    },
+    ["Flash Heal"] = {
+        cat = "Priest",
+        lang = "En",
+        chance = 15,
+        selfCast = false,
+        mode = "friend",
+        messages = {
+            "I am the Light!",
+            "The Light is with me.",
+            "The Light is within me.",
+            "Light, stand by me!",
+            "Light, give me strength!",
+            "In the name of the Light!",
+            "Light!",
+            "Give me strength!",
+            "Strength of the Light!",
+        },
+    },
+    ["Renew"] = {
+        cat = "Priest",
+        lang = "En",
+        chance = 5,
+        selfCast = false,
+        mode = "friend",
+        messages = {
+            "Time comes, healing comes, {ziel}.",
+            "Time heals most wounds, {ziel}.",
+            "Time will heal your wounds, {ziel}.",
+            "Feel the Light, {ziel}, as it renews you.",
+            "The Light renews your strength, {ziel}, be patient.",
+            "The Light will renew your strength, {ziel}.",
+            "Feel renewed, {ziel}, the Light is with you.",
+            "Trust in the Light and it will heal you, {ziel}.",
+            "Have faith, {ziel}, and the Light will heal you.",
+            "Have faith, {ziel}, and the Light will ease your suffering.",
+        },
+    },
+    ["Fear Ward"] = {
+        cat = "Priest",
+        lang = "En",
+        chance = 45,
+        selfCast = false,
+        mode = "friend",
+        messages = {
+            "Those who walk in the Light need not fear the darkness, {ziel}, have faith!",
+            "Fear not the darkness, {ziel}, the Light is with us!",
+            "Trust the Light, {ziel}, and forget your fear!",
+            "The Light is with you, {ziel}, fear not the darkness!",
+            "Stand firm in the Light, {ziel}, fear not the darkness!",
+            "The darkness cannot frighten you, {ziel}, the Light is with us!",
+        },
+    },
+    ["Mind Soothe"] = {
+        cat = "Priest",
+        lang = "En",
+        chance = 35,
+        selfCast = false,
+        mode = "enemy",
+        excludeAnimals = true,
+        messages = {
+            "Come to rest, {ziel}, everything is alright.",
+            "Come to rest, {ziel}, there is no danger in sight.",
+            "All is well, {ziel}, enjoy the calm.",
+            "All is well, {ziel}, we mean you no harm.",
+        },
+    },
+    ["Mind Blast"] = {
+        cat = "Priest",
+        lang = "En",
+        chance = 10,
+        selfCast = false,
+        mode = "enemy",
+        excludeAnimals = true,
+        messages = {
+            "Your thoughts betray you, {ziel}!",
+            "The darkness in your thoughts will be your doom, {ziel}.",
+            "The darkness that lives within you, {ziel}, will bring you down.",
+            "It is your own thoughts, {ziel}, that will be your undoing.",
+            "Now face the darkness of your own thoughts, {ziel}.",
+            "What I am about to show you, {ziel}, is the darkness of your own thoughts.",
+        },
+    },
+    ["Lesser Heal"] = {
+        cat = "Priest",
+        lang = "En",
+        chance = 10,
+        selfCast = false,
+        mode = "friend",
+        messages = {
+            "You will feel better soon, {ziel}.",
+            "Comforting words to ease your suffering, {ziel}.",
+            "A small prayer of relief for you, {ziel}.",
+            "I pray to ease your pain, {ziel}.",
+            "Trust in the Light, {ziel}, I pray for you.",
+            "Trust in the Light, {ziel}, and your pain will be eased.",
+        },
+    },
+    ["Greater Heal"] = {
+        cat = "Priest",
+        lang = "En",
+        chance = 10,
+        selfCast = false,
+        mode = "friend",
+        messages = {
+            "Light, be with us, we trust in you!",
+            "The Light can close the greatest of wounds, {ziel}.",
+            "I pray for your full recovery, {ziel}.",
+            "Do not lose faith, {ziel}, I will not leave your side!",
+            "In the darkest of nights, only the Light can banish the darkness!",
+            "The Light can ease the greatest torment, {ziel}.",
+            "Light, hear my prayer in this hour of greatest need!",
+        },
+    },
+    ["Smite"] = {
+        cat = "Priest",
+        lang = "En",
+        chance = 5,
+        selfCast = false,
+        mode = "enemy",
+        excludeAnimals = true,
+        messages = {
+            "Now suffer the same pain you yourself have inflicted, {ziel}!",
+            "Begone, {ziel}, or face the Light!",
+            "Your path of suffering ends here, {ziel}, face the Light!",
+            "I do not fear you, {ziel}, the Light is with me.",
+            "I will not allow you to cause more suffering, {ziel}.",
+        },
+    },
+    ["Heal"] = {
+        cat = "Priest",
+        lang = "En",
+        chance = 10,
+        selfCast = false,
+        mode = "friend",
+        messages = {
+            "I am with you, {ziel}, trust in the Light!",
+            "The Light can close your wounds, {ziel}.",
+            "I pray for your recovery, {ziel}.",
+            "Do not lose faith, {ziel}, I am with you.",
+            "Trust in the Light, {ziel}, and the pain will fade.",
+            "The Light can ease great torment, {ziel}.",
+        },
+    },
+    ["Holy Fire"] = {
+        cat = "Priest",
+        lang = "En",
+        chance = 15,
+        selfCast = false,
+        mode = "enemy",
+        excludeAnimals = true,
+        messages = {
+            "Light, burn the darkness out of {ziel}.",
+            "The Light will burn the darkness out of you, {ziel}.",
+            "Time to burn the darkness out of you, {ziel}.",
+        },
+    },
+    ["Inner Fire"] = {
+        cat = "Priest",
+        lang = "En",
+        chance = 35,
+        selfCast = true,
+        messages = {
+            "Those who carry the Light within will not walk in the darkness.",
+            "The Light burns within me.",
+            "I carry the Light within me.",
+            "My confidence rises.",
+            "The Light burns bright within me.",
+        },
+    },
+    ["Cure Disease#Priest"] = { -- class suffix (engine 2.9.4+): same spell name as the shaman set, own priest voice
+        cat = "Priest",
+        lang = "En",
+        chance = 10,
+        selfCast = false,
+        mode = "friend",
+        messages = {
+            "May the Light free you of sickness and suffering, {ziel}.",
+            "May the Light redeem you of sickness and suffering, {ziel}.",
+            "Light, redeem {ziel} of sickness and suffering.",
+            "Light, cleanse {ziel}'s body of sickness and suffering.",
+            "Your sickness be banished, {ziel}.",
+            "Be cleansed, {ziel}, in the name of the Light.",
+            "In the Light's glory neither sickness nor suffering can persist, {ziel}.",
+            "Those who walk in the Light fear neither sickness nor suffering, {ziel}.",
+            "Those who walk in the Light shall fear neither sickness nor suffering, {ziel}.",
+        },
+    },
+    ["Power Word: Shield"] = {
+        cat = "Priest",
+        lang = "En",
+        chance = 25,
+        selfCast = false,
+        mode = "friend",
+        messages = {
+            "The Light be your shield, {ziel}.",
+            "The Light protects, {ziel}.",
+            "I wrap you in my prayer, {ziel}.",
+            "Safe behind my word, {ziel}.",
+        },
+    },
+    ["Power Word: Fortitude"] = {
+        cat = "Priest",
+        lang = "En",
+        chance = 45,
+        selfCast = false,
+        mode = "friend",
+        messages = {
+            "Go with the Light's blessing, {ziel}.",
+            "Be strong in the Light, {ziel}.",
+            "Shine in the Light, {ziel}.",
+            "Light, bless {ziel}.",
+            "May the Light accompany you, {ziel}.",
+            "Be blessed in the Light, {ziel}.",
+            "May the Light illuminate your paths, {ziel}.",
+            "May the Light give you strength, {ziel}.",
+            "Go with a light heart, {ziel}.",
+        },
+    },
+    ["Dispel Magic"] = { -- friend/enemy split automatically (engine 2.9.5+ DualMode, messagesEnemy)
+        cat = "Priest",
+        lang = "En",
+        chance = 15,
+        selfCast = false,
+        messages = {
+            "I free you, {ziel}, of this dark magic.",
+            "May this dark magic be banished, {ziel}.",
+            "I banish the dark magic that plagues you, {ziel}.",
+            "This dark spell be banished, {ziel}, I set you free!",
+        },
+        messagesEnemy = {
+            "May the dark magic that protects you be banished, {ziel}.",
+            "I banish the dark magic that strengthens you, {ziel}.",
+            "Your dark spell be banished, {ziel}!",
+            "Your dark magic will avail you nothing, {ziel}!",
+        },
+    },
+    ["Psychic Scream"] = {
+        cat = "Priest",
+        lang = "En",
+        chance = 35,
+        selfCast = true,
+        messages = {
+            "Begone, darkness, in the name of the Light!",
+            "Tichar, Burasadare, ur Modas ril Revola!",
+            "Your own nightmares come for you!",
+            "Alar zennshi Amanemoda kazile ante raka!",
+            "Your own nightmares are on your heels!",
+            "Alar zennshi Amanemoda parn ante lok laz Rethul!",
+            "Fear the Light, followers of the darkness!",
+            "Arakalad tor Adare, Arakalad daz Burasadare!",
+        },
+    },
+    ["Shadow Word: Pain"] = {
+        cat = "Priest",
+        lang = "En",
+        chance = 5,
+        selfCast = false,
+        mode = "enemy",
+        excludeAnimals = true,
+        messages = {
+            "I speak it, and it comes to pass: Pain.",
+            "The shadow brings 'Pain'",
+            "Speak the word and let it be 'Pain'",
+            "Where there is no light, only 'Pain' remains!",
+        },
+    },
+    ["Shackle Undead"] = {
+        cat = "Priest",
+        lang = "En",
+        chance = 5,
+        selfCast = false,
+        mode = "enemy",
+        excludeAnimals = true,
+        messages = {
+            "No movement, {ziel}, the Light commands it!",
+            "Stay where you are, {ziel}, the Light commands it!",
+            "Do not move, {ziel}, the Light commands it!",
+            "The Light bids you halt, {ziel}.",
+            "The Light commands: stop, {ziel}!",
+        },
+    },
+    ["Fade"] = {
+        cat = "Priest",
+        lang = "En",
+        chance = 60,
+        selfCast = true,
+        messages = {
+            "I was never even here...",
+            "Uh oh...",
+            "Oh...whoops.",
+            "Ami, Zennshinagas?",
+            "Ami, ...tor modas... adare?! ..Alar orah?!",
+        },
+    },
+    ["Devouring Plague"] = {
+        cat = "Priest",
+        lang = "En",
+        chance = 10,
+        selfCast = false,
+        mode = "enemy",
+        excludeAnimals = true,
+        messages = {
+            "The darkness settles over {ziel}.",
+            "I feel the darkness fester within you, {ziel}.",
+            "The darkness within you grows like a sickness, {ziel}.",
+        },
+    },
+    ["Desperate Prayer"] = {
+        cat = "Priest",
+        lang = "En",
+        chance = 60,
+        selfCast = true,
+        messages = {
+            "Those who walk the path of the kind shall not fear the darkness!",
+            "Though I walk through the darkest path, I shall feel no fear, for the Light dwells within me!",
+            "Those who follow the path of the Light shall not fear the darkness!",
+            "Those who follow the path of goodness be filled with the Light!",
+        },
+    },
+    ["Chastise"] = {
+        cat = "Priest",
+        lang = "En",
+        chance = 15,
+        selfCast = false,
+        mode = "enemy",
+        excludeAnimals = true,
+        messages = {
+            "Face the Light, {ziel}.",
+            "{ziel}, halt, stop!",
+        },
+    },
+
+    -- << Shaman >> EN
+    ["Astral Recall"] = {
+        cat = "Shaman",
+        lang = "En",
+        chance = 90,
+        selfCast = true,
+        messages = {
+            "Spirits, guide me home!",
+            "Spirits, show me the way home!",
+            "Spirits, lead me onto the road home!",
+        },
+    },
+    ["Lightning Bolt"] = {
+        cat = "Shaman",
+        lang = "En",
+        chance = 10,
+        selfCast = false,
+        mode = "enemy",
+        excludeAnimals = true,
+        messages = {
+            "Spirits of the storm, act through my hand!",
+            "Spirits of the storm, follow my call!",
+            "Spirits of the storm, lend me your strength!",
+            "I summon you, spirits of the storm, act through my hand!",
+        },
+    },
+    ["Lightning Shield"] = {
+        cat = "Shaman",
+        lang = "En",
+        chance = 25,
+        selfCast = true,
+        messages = {
+            "Spirits of the storm, lend me your strength!",
+            "I summon you, spirits of the storm, strengthen my power!",
+            "I summon you, spirits of the storm, grant me your protection!",
+        },
+    },
+    ["Earth Shock"] = {
+        cat = "Shaman",
+        lang = "En",
+        chance = 10,
+        selfCast = false,
+        mode = "enemy",
+        excludeAnimals = true,
+        messages = {
+            "Spirits of the earth, act through my hand!",
+            "Spirits of the earth, follow my call!",
+            "Spirits of the earth, lend me your strength!",
+            "I summon you, spirits of the earth, act through my hand!",
+        },
+    },
+    ["Far Sight"] = {
+        cat = "Shaman",
+        lang = "En",
+        chance = 60,
+        selfCast = true,
+        messages = {
+            "Spirits, let me see what you see!",
+            "Spirits, let me see what still lies hidden!",
+            "Spirits, show me what you see!",
+            "Spirits, show me what lies hidden!",
+        },
+    },
+    ["Flame Shock"] = {
+        cat = "Shaman",
+        lang = "En",
+        chance = 10,
+        selfCast = false,
+        mode = "enemy",
+        excludeAnimals = true,
+        messages = {
+            "Spirits of the flame, act through my hand!",
+            "Spirits of the flame, follow my call!",
+            "Spirits of the flame, lend me your strength!",
+            "I summon you, spirits of the flame, act through my hand!",
+        },
+    },
+    ["Frost Shock"] = {
+        cat = "Shaman",
+        lang = "En",
+        chance = 10,
+        selfCast = false,
+        mode = "enemy",
+        excludeAnimals = true,
+        messages = {
+            "Spirits of the mountains, act through my hand!",
+            "Spirits of the mountains, follow my call!",
+            "Spirits of the mountains, lend me your strength!",
+            "I summon you, spirits of the mountains, act through my hand!",
+        },
+    },
+    ["Ghost Wolf"] = {
+        cat = "Shaman",
+        lang = "En",
+        chance = 30,
+        selfCast = true,
+        messages = {
+            "Spirit of the great wolf, lend me your strength!",
+            "Great wolf, grant me your strength!",
+            "I call upon you, great wolf, lend me your strength!",
+        },
+    },
+    ["Ancestral Spirit"] = {
+        cat = "Shaman",
+        lang = "En",
+        chance = 60,
+        selfCast = false,
+        mode = "friend",
+        allowDead = true,
+        messages = {
+            "The spirits are not calling you yet, {ziel}!",
+            "The ancestors still have tasks for you, {ziel}.",
+            "Return, {ziel}, your journey is not at its end.",
+            "The river of your life still flows, {ziel}.",
+            "Ancestors, grant {ziel} new life!"
+        },
+    },
+    ["Lesser Healing Wave"] = {
+        cat = "Shaman",
+        lang = "En",
+        chance = 10,
+        selfCast = false,
+        mode = "friend",
+        messages = {
+            "Spirits of the river, grant {ziel} healing.",
+            "Spirits of the river, help {ziel} to heal.",
+            "Spirits of the river, wash the pain from {ziel}.",
+            "I call upon you, spirits of the river, heal {ziel}.",
+            "I call upon you, spirits of the river, hear my prayer.",
+            "Hear my prayer, spirits of the river, grant {ziel} healing.",
+        },
+    },
+    ["Cure Disease"] = {
+        cat = "Shaman",
+        lang = "En",
+        chance = 10,
+        selfCast = false,
+        mode = "friend",
+        messages = {
+            "Hear me, spirits of the waters, and cleanse {ziel} of all suffering.",
+            "Spirits of the waters, cleanse {ziel}'s body of sickness and suffering.",
+            "Spirits of the waters, cleanse {ziel} of pain and suffering.",
+            "Spirits of the waters, wash the pain from {ziel}.",
+            "Spirits of the waters, wash the suffering from {ziel}.",
+            "Hear me, spirits of the waters, and ease {ziel}'s suffering.",
+            "Hear me, spirits of the waters, and wash the sickness from {ziel}.",
+            "Hear me, spirits of the waters, and wash sickness and suffering from {ziel}'s body.",
+        },
+    },
+    ["Chain Lightning"] = {
+        cat = "Shaman",
+        lang = "En",
+        chance = 10,
+        selfCast = false,
+        mode = "enemy",
+        excludeAnimals = true,
+        messages = {
+            "Spirits of the storm, act through my hand!",
+            "Spirits of the storm, follow my call!",
+            "Spirits of the storm, lend me your strength!",
+            "I summon you, spirits of the storm, act through my hand!",
+        },
+    },
+    ["Purge"] = {
+        cat = "Shaman",
+        lang = "En",
+        chance = 10,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Spirits of the waters, deny {ziel} the dark protection.",
+            "Spirits of the waters, cleanse {ziel} of dark influences.",
+        },
+    },
+    ["Call of the Elements"] = {
+        cat = "Shaman",
+        lang = "En",
+        chance = 10,
+        selfCast = false,
+        mode = "friend",
+        messages = {
+            "All you spirits, hear my prayer!",
+            "All you elements, hear my prayer!",
+            "Spirits, grant me your favor!",
+            "Elements and spirits, hear my call!",
+        },
+    },
+    ["Healing Wave"] = {
+        cat = "Shaman",
+        lang = "En",
+        chance = 10,
+        selfCast = false,
+        mode = "friend",
+        messages = {
+            "Spirits of the seas, grant {ziel} healing.",
+            "Spirits of the seas, help {ziel} to heal.",
+            "Spirits of the seas, wash the pain from {ziel}.",
+            "I call upon you, spirits of the seas, heal {ziel}.",
+            "I call upon you, spirits of the seas, hear my prayer.",
+            "Hear my prayer, spirits of the seas, grant {ziel} healing.",
+        },
+    },
+    ["Cure Poison"] = {
+        cat = "Shaman",
+        lang = "En",
+        chance = 10,
+        selfCast = false,
+        mode = "friend",
+        messages = {
+            "Spirits of the waters, wash the poison from {ziel}'s body.",
+            "Spirits of the waters, cleanse {ziel}'s body of poison and death.",
+            "Hear my prayer, spirits of the waters, and cleanse {ziel} of poison and death.",
+            "Hear my call, spirits of the waters, and drive poison and death from {ziel}'s body.",
+        },
+    },
+    ["Rockbiter Weapon"] = {
+        cat = "Shaman",
+        lang = "En",
+        chance = 35,
+        selfCast = true,
+        messages = {
+            "Spirits of the earth, bless this weapon with your might!",
+            "Spirits of the earth, fill this weapon with your might!",
+        },
+    },
+    ["Flametongue Weapon"] = {
+        cat = "Shaman",
+        lang = "En",
+        chance = 35,
+        selfCast = true,
+        messages = {
+            "Spirits of the flame, bless this weapon with your might!",
+            "Spirits of the flame, fill this weapon with your might!",
+        },
+    },
+    ["Windfury Weapon"] = {
+        cat = "Shaman",
+        lang = "En",
+        chance = 35,
+        selfCast = true,
+        messages = {
+            "Spirits of the winds, bless this weapon with your might!",
+            "Spirits of the winds, fill this weapon with your might!",
+        },
+    },
+    ["Frostbrand Weapon"] = {
+        cat = "Shaman",
+        lang = "En",
+        chance = 35,
+        selfCast = true,
+        messages = {
+            "Spirits of the mountains, bless this weapon with your might!",
+            "Spirits of the mountains, fill this weapon with your might!",
+        },
+    },
+    ["Water Breathing"] = {
+        cat = "Shaman",
+        lang = "En",
+        chance = 10,
+        selfCast = false,
+        mode = "friend",
+        messages = {
+            "Spirits of the waters, grant {ziel} your favor.",
+            "Spirits of the waters, receive {ziel} into your world.",
+            "Hear my call, spirits of the waters, receive {ziel} into your world.",
+            "Hear my call, spirits of the waters, grant {ziel} your favor.",
+        },
+    },
+    ["Water Shield"] = {
+        cat = "Shaman",
+        lang = "En",
+        chance = 5,
+        selfCast = true,
+        messages = {
+            "Spirits of the waters, I call upon you!",
+            "Spirits of the waters, hear my call!",
+            "Spirits of the waters, grant me strength!",
+        },
+    },
+    ["Water Walking"] = {
+        cat = "Shaman",
+        lang = "En",
+        chance = 45,
+        selfCast = false,
+        mode = "friend",
+        messages = {
+            "Spirits of the waters, let {ziel} walk upon your realm.",
+        },
+    },
+
+    -- << Rogue >> EN
+    ["Eviscerate"] = {
+        cat = "Rogue",
+        lang = "En",
+        chance = 15,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "I'll fillet you like a carp, {ziel}!",
+            "Azgalada' maev daz adare Gulamir, {ziel}!",
+            "This is the end for you, {ziel}!",
+            "Tor adare Zar' par maev, {ziel}!",
+            "Your death is called {me}, {ziel}!",
+            "Ante Asj manno {me}, {ziel}!",
+            "Now you die, {ziel}!",
+            "Zenn' arakalada, {ziel}!",
+            "Now I'll close the bag on you, {ziel}.",
+            "Zenn' modas 'gul te' Zila ul, {ziel}.",
+            "I think I'll finish this, {ziel}, here and now.",
+            "Tor adare' ruk belaros kar, {ziel}, zenn' xi' ashj.",
+            "I'll put you under the earth, {ziel}.",
+            "I'll take you apart, {ziel}.",
+            "Azgalada' maev ashjrethul', {ziel}.",
+        },
+    },
+    ["Rupture"] = {
+        cat = "Rogue",
+        lang = "En",
+        chance = 15,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Oy, you're dripping everywhere, {ziel}!",
+            "Oy, me karaman modas alar, {ziel}!",
+            "Bleed out, {ziel}!",
+            "Amanalar maev Arakalada, {ziel}!",
+            "I'll let you bleed dry, {ziel}!",
+        },
+    },
+    ["Evasion"] = {
+        cat = "Rogue",
+        lang = "En",
+        chance = 65,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Alright, {ziel}, let's dance!",
+            "You want to dance, {ziel}? But I lead!",
+            "Me thorje mannor, {ziel}? Zar Tor moda!",
+            "All clear, {ziel}, let's go!",
+            "Too slow, {ziel}!",
+            "Then show me what you've got, {ziel}!",
+            "Too fast for you, am I, {ziel}!",
+            "Anyone who wants to hit me has to get up earlier!",
+            "Shi rikk belaros ante, zila rethul arakalada!",
+            "Didn't even graze me!",
+            "Missed!",
+            "Toralar!",
+            "Nothing beats a proper brawl!",
+            "Ante orah zar, moda 'me mishunadare Kirasath!",
+        },
+    },
+    ["Garrote"] = {
+        cat = "Rogue",
+        lang = "En",
+        chance = 35,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Feel my blade, {ziel}!",
+            "Adar' modas Mishun, {ziel}!",
+            "Amanalar maev Arakalada, {ziel}!",
+        },
+    },
+    ["Sinister Strike"] = {
+        cat = "Rogue",
+        lang = "En",
+        chance = 5,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "I'll hack you apart, {ziel}!",
+            "Archimtiros' maev, {ziel}!",
+            "I'll slit you open, {ziel}!",
+            "Kamilgolad maev lok, {ziel}!",
+            "I'll chop you into handy pieces, {ziel}!",
+            "Enkilzar maev ur arakalada Amanar, {ziel}!",
+            "Eat dwarven steel!",
+            "Modas Zennshinagas!",
+            "I'll make you cold!",
+            "I'll pound you into lumps!",
+            "Kieldaz maev ul Modas'!",
+        },
+    },
+    ["Feint"] = {
+        cat = "Rogue",
+        lang = "En",
+        chance = 15,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "That's how it's done, see, {ziel}?!",
+            "That's how it's done, watch, {ziel}.",
+            "From below, {ziel}!",
+            "Tor alar, {ziel}!",
+            "That was a feint, {ziel}. The next one is real.",
+            "A paid lesson, {ziel}. You pay in teeth.",
+            "First a feint, then a fist, {ziel}.",
+            "Raka 'a Modas, mannor Modas, {ziel}.",
+            "Hep, hep, faked and now..",
+            "Wasn't me, honest!",
+            "Arakalada ante', amanare!",
+            "Innocent until proven otherwise!",
+        },
+    },
+    ["Ambush"] = {
+        cat = "Rogue",
+        lang = "En",
+        chance = 35,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Got you, {ziel}!",
+            "Kieldaz maev, {ziel}!",
+            "Surprise, {ziel}!",
+            "Zennshinagas, {ziel}!",
+            "Time to die, {ziel}!",
+            "Alar ul amanare, {ziel}!",
+        },
+    },
+    ["Gouge"] = {
+        cat = "Rogue",
+        lang = "En",
+        chance = 45,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Lights out now, {ziel}.",
+            "Sleep tight, {ziel}.",
+            "Good night, {ziel}.",
+            "Dream nothing too lovely, {ziel}.",
+            "Unpleasant dreams, {ziel}.",
+            "Unt gentle dreams wished, {ziel}.",
+            "Mordanas Belaro amanemoda, {ziel}.",
+            "Knock, knock, knock-out.",
+            "Orah, orah, romathis.",
+            "Ooh, that will hurt when he wakes up later.",
+        },
+    },
+    ["Backstab"] = {
+        cat = "Rogue",
+        lang = "En",
+        chance = 10,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Between the ribs!",
+            "Right in the kidneys!",
+            "Modas Karaman!",
+            "And another stab!",
+            "Dwarven steel makes short work!",
+            "Zennshinagas modas archim Amanar!",
+            "Now I'll make kidney skewers!",
+            "Right there! ..where it hurts the most.",
+        },
+    },
+    ["Expose Armor"] = {
+        cat = "Rogue",
+        lang = "En",
+        chance = 35,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "That's more holes than armor!",
+            "You call those rags armor?!",
+            "I'll strip you bare!",
+            "I'll take you apart, piece by piece!",
+        },
+    },
+    ["Kidney Shot"] = {
+        cat = "Rogue",
+        lang = "En",
+        chance = 25,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Hold on a moment.",
+            "Oy, not like that!",
+            "Oy, me ante'!",
+            "Stop for a moment!",
+            "Hold it right there!",
+            "Kiel ul' kiel!",
+            "Nope!",
+            "Oy, easy now!",
+            "Oy, zila' ul' maladath!",
+            "Uh oh!",
+            "Oy, stop!",
+            "Oy, slowly!",
+            "Lights out!",
+            "Right on the twelve.",
+        },
+    },
+    ["Sprint"] = {
+        cat = "Rogue",
+        lang = "En",
+        chance = 35,
+        selfCast = true,
+        messages = {
+            "Gotta go, see you then.",
+            "Quick feet!",
+            "On my socks!",
+            "Already gone.",
+            "Off like a shoe.",
+            "Gotta go, gotta go, good-bye now.",
+            "The road is long, and I won't get any younger.",
+        },
+    },
+    ["Kick"] = {
+        cat = "Rogue",
+        lang = "En",
+        chance = 25,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Shut it!",
+            "Tichar!",
+            "You'd better?!",
+            "Modas me aman?!",
+            "Silence!",
+            "Amanare'!",
+            "Quiet!",
+            "Alar!",
+            "Are you quiet now?!",
+            "Shut your trap!",
+            "Zenn thorje!",
+            "Ah ah ah!",
+            "Nobody wants to hear that!",
+            "I'll spell you a ring around your eyes!",
+        },
+    },
+    ["Stealth"] = {
+        cat = "Rogue",
+        lang = "En",
+        chance = 25,
+        selfCast = true,
+        messages = {
+            "Pssst! Not a word. I was never here.",
+            "Now you see me, now you don't.",
+            "Didn't see it, didn't hear it, didn't pay.",
+            "Psssst.",
+        },
+    },
+    ["Vanish"] = {
+        cat = "Rogue",
+        lang = "En",
+        chance = 25,
+        selfCast = true,
+        messages = {
+            "And there I'm gone.",
+            "And gone.",
+            "I'll be off then.",
+            "I was never here.",
+            "Gotta go, see you.",
+            "It's getting too hot for me here.",
+            "Uh, oh, wrong exit.",
+        },
+    },
+    ["Slice and Dice"] = {
+        cat = "Rogue",
+        lang = "En",
+        chance = 25,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Now I'll give you a close shave, {ziel}!",
+            "I'll make kindling out of you, {ziel}!",
+            "I'll make mincemeat out of you, {ziel}!",
+            "I'll make goulash out of you, {ziel}!",
+            "Stir-fry tonight, and you're invited, {ziel}!",
+        },
+    },
 }
