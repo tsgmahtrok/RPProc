@@ -31,7 +31,7 @@
     the active UI language (lang = nil = always visible, safety net).
 =========================================================================]]--
 
-RPProc_DataVersion = "2026-12-08a" -- /run print(RPProc_DataVersion) zum Pruefen
+RPProc_DataVersion = "2026-12-08b" -- /run print(RPProc_DataVersion) zum Pruefen
 
 --------------------------------------------------------------------------
 -- M0.7 UI TEXTS (2.9.14 / 2.18.17): localized texts for the editor UI.
@@ -551,17 +551,11 @@ RPProc_SeedData = {
         selfCast = true,
         messages = {
             "Hart wie Stein!",
-            "Rune hor Mitta!",
             "Fels und Stein!",
-            "Hine ahz Mitta!",
             "Kraft der Ahnen!",
-            "Mitta ahz Skalf!",
             "Kraft der Irdenen!",
-            "Mitta ahz Godkend!",
             "Ich bin hart wie Stein!",
-            "Red gar rune hor Mitta!",
             "Ich bin ein Kind der Irdenen!",
-            "Red gar red Helm ahz Godkend!",
             "An mir beißt du dir die Zähne aus!",
         },
     },
@@ -1273,15 +1267,9 @@ RPProc_SeedData = {
             "Fels und Stein!",
             "Khaz Modan!",
             "Für Eisenschmiede!",
-			"Mod Gol’gethrunon!",
             "Für Eisenschmiede und den Großkönig!",
             "Für den Großkönig!",
-            "Mod Modan!",
-            "Mod Hoga-modan!",
             "Für Magni und die Bronzebärte!",
-            "Mod Modan ahz mok Robush-moga!",
-			"Mod Azgol-haman ahz mok Goten!",
-			"Mod mok Goten!",
         },
     },
     ["Siegesrausch"] = {
@@ -2908,17 +2896,11 @@ RPProc_SeedData = {
         selfCast = true,
         messages = {
             "Hard as stone!",
-            "Rune hor Mitta!",
             "Rock and stone!",
-            "Hine ahz Mitta!",
             "Strength of the ancestors!",
-            "Mitta ahz Skalf!",
             "Strength of the earthen!",
-            "Mitta ahz Godkend!",
             "I am hard as stone!",
-            "Red gar rune hor Mitta!",
             "I am a child of the earthen!",
-            "Red gar red Helm ahz Godkend!",
             "You'll break your teeth on me!",
         },
     },
@@ -3631,15 +3613,9 @@ RPProc_SeedData = {
             "Rock and stone!",
             "Khaz Modan!",
             "For Ironforge!",
-            "Mod Gol'gethrunon!",
             "For Ironforge and the High King!",
             "For the High King!",
-            "Mod Modan!",
-            "Mod Hoga-modan!",
             "For Magni and the Bronzebeards!",
-            "Mod Modan ahz mok Robush-moga!",
-            "Mod Azgol-haman ahz mok Goten!",
-            "Mod mok Goten!",
         },
     },
     ["Victory Rush"] = {
