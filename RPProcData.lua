@@ -31,7 +31,7 @@
     the active UI language (lang = nil = always visible, safety net).
 =========================================================================]]--
 
-RPProc_DataVersion = "2026-12-08b" -- /run print(RPProc_DataVersion) zum Pruefen
+RPProc_DataVersion = "2026-12-08c" -- /run print(RPProc_DataVersion) zum Pruefen
 
 --------------------------------------------------------------------------
 -- M0.7 UI TEXTS (2.9.14 / 2.18.17): localized texts for the editor UI.
@@ -1321,19 +1321,13 @@ RPProc_SeedData = {
         mode = "enemy",
         messages = {
             "Zwerg is da!",
-            "Adare ul re!",
             "Stüüürmt!",
-            "Mishunad!",
             "Bronzebärte vor!",
-            "Zennshinaga laz!",
             "Aus der Baaahn!",
-            "Daz daz Archim!",
             "Baaaahn frei!",
             "Hier kommt Zwerg!",
-            "Ashj adare Adare!",
             "Hier komm Ich!",
             "Attackeee!",
-            "Arakalada!",
             "Ins Gefecht, für den Großkönig!",
             "Für Khaz Modan!",
         },
@@ -1363,7 +1357,6 @@ RPProc_SeedData = {
         mode = "enemy",
         messages = {
             "Stirb!",
-            "Modas!",
         },
     },
     ["Überwältigen"] = {
@@ -1376,12 +1369,9 @@ RPProc_SeedData = {
             "Hoo!",
             "Zack!",
             "Erwischt!",
-            "Amanalar!",
             "Zu langsam!",
-            "Ul faramos!",
             "Auf die Zwölf!",
             "Ich spalt' dir den Schädel!",
-            "Tor adare' zar laz Therama!",
         },
     },
 
