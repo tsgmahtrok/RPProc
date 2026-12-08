@@ -2636,6 +2636,17 @@ RPProc_SeedData = {
             "Jenau da! ..tut es am meist'n weh.",
         },
     },
+    ["Riposte"] = {
+        cat = "Rogue",
+        lang = "De",
+        chance = 35,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Hast'e g'dacht!",
+            "Versuch's nochma'!",
+        },
+    },
     ["Rüstung schwächen"] = {
         cat = "Rogue",
         lang = "De",
@@ -5076,19 +5087,15 @@ RPProc_SeedData = {
             "Psssst.",
         },
     },
-    ["Vanish"] = {
+    ["Riposte"] = {
         cat = "Rogue",
         lang = "En",
-        chance = 25,
-        selfCast = true,
+        chance = 35,
+        selfCast = false,
+        mode = "enemy",
         messages = {
-            "And there I'm gone.",
-            "And gone.",
-            "I'll be off then.",
-            "I was never here.",
-            "Gotta go, see you.",
-            "It's getting too hot for me here.",
-            "Uh, oh, wrong exit.",
+            "That's what' ya thought!",
+            "Next try!",
         },
     },
     ["Sharpen Blade"] = {
@@ -5118,6 +5125,21 @@ RPProc_SeedData = {
             "I'll make mincemeat out of you, {ziel}!",
             "I'll make goulash out of you, {ziel}!",
             "Stir-fry tonight, and you're invited, {ziel}!",
+        },
+    },
+    ["Vanish"] = {
+        cat = "Rogue",
+        lang = "En",
+        chance = 25,
+        selfCast = true,
+        messages = {
+            "And there I'm gone.",
+            "And gone.",
+            "I'll be off then.",
+            "I was never here.",
+            "Gotta go, see you.",
+            "It's getting too hot for me here.",
+            "Uh, oh, wrong exit.",
         },
     },
 }
