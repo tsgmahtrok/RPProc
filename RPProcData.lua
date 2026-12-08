@@ -629,7 +629,7 @@ RPProc_SeedData = {
             "Volltreffer!",
             "Treffer!",
             "Fang!",
-            "Man nennt mich nich' umsonst 'Volltreffer {me}'!",
+            "Man nennt mich nich' umsonst 'Zwisch'n die Aug'n {me}'!",
         },
     },
 
@@ -2647,6 +2647,22 @@ RPProc_SeedData = {
             "Die Fetz'n nennst du Rüstung?!",
             "Ich mach' dich nackisch!",
             "Sch'zerleg' dich, Stück für Stück!",
+        },
+    },
+    ["Scharfe Klinge"] = {
+        cat = "Rogue",
+        lang = "De",
+        chance = 25,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "..Und Stoß!",
+            "Sch'hab zwei Hände, weisst'?!",
+            "Linker Haken!",
+            "Rechts angetäuscht..., Links eingeschenkt!",
+            "Ausgetrickst, {ziel}!",
+            "Pass auf, links, {ziel}!",
+            "Den hast'e nich' komm'n seh'n, {ziel}!",
         },
     },
     ["Solarplexus"] = {
@@ -5073,6 +5089,21 @@ RPProc_SeedData = {
             "Gotta go, see you.",
             "It's getting too hot for me here.",
             "Uh, oh, wrong exit.",
+        },
+    },
+    ["Sharpen Blade"] = {
+        cat = "Rogue",
+        lang = "En",
+        chance = 25,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "I got two hands, ya know?!",
+            "Left Hook!",
+            "Got ya, {ziel}!",
+            "Expect left, {ziel}!",
+            "Fake right..., hit left, {ziel}!",
+            "Didn't see that one coming, did ya, {ziel}?!",
         },
     },
     ["Slice and Dice"] = {
