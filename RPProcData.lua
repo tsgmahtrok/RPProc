@@ -1405,6 +1405,19 @@ RPProc_SeedData = {
             "Aegida Glacies!",
         },
     },
+    ["Magie dämpfen@Mage#De"] = {
+        cat = "Mage",
+        chance = 45,
+        selfCast = false,
+        messages = {
+            "Velum Arcanum, {ziel}!",
+            "Silencium Magica, {ziel}!",
+            "Tenuis Arcanum, {ziel}!",
+            "Suppressum Fluxus, {ziel}!",
+            "Muteo Magica, {ziel}!",
+            "Vela Magica, {ziel}!",
+        },
+    },
     ["Verwandlung@Mage#De"] = {
         cat = "Mage",
         chance = 25,
@@ -3532,6 +3545,31 @@ RPProc_SeedData = {
             "Not like I have anything better to do - Arcanum de Panis.",
         },
     },
+    ["Conjure Water@Mage#En"] = {
+        cat = "Mage",
+        chance = 5,
+        selfCast = true,
+        messages = {
+            "Arcanum de Aqua.",
+            "Arcanum de Aqua - let there be water.",
+            "Always the same: Arcanum de Aqua.",
+            "What else: Arcanum de Aqua.",
+            "Water out of thin air: Arcanum de Aqua.",
+        },
+    },
+    ["Dampen Magic@Mage#En"] = {
+        cat = "Mage",
+        chance = 45,
+        selfCast = false,
+        messages = {
+            "Velum Arcanum, {ziel}!",
+            "Silencium Magica, {ziel}!",
+            "Tenuis Arcanum, {ziel}!",
+            "Suppressum Fluxus, {ziel}!",
+            "Muteo Magica, {ziel}!",
+            "Vela Magica, {ziel}!",
+        },
+    },
     ["Fireball@Mage#En"] = {
         cat = "Mage",
         chance = 10,
@@ -3559,6 +3597,14 @@ RPProc_SeedData = {
             "The master strikes back: Ictus Ignis!",
         },
     },
+    ["Frost Armor@Mage#En"] = {
+        cat = "Mage",
+        chance = 45,
+        selfCast = true,
+        messages = {
+            "Aegida Glacies!",
+        },
+    },
     ["Frostbolt@Mage#En"] = {
         cat = "Mage",
         chance = 10,
@@ -3582,14 +3628,6 @@ RPProc_SeedData = {
             "Let there be ice! ..Nova Glacies!",
         },
     },
-    ["Frost Armor@Mage#En"] = {
-        cat = "Mage",
-        chance = 45,
-        selfCast = true,
-        messages = {
-            "Aegida Glacies!",
-        },
-    },
     ["Polymorph@Mage#En"] = {
         cat = "Mage",
         chance = 25,
@@ -3599,18 +3637,6 @@ RPProc_SeedData = {
             "Mutatio... Ovis, {ziel}!",
             "Mutatio Ovis!",
             "Baaah, {ziel} - in the scholar's tongue: Mutatio Ovis!",
-        },
-    },
-    ["Conjure Water@Mage#En"] = {
-        cat = "Mage",
-        chance = 5,
-        selfCast = true,
-        messages = {
-            "Arcanum de Aqua.",
-            "Arcanum de Aqua - let there be water.",
-            "Always the same: Arcanum de Aqua.",
-            "What else: Arcanum de Aqua.",
-            "Water out of thin air: Arcanum de Aqua.",
         },
     },
 
