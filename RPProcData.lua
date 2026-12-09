@@ -8,30 +8,33 @@
     /rpp reseed. After the first start the database counts; changes
     to this file only take effect via /rpp reseed.
 
+    KEY GRAMMAR (engine 2.9.19, decision 347): EVERY seed key is
+    "Skillname@Classname#Language". The class part is the cat value
+    (Hunter, Warrior, Paladin, Priest, Shaman, Rogue, Mage, Warlock,
+    General), the language part is the UI language tag ("De"/"En").
+    Duplicate spell names (Riposte DE/EN, priest/shaman disease cure)
+    are therefore simply distinct keys - no special cases anywhere.
+    Macros, /rpp and proc triggers always use the BARE skill name;
+    the engine resolves class and language internally. The whisper
+    override pool is "Whisper Emotes@General#De" / "...#En".
+
     Format per set:
-      ["Skillname"] = {
+      ["Skillname@Classname#Language"] = {
           cat = "Kategorie",          -- category (English, 2.9.13/M0.5: Hunter, Warrior, Paladin, Priest, Shaman, Rogue, Mage, Warlock, General)
-          lang = "De",                -- language flag (339): "De"/"En"; nil = visible in every UI language
           chance = 25,                -- proc chance in %
           selfCast = true,            -- line is about yourself
           mode = "enemy",             -- optional: friend/enemy target filter
-          petRequired = true,          -- optional: only with an active pet
+          petRequired = true,         -- optional: only with an active pet
           allowDead = true,           -- optional: target may be dead
           messages = { "line with {ziel}", ... },
       },
-    Class sets (engine 2.9.4+): if two classes share a spell name
-    (e.g. "Krankheit heilen" for priest AND shaman), the
-    class-specific set gets the suffix "#Classname"
-    (["Krankheit heilen#Priester"]). At proc time the engine picks
-    the set of your own class; the shared set stays the fallback.
     Placeholders: {ziel} or {name} = target name, {me} = your name.
-    NOTE (2.9.18/2026-12-08a, decision 339): BILINGUAL seed. Set KEYS
-    are the localized spell names of the matching client language; each
-    set carries a lang flag ("De"/"En"). The UI list shows only sets of
-    the active UI language (lang = nil = always visible, safety net).
+    NOTE (2026-12-09, decision 347): BILINGUAL seed. The UI strips
+    the @/# suffixes for display and shows only sets of the active
+    UI language. The language flag (339) is GONE - the key carries it.
 =========================================================================]]--
 
-RPProc_DataVersion = "2026-12-08c" -- /run print(RPProc_DataVersion) zum Pruefen
+RPProc_DataVersion = "2026-12-09a" -- /run print(RPProc_DataVersion) zum Pruefen
 
 --------------------------------------------------------------------------
 -- M0.7 UI TEXTS (2.9.14 / 2.18.17): localized texts for the editor UI.
@@ -91,6 +94,7 @@ RPProc_UI_TEXTS = {
         tgl_no_animals   = "No wild beasts",
         msg_enter_name   = "Please enter a name in the input field on the left",
         msg_set_exists   = "Set already exists: %s",
+        msg_name_invalid = "Names must not contain @ or # (engine key grammar)",
         msg_set_created  = "Set created: %s",
         msg_reload_note  = "Note: /reload discards new sets on this client - log out properly first!",
         msg_set_deleted  = "Set deleted: %s",
@@ -221,6 +225,7 @@ RPProc_UI_TEXTS = {
         tgl_allow_dead   = "Auch tote Ziele",
         tgl_no_animals   = "Keine Wildtiere",
         msg_enter_name   = "Bitte links einen Namen ins Eingabefeld eintragen",
+        msg_name_invalid = "Namen dürfen kein @ oder # enthalten (Engine-Schlüsselgrammatik)",
         msg_set_exists   = "Set existiert bereits: %s",
         msg_set_created  = "Set erstellt: %s",
         msg_reload_note  = "Hinweis: /reload verwirft neue Sets in diesem Client - vorher richtig ausloggen!",
@@ -340,6 +345,7 @@ RPProc_UI_TEXTS = {
         tgl_pet_for      = "Uniquement sans familier",
         tgl_allow_dead   = "Aussi les cibles mortes",
         tgl_no_animals   = "Pas de bêtes sauvages",
+        msg_name_invalid = "Les noms ne doivent pas contenir @ ou #",
         msg_enter_name   = "Entrez un nom dans le champ de gauche",
         msg_set_exists   = "Le set existe déjà : %s",
         msg_set_created  = "Set créé : %s",
@@ -409,6 +415,7 @@ RPProc_UI_TEXTS = {
         tgl_allow_self   = "Tratarme como amigo",
         tgl_pet_req      = "Solo con mascota activa",
         tgl_pet_for      = "Solo sin mascota",
+        msg_name_invalid = "Los nombres no deben contener @ o #",
         tgl_allow_dead   = "También objetivos muertos",
         tgl_no_animals   = "Sin bestias salvajes",
         msg_enter_name   = "Introduce un nombre en el campo de la izquierda",
@@ -450,9 +457,8 @@ RPProc_SeedData = {
     -- << General >>
     -- Begruessung: nie auto-getriggert (kein Skill heisst so),
     -- nur per Makro: /greet + /RPProc("Begruessung")
-    ["Begrüßung"] = {
+    ["Begrüßung@General#De"] = {
         cat = "General",
-        lang = "De",
         chance = 60,
         selfCast = false,
         mode = "friend",
@@ -464,9 +470,8 @@ RPProc_SeedData = {
             "Grüße, {ziel} - möge dein Weg dir wohlgesonnen sein.",
         },
     },
-    ["Bereitschaft"] = {
+    ["Bereitschaft@General#De"] = {
         cat = "General",
-        lang = "De",
         chance = 90,
         selfCast = false,
         mode = "friend",
@@ -477,9 +482,8 @@ RPProc_SeedData = {
             "Ein guter Tag zum sterben.",
         },
     },
-    ["Armbrust abschießen"] = {
+    ["Armbrust abschießen@General#De"] = {
         cat = "General",
-        lang = "De",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -492,9 +496,8 @@ RPProc_SeedData = {
             "Man nennt mich nich' umsonst 'Volltreffer {me}'!",
         },
     },
-    ["Entfesselungskünstler"] = {
+    ["Entfesselungskünstler@General#De"] = {
         cat = "General",
-        lang = "De",
         chance = 45,
         selfCast = true,
         messages = {
@@ -503,9 +506,8 @@ RPProc_SeedData = {
             "Ups, jetzt hab' ich's kaputt gemacht..",
         },
     },
-    ["Mineraliensuche"] = {
+    ["Mineraliensuche@General#De"] = {
         cat = "General",
-        lang = "De",
         chance = 45,
         selfCast = true,
         messages = {
@@ -516,9 +518,8 @@ RPProc_SeedData = {
             "Der Fels sagt dir, wo seine Reichtümer zu finden sind, wenn du Aufmerksam zuhörst.",
         },
     },
-    ["Kräutersuche"] = {
+    ["Kräutersuche@General#De"] = {
         cat = "General",
-        lang = "De",
         chance = 45,
         selfCast = true,
         messages = {
@@ -531,9 +532,8 @@ RPProc_SeedData = {
             "Kräuter wachsen da, wo der Boden gut ist, das kann man erkennen, wenn man weiß woran.",
         },
     },
-    ["Heureka!"] = {
+    ["Heureka!@General#De"] = {
         cat = "General",
-        lang = "De",
         chance = 45,
         selfCast = true,
         messages = {
@@ -544,9 +544,8 @@ RPProc_SeedData = {
             "Es funktioniert!",
         },
     },
-    ["Steingestalt"] = {
+    ["Steingestalt@General#De"] = {
         cat = "General",
-        lang = "De",
         chance = 45,
         selfCast = true,
         messages = {
@@ -559,9 +558,8 @@ RPProc_SeedData = {
             "An mir beißt du dir die Zähne aus!",
         },
     },
-    ["Schatzsucher"] = {
+    ["Schatzsucher@General#De"] = {
         cat = "General",
-        lang = "De",
         chance = 45,
         selfCast = true,
         messages = {
@@ -570,9 +568,8 @@ RPProc_SeedData = {
             "Ich glaube, ich rieche Reichtum..",
         },
     },
-    ["Schießen"] = {	-- Zauberstäbe
+    ["Schießen@General#De"] = {	-- Zauberstäbe
         cat = "General",
-        lang = "De",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -583,9 +580,8 @@ RPProc_SeedData = {
             "Scintilla Magicka.",
         },
     },
-    ["Emotes#De"] = {	-- Override-Pool für Flüstermodus, wird nie direkt getriggert
+    ["Whisper Emotes@General#De"] = {	-- Override-Pool für Flüstermodus, wird nie direkt getriggert
         cat = "General",
-        lang = "De",
         chance = 100,
         selfCast = true,
         emoteOnly = true,
@@ -603,9 +599,8 @@ RPProc_SeedData = {
             "flüstert etwas, es klingt wie 'Mmmmh mmh mmmmmmh mmh.'",
         },
     },
-    ["Schusswaffe abfeuern"] = {
+    ["Schusswaffe abfeuern@General#De"] = {
         cat = "General",
-        lang = "De",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -618,9 +613,8 @@ RPProc_SeedData = {
             "Man nennt mich nich' umsonst 'Volltreffer {me}'!",
         },
     },
-    ["Werfen"] = {
+    ["Werfen@General#De"] = {
         cat = "General",
-        lang = "De",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -629,15 +623,14 @@ RPProc_SeedData = {
             "Volltreffer!",
             "Treffer!",
             "Fang!",
-            "Man nennt mich nich' umsonst 'Zwisch'n die Aug'n {me}'!",
+            "Man nennt mich nich' umsonst 'Volltreff'r {me}'!",
         },
     },
 
     -- << Druide >>
     -- << Hexenmeister >>
-    ["Schattenblitz"] = {
+    ["Schattenblitz@Warlock#De"] = {
         cat = "Warlock",
-        lang = "De",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -649,9 +642,8 @@ RPProc_SeedData = {
             "Zhargul... vor'kaz, {ziel}!",
         },
     },
-    ["Verderbnis"] = {
+    ["Verderbnis@Warlock#De"] = {
         cat = "Warlock",
-        lang = "De",
         chance = 20,
         selfCast = false,
         mode = "enemy",
@@ -663,9 +655,8 @@ RPProc_SeedData = {
             "Laz tor zar danashj, {ziel}, rethul orah adare revola.",
         },
     },
-    ["Fluch der Pein"] = {
+    ["Fluch der Pein@Warlock#De"] = {
         cat = "Warlock",
-        lang = "De",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -677,9 +668,8 @@ RPProc_SeedData = {
             "Zulor nath'kaz, {ziel}!",
         },
     },
-    ["Furcht"] = {
+    ["Furcht@Warlock#De"] = {
         cat = "Warlock",
-        lang = "De",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -690,9 +680,8 @@ RPProc_SeedData = {
             "No me kiel arakalada, {ziel} - za modas lek zar.",
         },
     },
-    ["Verbrennen"] = {
+    ["Verbrennen@Warlock#De"] = {
         cat = "Warlock",
-        lang = "De",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -703,9 +692,8 @@ RPProc_SeedData = {
             "Modas lek kiel alar Amanare, {ziel}.",
         },
     },
-    ["Lebensentzug"] = {
+    ["Lebensentzug@Warlock#De"] = {
         cat = "Warlock",
-        lang = "De",
         chance = 20,
         selfCast = false,
         mode = "enemy",
@@ -717,9 +705,8 @@ RPProc_SeedData = {
         },
     },
     -- << Jäger >>
-    ["Ablenkender Schuss"] = {
+    ["Ablenkender Schuss@Hunter#De"] = {
         cat = "Hunter",
-        lang = "De",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -730,9 +717,8 @@ RPProc_SeedData = {
             "Oy! {ziel}!",
         },
     },
-    ["Arkaner Schuss"] = {
+    ["Arkaner Schuss@Hunter#De"] = {
         cat = "Hunter",
-        lang = "De",
         chance = 5,
         selfCast = false,
         mode = "enemy",
@@ -745,9 +731,8 @@ RPProc_SeedData = {
             "Zwischen die Augen.",
         },
     },
-    ["Aspekt des Affen"] = {
+    ["Aspekt des Affen@Hunter#De"] = {
         cat = "Hunter",
-        lang = "De",
         chance = 30,
         selfCast = true,
         messages = {
@@ -756,9 +741,8 @@ RPProc_SeedData = {
             "Kraft und Beweglichkeit.",
         },
     },
-    ["Aspekt des Falken"] = {
+    ["Aspekt des Falken@Hunter#De"] = {
         cat = "Hunter",
-        lang = "De",
         chance = 30,
         selfCast = true,
         messages = {
@@ -768,9 +752,8 @@ RPProc_SeedData = {
             "Man muss sich nur richtig konzentrier'n.",
         },
     },
-    ["Aspekt des Geparden"] = {
+    ["Aspekt des Geparden@Hunter#De"] = {
         cat = "Hunter",
-        lang = "De",
         chance = 30,
         selfCast = true,
         messages = {
@@ -782,9 +765,8 @@ RPProc_SeedData = {
             "Schneller als ein Gepard.",
         },
     },
-    ["Aspekt des Rudels"] = {
+    ["Aspekt des Rudels@Hunter#De"] = {
         cat = "Hunter",
-        lang = "De",
         chance = 30,
         selfCast = true,
         messages = {
@@ -796,9 +778,8 @@ RPProc_SeedData = {
             "Schneller als ein Gepard.",
         },
     },
-    ["Augen des Wildtiers"] = {
+    ["Augen des Wildtiers@Hunter#De"] = {
         cat = "Hunter",
-        lang = "De",
         chance = 30,
         selfCast = true,
         petRequired = true,
@@ -807,9 +788,8 @@ RPProc_SeedData = {
             "Das sehe ich mir genauer an.",
         },
     },
-    ["Erschütternder Schuss"] = {
+    ["Erschütternder Schuss@Hunter#De"] = {
         cat = "Hunter",
-        lang = "De",
         chance = 5,
         selfCast = false,
         mode = "enemy",
@@ -819,9 +799,8 @@ RPProc_SeedData = {
             "Oy, mach langsam, {ziel}.",
         },
     },
-    ["Gezielter Schuss"] = {
+    ["Gezielter Schuss@Hunter#De"] = {
         cat = "Hunter",
-        lang = "De",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -832,9 +811,8 @@ RPProc_SeedData = {
             "{ziel} im Visier..",
         },
     },
-    ["Humanoide aufspüren"] = {
+    ["Humanoide aufspüren@Hunter#De"] = {
         cat = "Hunter",
-        lang = "De",
         chance = 45,
         selfCast = true,
         messages = {
@@ -843,9 +821,8 @@ RPProc_SeedData = {
             "Die Welt erzählt dir, wer auf ihr wandelt, du musst nur Zuhör'n.",
         },
     },
-    ["Mal des Jägers"] = {
+    ["Mal des Jägers@Hunter#De"] = {
         cat = "Hunter",
-        lang = "De",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -860,9 +837,8 @@ RPProc_SeedData = {
             "Geh', spiel mit {ziel}!",
         },
     },
-    ["Mehrfachschuss"] = {
+    ["Mehrfachschuss@Hunter#De"] = {
         cat = "Hunter",
-        lang = "De",
         chance = 5,
         selfCast = false,
         mode = "enemy",
@@ -871,9 +847,8 @@ RPProc_SeedData = {
             "Alle auf einmal...",
         },
     },
-    ["Mungobiss"] = {
+    ["Mungobiss@Hunter#De"] = {
         cat = "Hunter",
-        lang = "De",
         chance = 5,
         selfCast = false,
         mode = "enemy",
@@ -887,9 +862,8 @@ RPProc_SeedData = {
             "So nich'!",
         },
     },
-    ["Raptorstoß"] = {
+    ["Raptorstoß@Hunter#De"] = {
         cat = "Hunter",
-        lang = "De",
         chance = 5,
         selfCast = false,
         mode = "enemy",
@@ -901,9 +875,8 @@ RPProc_SeedData = {
             "Aus dir mach ich gehacktes, {ziel}.",
         },
     },
-    ["Rückzug"] = {
+    ["Rückzug@Hunter#De"] = {
         cat = "Hunter",
-        lang = "De",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -914,9 +887,8 @@ RPProc_SeedData = {
             "Oy, Abstand halten!",
         },
     },
-    ["Schlangenbiss"] = {
+    ["Schlangenbiss@Hunter#De"] = {
         cat = "Hunter",
-        lang = "De",
         chance = 5,
         selfCast = false,
         mode = "enemy",
@@ -927,9 +899,8 @@ RPProc_SeedData = {
             "Die Dosis macht das Gift.",
         },
     },
-    ["Tier freigeben"] = {
+    ["Tier freigeben@Hunter#De"] = {
         cat = "Hunter",
-        lang = "De",
         chance = 90,
         petRequired = true, -- "Fass!" nur, wenn das Pet wirklich zuschlagen kann
         messages = {
@@ -938,9 +909,8 @@ RPProc_SeedData = {
             "Du hast jetzt eine Runde freizeit.",
         },
     },
-    ["Tier füttern"] = {
+    ["Tier füttern@Hunter#De"] = {
         cat = "Hunter",
-        lang = "De",
         chance = 30,
         petRequired = true, -- "Fass!" nur, wenn das Pet wirklich zuschlagen kann
         messages = {
@@ -949,9 +919,8 @@ RPProc_SeedData = {
             "Gut gemacht! Hier hast du was..",
         },
     },
-    ["Tier heilen"] = {
+    ["Tier heilen@Hunter#De"] = {
         cat = "Hunter",
-        lang = "De",
         chance = 30,
         selfCast = true,
         petRequired = true, -- "Fass!" nur, wenn das Pet wirklich zuschlagen kann
@@ -961,9 +930,8 @@ RPProc_SeedData = {
             "Ganz ruhig, ich bin da..",
         },
     },
-    ["Tier rufen"] = {
+    ["Tier rufen@Hunter#De"] = {
         cat = "Hunter",
-        lang = "De",
         chance = 90,
         selfCast = true,
         petRequired = true, -- "Fass!" nur, wenn das Pet wirklich zuschlagen kann
@@ -975,9 +943,8 @@ RPProc_SeedData = {
             "Zuurück!",
         },
     },
-    ["Tier wiederbeleben"] = {
+    ["Tier wiederbeleben@Hunter#De"] = {
         cat = "Hunter",
-        lang = "De",
         chance = 90,
         petRequired = false,
         messages = {
@@ -988,9 +955,8 @@ RPProc_SeedData = {
             "Das haben wir gleich, bleib ruhig.",
         },
     },
-    ["Untote aufspüren"] = {
+    ["Untote aufspüren@Hunter#De"] = {
         cat = "Hunter",
-        lang = "De",
         chance = 45,
         selfCast = true,
         messages = {
@@ -1000,9 +966,8 @@ RPProc_SeedData = {
             "Ich achte speziell auf die Spuren untoter Monstrositäten.",
         },
     },
-    ["Wildtier ängstigen"] = {
+    ["Wildtier ängstigen@Hunter#De"] = {
         cat = "Hunter",
-        lang = "De",
         chance = 30,
         selfCast = false,
         mode = "enemy",
@@ -1012,9 +977,8 @@ RPProc_SeedData = {
             "Mach' dich ab!",
         },
     },
-    ["Wildtiere aufspüren"] = {
+    ["Wildtiere aufspüren@Hunter#De"] = {
         cat = "Hunter",
-        lang = "De",
         chance = 45,
         selfCast = true,
         messages = {
@@ -1025,9 +989,8 @@ RPProc_SeedData = {
             "Ich Folge den Spuren wilder Kreaturen.",
         },
     },
-    ["Wildtier zähmen"] = {
+    ["Wildtier zähmen@Hunter#De"] = {
         cat = "Hunter",
-        lang = "De",
         chance = 90,
         petRequired = false, -- "Fass!" nur, wenn das Pet wirklich zuschlagen kann
         messages = {
@@ -1035,9 +998,8 @@ RPProc_SeedData = {
             "Brav, {ziel}.",
         },
     },
-    ["Zurechtstutzen"] = {
+    ["Zurechtstutzen@Hunter#De"] = {
         cat = "Hunter",
-        lang = "De",
         chance = 30,
         selfCast = false,
         mode = "enemy",
@@ -1053,9 +1015,8 @@ RPProc_SeedData = {
     },
 
     -- << Krieger >>
-    ["Blutrausch"] = {
+    ["Blutrausch@Warrior#De"] = {
         cat = "Warrior",
-        lang = "De",
         chance = 10,
         selfCast = true,
         messages = {
@@ -1064,9 +1025,8 @@ RPProc_SeedData = {
             "Für Grim Batol!",
         },
     },
-    ["Demoralisierungsruf"] = {
+    ["Demoralisierungsruf@Warrior#De"] = {
         cat = "Warrior",
-        lang = "De",
         chance = 15,
         selfCast = true,
         messages = {
@@ -1083,9 +1043,8 @@ RPProc_SeedData = {
             "Ich halte Stand, für Magni und die Bronzebärte!",
         },
     },
-    ["Donnerknall"] = {
+    ["Donnerknall@Warrior#De"] = {
         cat = "Warrior",
-        lang = "De",
         chance = 10,
         selfCast = true,
         messages = {
@@ -1094,9 +1053,8 @@ RPProc_SeedData = {
             "Na los, tanzen wir!",
         },
     },
-	["Drohruf"] = {
+	["Drohruf@Warrior#De"] = {
         cat = "Warrior",
-        lang = "De",
         chance = 30,
         selfCast = true,
         messages = {
@@ -1112,9 +1070,8 @@ RPProc_SeedData = {
             "Ihr wollt mir ans Leder? Das ich nicht Lache!",
         },
     },
-    ["Entwaffnen"] = {
+    ["Entwaffnen@Warrior#De"] = {
         cat = "Warrior",
-        lang = "De",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -1128,9 +1085,8 @@ RPProc_SeedData = {
             "Zeig' ma' her, das Spielzeug.",
         },
     },
-    ["Gegenschlag"] = {
+    ["Gegenschlag@Warrior#De"] = {
         cat = "Warrior",
-        lang = "De",
         chance = 90,
         selfCast = true,
         messages = {
@@ -1139,9 +1095,8 @@ RPProc_SeedData = {
             "Ein Zwerg ist genug für euch!",
         },
     },
-    ["Heldenhafter Stoß"] = {
+    ["Heldenhafter Stoß@Warrior#De"] = {
         cat = "Warrior",
-        lang = "De",
         chance = 10,
         selfCast = false,
         excludeAnimals = true,
@@ -1153,9 +1108,8 @@ RPProc_SeedData = {
             "Je'n heldenhafteren Stoß gesehen als den hier, {ziel}?",
         },
     },
-    ["Kniesehne"] = {
+    ["Kniesehne@Warrior#De"] = {
         cat = "Warrior",
-        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -1166,9 +1120,8 @@ RPProc_SeedData = {
             "Immer langsam, {ziel}!",
         },
     },
-    ["Rache"] = {
+    ["Rache@Warrior#De"] = {
         cat = "Warrior",
-        lang = "De",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -1183,9 +1136,8 @@ RPProc_SeedData = {
             "Kopfnuss!",
         },
     },
-    ["Rüstung zerreißen"] = {
+    ["Rüstung zerreißen@Warrior#De"] = {
         cat = "Warrior",
-        lang = "De",
         chance = 5,
         selfCast = false,
         mode = "enemy",
@@ -1200,9 +1152,8 @@ RPProc_SeedData = {
             "Ich zerleg' dich, Stück für Stück!",
         },
     },
-    ["Schildhieb"] = {
+    ["Schildhieb@Warrior#De"] = {
         cat = "Warrior",
-        lang = "De",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -1222,9 +1173,8 @@ RPProc_SeedData = {
             "Wirst du wohl!",
         },
     },
-    ["Schildschlag"] = {
+    ["Schildschlag@Warrior#De"] = {
         cat = "Warrior",
-        lang = "De",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -1239,9 +1189,8 @@ RPProc_SeedData = {
             "Das gibt 'ne Beule!",
         },
     },
-    ["Schildwall"] = {
+    ["Schildwall@Warrior#De"] = {
         cat = "Warrior",
-        lang = "De",
         chance = 90,
         selfCast = true,
         messages = {
@@ -1256,9 +1205,8 @@ RPProc_SeedData = {
             "Ich bin die Wand, an der du zerschellst!",
         },
     },
-    ["Schlachtruf"] = {
+    ["Schlachtruf@Warrior#De"] = {
         cat = "Warrior",
-        lang = "De",
         chance = 15,
         selfCast = true,
         messages = {
@@ -1272,9 +1220,8 @@ RPProc_SeedData = {
             "Für Magni und die Bronzebärte!",
         },
     },
-    ["Siegesrausch"] = {
+    ["Siegesrausch@Warrior#De"] = {
         cat = "Warrior",
-        lang = "De",
         chance = 15,
         selfCast = true,
         messages = {
@@ -1284,9 +1231,8 @@ RPProc_SeedData = {
             "Weiter geht's!",
         },
     },
-    ["Spalten"] = {
+    ["Spalten@Warrior#De"] = {
         cat = "Warrior",
-        lang = "De",
         chance = 5,
         selfCast = false,
         mode = "enemy",
@@ -1294,9 +1240,8 @@ RPProc_SeedData = {
             "Hahaa!",
         },
     },
-    ["Spott"] = {
+    ["Spott@Warrior#De"] = {
         cat = "Warrior",
-        lang = "De",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -1313,9 +1258,8 @@ RPProc_SeedData = {
             "Wer hat noch nich', wer will nochma!",
         },
     },
-    ["Sturmangriff"] = {
+    ["Sturmangriff@Warrior#De"] = {
         cat = "Warrior",
-        lang = "De",
         chance = 20,
         selfCast = false,
         mode = "enemy",
@@ -1332,9 +1276,8 @@ RPProc_SeedData = {
             "Für Khaz Modan!",
         },
     },
-    ["Verwunden"] = {
+    ["Verwunden@Warrior#De"] = {
         cat = "Warrior",
-        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -1349,9 +1292,8 @@ RPProc_SeedData = {
             "Heut' gibt's gehacktes, du bist eingelad'n, {ziel}!",
         },
     },
-    ["Zerschmettern"] = {
+    ["Zerschmettern@Warrior#De"] = {
         cat = "Warrior",
-        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -1359,9 +1301,8 @@ RPProc_SeedData = {
             "Stirb!",
         },
     },
-    ["Überwältigen"] = {
+    ["Überwältigen@Warrior#De"] = {
         cat = "Warrior",
-        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -1376,9 +1317,8 @@ RPProc_SeedData = {
     },
 
     -- << Magier >>
-    ["Arkane Geschosse"] = {
+    ["Arkane Geschosse@Mage#De"] = {
         cat = "Mage",
-        lang = "De",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -1387,9 +1327,8 @@ RPProc_SeedData = {
             "Salvo Arkaneum!",
         },
     },
-    ["Arkane Intelligenz"] = {
+    ["Arkane Intelligenz@Mage#De"] = {
         cat = "Mage",
-        lang = "De",
         chance = 45,
         selfCast = false,
         messages = {
@@ -1398,9 +1337,8 @@ RPProc_SeedData = {
             "Cogitatio Arkaneum, {ziel}!",
         },
     },
-    ["Essen herbeizaubern"] = {
+    ["Essen herbeizaubern@Mage#De"] = {
         cat = "Mage",
-        lang = "De",
         chance = 5,
         selfCast = true,
         messages = {
@@ -1409,9 +1347,8 @@ RPProc_SeedData = {
             "Hab ja sonst nix zu tun - Arkaneum de Panis.",
         },
     },
-    ["Feuerball"] = {
+    ["Feuerball@Mage#De"] = {
         cat = "Mage",
-        lang = "De",
         chance = 10	,
         selfCast = false,
         mode = "enemy",
@@ -1425,9 +1362,8 @@ RPProc_SeedData = {
             "Brenne, {ziel} - auf Gelehrtensprache: Boltus Ignis!",
         },
     },
-    ["Feuerschlag"] = {
+    ["Feuerschlag@Mage#De"] = {
         cat = "Mage",
-        lang = "De",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -1438,9 +1374,8 @@ RPProc_SeedData = {
             "Der Meister schlägt zurück: Ictus Ignis!",
         },
     },
-    ["Frostblitz"] = {
+    ["Frostblitz@Mage#De"] = {
         cat = "Mage",
-        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -1452,9 +1387,8 @@ RPProc_SeedData = {
             "Erstarre, {ziel} - Boltus Glacies!",
         },
     },
-    ["Frostnova"] = {
+    ["Frostnova@Mage#De"] = {
         cat = "Mage",
-        lang = "De",
         chance = 45,
         selfCast = true,
         messages = {
@@ -1463,18 +1397,16 @@ RPProc_SeedData = {
             "Es werde Eis! ..Nova Glacies!",
         },
     },
-    ["Frostrüstung"] = {
+    ["Frostrüstung@Mage#De"] = {
         cat = "Mage",
-        lang = "De",
         chance = 45,
         selfCast = true,
         messages = {
             "Aegida Glacies!",
         },
     },
-    ["Verwandlung"] = {
+    ["Verwandlung@Mage#De"] = {
         cat = "Mage",
-        lang = "De",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -1484,9 +1416,8 @@ RPProc_SeedData = {
             "Määh, {ziel} - auf Gelehrtensprache: Mutatio Ovis!",
         },
     },
-    ["Wasser herbeizaubern"] = {
+    ["Wasser herbeizaubern@Mage#De"] = {
         cat = "Mage",
-        lang = "De",
         chance = 5,
         selfCast = true,
         messages = {
@@ -1499,9 +1430,8 @@ RPProc_SeedData = {
     },
 
     -- << Paladin >>
-    ["Erlösung"] = {
+    ["Erlösung@Paladin#De"] = {
         cat = "Paladin",
-        lang = "De",
         chance = 60,
         selfCast = false,
         mode = "friend",
@@ -1517,9 +1447,8 @@ RPProc_SeedData = {
             "Dein Weg ist noch nicht zu Ende, {ziel}, ersteh' im Glanz eines neuen Tages!",
         },
     },
-    ["Exorzismus"] = {
+    ["Exorzismus@Paladin#De"] = {
         cat = "Paladin",
-        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -1531,9 +1460,8 @@ RPProc_SeedData = {
             "Ich üBergebe dich dem Licht, {ziel}!",
         },
     },
-    ["Göttlicher Schutz"] = {
+    ["Göttlicher Schutz@Paladin#De"] = {
         cat = "Paladin",
-        lang = "De",
         chance = 95,
         selfCast = true,
         messages = {
@@ -1543,9 +1471,8 @@ RPProc_SeedData = {
             "Der da folgt dem Pfad der Rechtschaffenheit, sei erfüllt vom Licht!",
         },
     },
-    ["Hammer der Gerechtigkeit"] = {
+    ["Hammer der Gerechtigkeit@Paladin#De"] = {
         cat = "Paladin",
-        lang = "De",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -1563,9 +1490,8 @@ RPProc_SeedData = {
             "Erstarren sollst du, im Angesicht der Gerechtigkeit!",
         },
     },
-    ["Handauflegung"] = {
+    ["Handauflegung@Paladin#De"] = {
         cat = "Paladin",
-        lang = "De",
         chance = 95,
         selfCast = false,
         mode = "friend",
@@ -1576,9 +1502,8 @@ RPProc_SeedData = {
             "Wanke nicht, {ziel}, das Licht ist mit dir!",
         },
     },
-    ["Heiliges Licht"] = {
+    ["Heiliges Licht@Paladin#De"] = {
         cat = "Paladin",
-        lang = "De",
         chance = 15,
         selfCast = false,
         mode = "friend",
@@ -1592,9 +1517,8 @@ RPProc_SeedData = {
             "Fürchte nicht die Finsternis, {ziel}, das Licht ist mit dir!",
         },
     },
-    ["Heiliger Stoß"] = {
+    ["Heiliger Stoß@Paladin#De"] = {
         cat = "Paladin",
-        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -1609,9 +1533,8 @@ RPProc_SeedData = {
             "Verzage, {ziel}, im Angesicht des Lichts!",
         },
     },
-    ["Läutern"] = {
+    ["Läutern@Paladin#De"] = {
         cat = "Paladin",
-        lang = "De",
         chance = 15,
         selfCast = false,
         mode = "friend",
@@ -1627,9 +1550,8 @@ RPProc_SeedData = {
             "Wer da wandelt im Licht, fürchte weder Krankheit noch Gift, {ziel}.",
         },
     },
-    ["Lichtblitz"] = {
+    ["Lichtblitz@Paladin#De"] = {
         cat = "Paladin",
-        lang = "De",
         chance = 5,
         selfCast = false,
         mode = "friend",
@@ -1645,9 +1567,8 @@ RPProc_SeedData = {
 			"Kraft des Lichts!",
         },
     },
-    ["Richturteil"] = {
+    ["Richturteil@Paladin#De"] = {
         cat = "Paladin",
-        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -1661,9 +1582,8 @@ RPProc_SeedData = {
             "Ich bin gekommen dich zu richten, {ziel}, im Namen des Lichts!",
         },
     },
-    ["Segen der Freiheit"] = {
+    ["Segen der Freiheit@Paladin#De"] = {
         cat = "Paladin",
-        lang = "De",
         chance = 15,
         selfCast = false,
         mode = "friend",
@@ -1676,9 +1596,8 @@ RPProc_SeedData = {
             "Wer im Licht wandelt, soll in Freiheit geh'n!",
         },
     },
-    ["Segen der Könige"] = {
+    ["Segen der Könige@Paladin#De"] = {
         cat = "Paladin",
-        lang = "De",
         chance = 40,
         selfCast = false,
         mode = "friend",
@@ -1691,9 +1610,8 @@ RPProc_SeedData = {
             "Empfange die Kraft der Könige, {ziel}.",
         },
     },
-    ["Segen der Macht"] = {
+    ["Segen der Macht@Paladin#De"] = {
         cat = "Paladin",
-        lang = "De",
         chance = 40,
         selfCast = false,
         mode = "friend",
@@ -1711,9 +1629,8 @@ RPProc_SeedData = {
             "Die Macht sei mit den Rechtschaffenden, {ziel}, setze sie weise ein.",
         },
     },
-    ["Segen der Rettung"] = {
+    ["Segen der Rettung@Paladin#De"] = {
         cat = "Paladin",
-        lang = "De",
         chance = 65,
         selfCast = false,
         mode = "friend",
@@ -1727,9 +1644,8 @@ RPProc_SeedData = {
             "Die da wandeln im Licht seien Frei, {ziel}.",
         },
     },
-    ["Segen des Schutzes"] = {
+    ["Segen des Schutzes@Paladin#De"] = {
         cat = "Paladin",
-        lang = "De",
         chance = 65,
         selfCast = false,
         mode = "friend",
@@ -1740,9 +1656,8 @@ RPProc_SeedData = {
             "{ziel} sei geschützt, im Namen des Lichts!",
         },
     },
-    ["Segen der Weisheit"] = {
+    ["Segen der Weisheit@Paladin#De"] = {
         cat = "Paladin",
-        lang = "De",
         chance = 40,
         selfCast = false,
         mode = "friend",
@@ -1758,9 +1673,8 @@ RPProc_SeedData = {
             "Das Licht schenke dir seine Weisheit, {ziel}.",
         },
     },
-    ["Siegel des Gerechtigkeit"] = {
+    ["Siegel des Gerechtigkeit@Paladin#De"] = {
         cat = "Paladin",
-        lang = "De",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -1770,9 +1684,8 @@ RPProc_SeedData = {
             "Stelle dich der Gerechtigkeit, {ziel}!",
         },
     },
-    ["Siegel des Furors"] = {
+    ["Siegel des Furors@Paladin#De"] = {
         cat = "Paladin",
-        lang = "De",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -1784,9 +1697,8 @@ RPProc_SeedData = {
             "Ich klage dich an, {ziel}, im Namen des Lichts!",
         },
     },
-    ["Siegel des Kreuzfahrers"] = {
+    ["Siegel des Kreuzfahrers@Paladin#De"] = {
         cat = "Paladin",
-        lang = "De",
         chance = 5,
         selfCast = true,
         messages = {
@@ -1803,9 +1715,8 @@ RPProc_SeedData = {
             "Die da wandeln in der Finsternis, sollen fürchten das Licht!",
         },
     },
-    ["Siegel der Rechtschaffenheit"] = {
+    ["Siegel der Rechtschaffenheit@Paladin#De"] = {
         cat = "Paladin",
-        lang = "De",
         chance = 5,
         selfCast = true,
         messages = {
@@ -1819,18 +1730,16 @@ RPProc_SeedData = {
             "Ich trage das Siegel der Rechtschaffenheit!",
         },
     },
-    ["Untote spüren"] = {
+    ["Untote spüren@Hunter#De"] = {
         cat = "Hunter",
-        lang = "De",
         chance = 45,
         selfCast = true,
         messages = {
             "Ich spüre die Anwesenheit der untoten Abnormitäten.",
         },
     },
-    ["Weihe"] = {
+    ["Weihe@Paladin#De"] = {
         cat = "Paladin",
-        lang = "De",
         chance = 10,
         selfCast = true,
         messages = {
@@ -1840,9 +1749,8 @@ RPProc_SeedData = {
             "Dieser Flecken Erde sei hierbei geweiht im Namen des Lichts!",
         },
     },
-    ["Zorn der Gerechtigkeit"] = {
+    ["Zorn der Gerechtigkeit@Paladin#De"] = {
         cat = "Paladin",
-        lang = "De",
         chance = 90,
         selfCast = true,
         messages = {
@@ -1859,9 +1767,8 @@ RPProc_SeedData = {
     },
 
     -- << Priester >>
-    ["Auferstehung"] = {
+    ["Auferstehung@Priest#De"] = {
         cat = "Priest",
-        lang = "De",
         chance = 60,
         selfCast = false,
         mode = "friend",
@@ -1876,9 +1783,8 @@ RPProc_SeedData = {
 			"Verzweifle nicht in der Finsternis, {ziel}, das Licht ist mit dir!",
         },
     },
-    ["Blitzheilung"] = {
+    ["Blitzheilung@Priest#De"] = {
         cat = "Priest",
-        lang = "De",
         chance = 15,
         selfCast = false,
         mode = "friend",
@@ -1894,9 +1800,8 @@ RPProc_SeedData = {
 			"Kraft des Lichts!",
         },
     },
-    ["Erneuerung"] = {
+    ["Erneuerung@Priest#De"] = {
         cat = "Priest",
-        lang = "De",
         chance = 5,
         selfCast = false,
         mode = "friend",
@@ -1913,9 +1818,8 @@ RPProc_SeedData = {
             "Hab' Vertrauen, {ziel}, und das Licht wird dein Leid lindern.",
         },
     },
-    ["Furchtzauberschutz"] = {
+    ["Furchtzauberschutz@Priest#De"] = {
         cat = "Priest",
-        lang = "De",
         chance = 45,
         selfCast = false,
         mode = "friend",
@@ -1928,9 +1832,8 @@ RPProc_SeedData = {
 			"Die Finsternis kann dich nicht Schrecken, {ziel}, das Licht ist mit uns!",
         },
     },
-    ["Gedankenbesänftigung"] = {
+    ["Gedankenbesänftigung@Priest#De"] = {
         cat = "Priest",
-        lang = "De",
         chance = 35,
         selfCast = false,
         mode = "enemy",
@@ -1942,9 +1845,8 @@ RPProc_SeedData = {
 			"Alles ist gut, {ziel}, wir sind keine Gefahr für dich.",
         },
     },
-    ["Gedankenschlag"] = {
+    ["Gedankenschlag@Priest#De"] = {
         cat = "Priest",
-        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -1958,9 +1860,8 @@ RPProc_SeedData = {
 			"Was ich dir nun zeigen werde, {ziel}, ist die Finsternis deiner eigenen Gedanken.",
         },
     },
-    ["Geringes Heilen"] = {
+    ["Geringes Heilen@Priest#De"] = {
         cat = "Priest",
-        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "friend",
@@ -1973,9 +1874,8 @@ RPProc_SeedData = {
             "Vertraue auf das Licht, {ziel}, und dein Schmerz wird gelindert werden.",
         },
     },
-    ["Großes Heilen"] = {
+    ["Großes Heilen@Priest#De"] = {
         cat = "Priest",
-        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "friend",
@@ -1989,9 +1889,8 @@ RPProc_SeedData = {
             "Licht, erhöre mein Gebet in dieser Stunde höchster Not!",
         },
     },
-    ["Göttliche Pein"] = {
+    ["Göttliche Pein@Priest#De"] = {
         cat = "Priest",
-        lang = "De",
         chance = 5,
         selfCast = false,
         mode = "enemy",
@@ -2004,9 +1903,8 @@ RPProc_SeedData = {
 			"Ich werde nicht zulassen, daß du noch mehr Leid verursachst, {ziel}.",
         },
     },
-    ["Heilen"] = {
+    ["Heilen@Priest#De"] = {
         cat = "Priest",
-        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "friend",
@@ -2019,9 +1917,8 @@ RPProc_SeedData = {
             "Das Licht kann große Pein lindern, {ziel}.",
         },
     },
-    ["Heiliges Feuer"] = {
+    ["Heiliges Feuer@Priest#De"] = {
         cat = "Priest",
-        lang = "De",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -2032,9 +1929,8 @@ RPProc_SeedData = {
 			"Zeit, die Finsternis in dir Auszubrennen, {ziel}.",
         },
     },
-    ["Inneres Feuer"] = {
+    ["Inneres Feuer@Priest#De"] = {
         cat = "Priest",
-        lang = "De",
         chance = 35,
         selfCast = true,
         messages = {
@@ -2045,9 +1941,8 @@ RPProc_SeedData = {
             "Das Licht brennt hell in mir.",
         },
     },
-    ["Krankheit heilen#Priester"] = { -- Klassen-Suffix (Engine 2.9.4+): gleicher Zaubername wie der Schamanen-Set, eigene Priester-Stimme
+    ["Krankheit heilen@Priest#De"] = { -- Klassen-Suffix (Engine 2.9.4+): gleicher Zaubername wie der Schamanen-Set, eigene Priester-Stimme
         cat = "Priest",
-        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "friend",
@@ -2063,9 +1958,8 @@ RPProc_SeedData = {
             "Wer da wandelt im Licht, fürchte weder Krankheit noch Leid, {ziel}.",
         },
     },
-    ["Machtwort: Schild"] = {
+    ["Machtwort: Schild@Priest#De"] = {
         cat = "Priest",
-        lang = "De",
         chance = 25,
         selfCast = false,
         mode = "friend",
@@ -2076,9 +1970,8 @@ RPProc_SeedData = {
 			"Sicher hinter meinem Wort, {ziel}.",
         },
     },
-    ["Machtwort: Seelenstärke"] = {
+    ["Machtwort: Seelenstärke@Priest#De"] = {
         cat = "Priest",
-        lang = "De",
         chance = 45,
         selfCast = false,
         mode = "friend",
@@ -2094,9 +1987,8 @@ RPProc_SeedData = {
 			"Geh' mit leichtem Herzen, {ziel}.",
         },
     },
-    ["Magiebannung"] = { -- Dispel: Freund/Feind automatisch getrennt (Engine 2.9.5+ DualMode, messagesEnemy)
+    ["Magiebannung@Priest#De"] = { -- Dispel: Freund/Feind automatisch getrennt (Engine 2.9.5+ DualMode, messagesEnemy)
         cat = "Priest",
-        lang = "De",
         chance = 15,
         selfCast = false,
         messages = {
@@ -2112,9 +2004,8 @@ RPProc_SeedData = {
 			"Deine finst're Magie wird dir nichts nützen, {ziel}!",
         },
     },
-    ["Psychischer Schrei"] = {
+    ["Psychischer Schrei@Priest#De"] = {
         cat = "Priest",
-        lang = "De",
         chance = 35,
         selfCast = true,
         messages = {
@@ -2128,9 +2019,8 @@ RPProc_SeedData = {
             "Arakalad tor Adare, Arakalad daz Burasadare!",
         },
     },
-    ["Schattenwort: Schmerz"] = {
+    ["Schattenwort: Schmerz@Priest#De"] = {
         cat = "Priest",
-        lang = "De",
         chance = 5,
         selfCast = false,
         mode = "enemy",
@@ -2142,9 +2032,8 @@ RPProc_SeedData = {
             "Wo kein Licht, bleibt nur 'Schmerz'!",
         },
     },
-    ["Untote fesseln"] = {
+    ["Untote fesseln@Priest#De"] = {
         cat = "Priest",
-        lang = "De",
         chance = 5,
         selfCast = false,
         mode = "enemy",
@@ -2157,9 +2046,8 @@ RPProc_SeedData = {
 			"Das Licht befiehlt: Stopp, {ziel}!",
         },
     },
-    ["Verblassen"] = {
+    ["Verblassen@Priest#De"] = {
         cat = "Priest",
-        lang = "De",
         chance = 60,
         selfCast = true,
         messages = {
@@ -2170,9 +2058,8 @@ RPProc_SeedData = {
             "Ami, ...tor modas... adare?! ..Alar orah?!",
         },
     },
-    ["Verschlingende Seuche"] = {
+    ["Verschlingende Seuche@Priest#De"] = {
         cat = "Priest",
-        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -2183,9 +2070,8 @@ RPProc_SeedData = {
 			"Die Finsternis, in dir, wächst wie eine Krankheit, {ziel}.",
         },
     },
-    ["Verzweifeltes Gebet"] = {
+    ["Verzweifeltes Gebet@Priest#De"] = {
         cat = "Priest",
-        lang = "De",
         chance = 60,
         selfCast = true,
         messages = {
@@ -2195,9 +2081,8 @@ RPProc_SeedData = {
             "Der da folgt dem Pfad der Güte, sei erfüllt vom Licht!",
         },
     },
-    ["Züchtigung"] = {
+    ["Züchtigung@Priest#De"] = {
         cat = "Priest",
-        lang = "De",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -2209,9 +2094,8 @@ RPProc_SeedData = {
     },
 
     -- << Schamane >>
-    ["Astraler Rückruf"] = {
+    ["Astraler Rückruf@Shaman#De"] = {
         cat = "Shaman",
-        lang = "De",
         chance = 90,
         selfCast = true,
         messages = {
@@ -2220,9 +2104,8 @@ RPProc_SeedData = {
             "Ihr Geister, führt mich auf den Weg nach Hause!",
         },
     },
-    ["Blitzschlag"] = {
+    ["Blitzschlag@Shaman#De"] = {
         cat = "Shaman",
-        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -2234,9 +2117,8 @@ RPProc_SeedData = {
             "Ich beschwöre euch, Geister des Sturms, wirkt durch meine Hand!",
         },
     },
-    ["Blitzschlagschild"] = {
+    ["Blitzschlagschild@Shaman#De"] = {
         cat = "Shaman",
-        lang = "De",
         chance = 25,
         selfCast = true,
         messages = {
@@ -2245,9 +2127,8 @@ RPProc_SeedData = {
             "Ich beschwöre euch, Geister des Sturms, gewährt mir euren Schutz!",
         },
     },
-    ["Erdschock"] = {
+    ["Erdschock@Shaman#De"] = {
         cat = "Shaman",
-        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -2259,9 +2140,8 @@ RPProc_SeedData = {
             "Ich beschwöre euch, Geister der Erde, wirkt durch meine Hand!",
         },
     },
-    ["Fernsicht"] = {
+    ["Fernsicht@Shaman#De"] = {
         cat = "Shaman",
-        lang = "De",
         chance = 60,
         selfCast = true,
         messages = {
@@ -2271,9 +2151,8 @@ RPProc_SeedData = {
             "Ihr Geister zeigt mir, was verborgen liegt!",
         },
     },
-    ["Flammenschock"] = {
+    ["Flammenschock@Shaman#De"] = {
         cat = "Shaman",
-        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -2285,9 +2164,8 @@ RPProc_SeedData = {
             "Ich beschwöre euch, Geister der Flamme, wirkt durch meine Hand!",
         },
     },
-    ["Frostschock"] = {
+    ["Frostschock@Shaman#De"] = {
         cat = "Shaman",
-        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -2299,9 +2177,8 @@ RPProc_SeedData = {
             "Ich beschwöre euch, Geister der Berge, wirkt durch meine Hand!",
         },
     },
-    ["Geisterwolf"] = {
+    ["Geisterwolf@Shaman#De"] = {
         cat = "Shaman",
-        lang = "De",
         chance = 30,
         selfCast = true,
         messages = {
@@ -2310,9 +2187,8 @@ RPProc_SeedData = {
             "Ich rufe dich an, Großer Wolf, leih' mir deine Kraft!",
         },
     },
-    ["Geist der Ahnen"] = {
+    ["Geist der Ahnen@Shaman#De"] = {
         cat = "Shaman",
-        lang = "De",
         chance = 60,
         selfCast = false,
         mode = "friend",
@@ -2325,9 +2201,8 @@ RPProc_SeedData = {
             "Ihr Ahnen, schenkt {ziel} neues Leben!"
         },
     },
-    ["Geringe Welle der Heilung"] = {
+    ["Geringe Welle der Heilung@Shaman#De"] = {
         cat = "Shaman",
-        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "friend",
@@ -2340,9 +2215,8 @@ RPProc_SeedData = {
             "Erhört mein Gebet, Geister des Flusses, schenkt {ziel} Heilung.",
         },
     },
-    ["Krankheit heilen"] = {
+    ["Krankheit heilen@Shaman#De"] = {
         cat = "Shaman",
-        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "friend",
@@ -2357,9 +2231,8 @@ RPProc_SeedData = {
             "Hört mich an, ihr Geister der Wasser, und wascht Krankheit und Leid von {ziel}s Körper.",
         },
     },
-    ["Kettenblitzschlag"] = {
+    ["Kettenblitzschlag@Shaman#De"] = {
         cat = "Shaman",
-        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -2371,9 +2244,8 @@ RPProc_SeedData = {
             "Ich beschwöre euch, Geister des Sturms, wirkt durch meine Hand!",
         },
     },
-    ["Reinigen"] = {
+    ["Reinigen@Shaman#De"] = {
         cat = "Shaman",
-        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -2382,9 +2254,8 @@ RPProc_SeedData = {
             "Ihr Geister der Wasser, reinigt {ziel} von dunklen Einflüssen.",
         },
     },
-    ["Ruf der Elemente"] = {
+    ["Ruf der Elemente@Shaman#De"] = {
         cat = "Shaman",
-        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "friend",
@@ -2395,9 +2266,8 @@ RPProc_SeedData = {
             "Ihr Elemente und Geister, hört meinen Ruf!",
         },
     },
-    ["Welle der Heilung"] = {
+    ["Welle der Heilung@Shaman#De"] = {
         cat = "Shaman",
-        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "friend",
@@ -2410,9 +2280,8 @@ RPProc_SeedData = {
             "Erhört mein Gebet, Geister der Meere, schenkt {ziel} Heilung.",
         },
     },
-    ["Vergiftung heilen"] = {
+    ["Vergiftung heilen@Shaman#De"] = {
         cat = "Shaman",
-        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "friend",
@@ -2423,9 +2292,8 @@ RPProc_SeedData = {
             "Hört meinen Ruf, Geister der Wasser, und vertreibt Gift und Tod aus {ziel}s Körper.",
         },
     },
-	["Waffe des Felsbeißers"] = {
+	["Waffe des Felsbeißers@Shaman#De"] = {
         cat = "Shaman",
-        lang = "De",
         chance = 35,
         selfCast = true,
         messages = {
@@ -2433,9 +2301,8 @@ RPProc_SeedData = {
             "Ihr Geister der Erde, erfüllt diese Waffe mit eurer Macht!",
         },
     },
-	["Waffe der Flammenzunge"] = {
+	["Waffe der Flammenzunge@Shaman#De"] = {
         cat = "Shaman",
-        lang = "De",
         chance = 35,
         selfCast = true,
         messages = {
@@ -2443,9 +2310,8 @@ RPProc_SeedData = {
             "Ihr Geister der Flamme, erfüllt diese Waffe mit eurer Macht!",
         },
     },
-	["Waffe des Windzorns"] = {
+	["Waffe des Windzorns@Shaman#De"] = {
         cat = "Shaman",
-        lang = "De",
         chance = 35,
         selfCast = true,
         messages = {
@@ -2453,9 +2319,8 @@ RPProc_SeedData = {
             "Ihr Geister der Winde, erfüllt diese Waffe mit eurer Macht!",
         },
     },
-	["Waffe des Frostbrands"] = {
+	["Waffe des Frostbrands@Shaman#De"] = {
         cat = "Shaman",
-        lang = "De",
         chance = 35,
         selfCast = true,
         messages = {
@@ -2463,9 +2328,8 @@ RPProc_SeedData = {
             "Ihr Geister der Berge, erfüllt diese Waffe mit eurer Macht!",
         },
     },
-    ["Wasseratmung"] = {
+    ["Wasseratmung@Shaman#De"] = {
         cat = "Shaman",
-        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "friend",
@@ -2476,9 +2340,8 @@ RPProc_SeedData = {
             "Hört meinen Ruf, ihr Geister der Wasser, schenkt {ziel} eure Gunst.",
         },
     },
-	["Wasserschild"] = {
+	["Wasserschild@Shaman#De"] = {
         cat = "Shaman",
-        lang = "De",
         chance = 5,
         selfCast = true,
         messages = {
@@ -2487,9 +2350,8 @@ RPProc_SeedData = {
             "Ihr Geister der Wasser, schenkt mir Kraft!",
         },
     },
-    ["Wasserwandeln"] = {
+    ["Wasserwandeln@Shaman#De"] = {
         cat = "Shaman",
-        lang = "De",
         chance = 45,
         selfCast = false,
         mode = "friend",
@@ -2499,9 +2361,8 @@ RPProc_SeedData = {
     },
 
     -- << Schurke >>
-    ["Ausweiden"] = {
+    ["Ausweiden@Rogue#De"] = {
         cat = "Rogue",
-        lang = "De",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -2516,9 +2377,8 @@ RPProc_SeedData = {
             "Sch'nehm' dich aus'nander', {ziel}.",
         },
     },
-    ["Blutung"] = {
+    ["Blutung@Rogue#De"] = {
         cat = "Rogue",
-        lang = "De",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -2528,9 +2388,8 @@ RPProc_SeedData = {
             "Sch'lass dich Verblut'n, {ziel}!",
         },
     },
-    ["Entrinnen"] = {
+    ["Entrinnen@Rogue#De"] = {
         cat = "Rogue",
-        lang = "De",
         chance = 65,
         selfCast = false,
         mode = "enemy",
@@ -2547,9 +2406,8 @@ RPProc_SeedData = {
             "Geht doch nix, über 'ne ord'ntliche Keilerei!",
         },
     },
-    ["Erdrosseln"] = {
+    ["Erdrosseln@Rogue#De"] = {
         cat = "Rogue",
-        lang = "De",
         chance = 35,
         selfCast = false,
         mode = "enemy",
@@ -2559,9 +2417,19 @@ RPProc_SeedData = {
             "Spür' meine Klinge, {ziel}!",
         },
     },
-    ["Finsterer Stoß"] = {
+    ["Fieser Trick@Rogue#De"] = {
         cat = "Rogue",
-        lang = "De",
+        chance = 15,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Fies, Sch'weiß!",
+            "So jeht dat!",
+            "Dat hasse nich' kommen seh'n!",
+        },
+    },
+    ["Finsterer Stoß@Rogue#De"] = {
+        cat = "Rogue",
         chance = 5,
         selfCast = false,
         mode = "enemy",
@@ -2574,9 +2442,8 @@ RPProc_SeedData = {
             "Sch'hau dich zu Klump'!",
         },
     },
-    ["Finte"] = {
+    ["Finte@Rogue#De"] = {
         cat = "Rogue",
-        lang = "De",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -2592,9 +2459,8 @@ RPProc_SeedData = {
             "Unschuldig, bis zum B'weis des Geg'nteils!",
         },
     },
-    ["Hinterhalt"] = {
+    ["Hinterhalt@Rogue#De"] = {
         cat = "Rogue",
-        lang = "De",
         chance = 35,
         selfCast = false,
         mode = "enemy",
@@ -2604,9 +2470,8 @@ RPProc_SeedData = {
             "Zeit zu sterb'n, {ziel}!",
         },
     },
-    ["Kopfnuss"] = {
+    ["Kopfnuss@Rogue#De"] = {
         cat = "Rogue",
-        lang = "De",
         chance = 45,
         selfCast = false,
         mode = "enemy",
@@ -2621,9 +2486,8 @@ RPProc_SeedData = {
             "Uh, der wird weh tun, wenn'er nachher aufwacht.",
         },
     },
-    ["Meucheln"] = {
+    ["Meucheln@Rogue#De"] = {
         cat = "Rogue",
-        lang = "De",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -2636,9 +2500,8 @@ RPProc_SeedData = {
             "Jenau da! ..tut es am meist'n weh.",
         },
     },
-    ["Riposte"] = {
+    ["Riposte@Rogue#De"] = {
         cat = "Rogue",
-        lang = "De",
         chance = 35,
         selfCast = false,
         mode = "enemy",
@@ -2647,9 +2510,8 @@ RPProc_SeedData = {
             "Versuch's nochma'!",
         },
     },
-    ["Rüstung schwächen"] = {
+    ["Rüstung schwächen@Rogue#De"] = {
         cat = "Rogue",
-        lang = "De",
         chance = 35,
         selfCast = false,
         mode = "enemy",
@@ -2660,9 +2522,8 @@ RPProc_SeedData = {
             "Sch'zerleg' dich, Stück für Stück!",
         },
     },
-    ["Scharfe Klinge"] = {
+    ["Scharfe Klinge@Rogue#De"] = {
         cat = "Rogue",
-        lang = "De",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -2676,9 +2537,8 @@ RPProc_SeedData = {
             "Den hast'e nich' komm'n seh'n, {ziel}!",
         },
     },
-    ["Solarplexus"] = {
+    ["Solarplexus@Rogue#De"] = {
         cat = "Rogue",
-        lang = "De",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -2696,9 +2556,8 @@ RPProc_SeedData = {
             "Voll uff'e Zwölfe.",
         },
     },
-    ["Sprinten"] = {
+    ["Sprinten@Rogue#De"] = {
         cat = "Rogue",
-        lang = "De",
         chance = 35,
         selfCast = true,
         messages = {
@@ -2711,9 +2570,8 @@ RPProc_SeedData = {
             "Der Weg is' weit, un' ich werd' nich' jünger.",
         },
     },
-    ["Tritt"] = {
+    ["Tritt@Rogue#De"] = {
         cat = "Rogue",
-        lang = "De",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -2729,9 +2587,8 @@ RPProc_SeedData = {
             "Sch'Zauber dir glei'n Ring um die Aug'n!",
         },
     },
-    ["Verstohlenheit"] = {
+    ["Verstohlenheit@Rogue#De"] = {
         cat = "Rogue",
-        lang = "De",
         chance = 25,
         selfCast = true,
         messages = {
@@ -2741,9 +2598,8 @@ RPProc_SeedData = {
             "Psssst.",
         },
     },
-    ["Verschwinden"] = {
+    ["Verschwinden@Rogue#De"] = {
         cat = "Rogue",
-        lang = "De",
         chance = 25,
         selfCast = true,
         messages = {
@@ -2756,9 +2612,8 @@ RPProc_SeedData = {
             "Uh, oh, falscher Ausgang.",
         },
     },
-    ["Zerhäckseln"] = {
+    ["Zerhäckseln@Rogue#De"] = {
         cat = "Rogue",
-        lang = "De",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -2773,12 +2628,11 @@ RPProc_SeedData = {
     -- << Todesritter >>
     -- << General >> EN (decision 339): set KEYS are the ENGLISH client
     -- spell names; they must match the /cast names on an English client.
-    -- lang = "En" on every EN set (whisper pool: "Emotes#En", engine 2.9.18).
+    -- Whisper pool: "Whisper Emotes@General#En" (engine 2.9.19 key grammar).
     -- Greeting: never auto-triggered (no skill is called that way),
     -- macro only: /greet + /RPProc("Greeting")
-    ["Greeting"] = {
+    ["Greeting@General#En"] = {
         cat = "General",
-        lang = "En",
         chance = 60,
         selfCast = false,
         mode = "friend",
@@ -2790,9 +2644,8 @@ RPProc_SeedData = {
             "Greetings, {ziel} - may the road be kind to you.",
         },
     },
-    ["Ready"] = {
+    ["Ready@General#En"] = {
         cat = "General",
-        lang = "En",
         chance = 90,
         selfCast = false,
         mode = "friend",
@@ -2803,9 +2656,8 @@ RPProc_SeedData = {
             "A fine day to die.",
         },
     },
-    ["Shoot Crossbow"] = {
+    ["Shoot Crossbow@General#En"] = {
         cat = "General",
-        lang = "En",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -2818,9 +2670,8 @@ RPProc_SeedData = {
             "They don't call me 'Bullseye {me}' for nothing!",
         },
     },
-    ["Escape Artist"] = {
+    ["Escape Artist@General#En"] = {
         cat = "General",
-        lang = "En",
         chance = 45,
         selfCast = true,
         messages = {
@@ -2829,9 +2680,8 @@ RPProc_SeedData = {
             "Oops, and now I broke it..",
         },
     },
-    ["Find Minerals"] = {
+    ["Find Minerals@General#En"] = {
         cat = "General",
-        lang = "En",
         chance = 45,
         selfCast = true,
         messages = {
@@ -2842,9 +2692,8 @@ RPProc_SeedData = {
             "The rock tells you where its riches lie, if you listen closely.",
         },
     },
-    ["Find Herbs"] = {
+    ["Find Herbs@General#En"] = {
         cat = "General",
-        lang = "En",
         chance = 45,
         selfCast = true,
         messages = {
@@ -2857,9 +2706,8 @@ RPProc_SeedData = {
             "Herbs grow where the soil is good - you can tell, if you know what to look for.",
         },
     },
-    ["Eureka!"] = {
+    ["Eureka!@General#En"] = {
         cat = "General",
-        lang = "En",
         chance = 45,
         selfCast = true,
         messages = {
@@ -2870,9 +2718,8 @@ RPProc_SeedData = {
             "It works!",
         },
     },
-    ["Stoneform"] = {
+    ["Stoneform@General#En"] = {
         cat = "General",
-        lang = "En",
         chance = 45,
         selfCast = true,
         messages = {
@@ -2885,9 +2732,8 @@ RPProc_SeedData = {
             "You'll break your teeth on me!",
         },
     },
-    ["Treasure Hunter"] = {
+    ["Treasure Hunter@General#En"] = {
         cat = "General",
-        lang = "En",
         chance = 45,
         selfCast = true,
         messages = {
@@ -2896,9 +2742,8 @@ RPProc_SeedData = {
             "I think I smell riches..",
         },
     },
-    ["Shoot"] = {	-- wands
+    ["Shoot@General#En"] = {	-- wands
         cat = "General",
-        lang = "En",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -2909,9 +2754,8 @@ RPProc_SeedData = {
             "Scintilla Magicka.",
         },
     },
-    ["Emotes#En"] = {	-- whisper-mode override pool for English UI, never triggered directly (engine 2.9.18: "Emotes#" .. lang tag)
+    ["Whisper Emotes@General#En"] = {	-- whisper-mode override pool for English UI, never triggered directly (engine 2.9.18: "Emotes#" .. lang tag)
         cat = "General",
-        lang = "En",
         chance = 100,
         selfCast = true,
         emoteOnly = true,
@@ -2929,9 +2773,8 @@ RPProc_SeedData = {
             "whispers something, it sounds like 'Mmmmh mmh mmmmmmh mmh.'",
         },
     },
-    ["Shoot Gun"] = {
+    ["Shoot Gun@General#En"] = {
         cat = "General",
-        lang = "En",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -2944,9 +2787,8 @@ RPProc_SeedData = {
             "They don't call me 'Bullseye {me}' for nothing!",
         },
     },
-    ["Throw"] = {
+    ["Throw@General#En"] = {
         cat = "General",
-        lang = "En",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -2961,9 +2803,8 @@ RPProc_SeedData = {
 
     -- << Druid >>
     -- << Warlock >>
-    ["Shadow Bolt"] = {
+    ["Shadow Bolt@Warlock#En"] = {
         cat = "Warlock",
-        lang = "En",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -2975,9 +2816,8 @@ RPProc_SeedData = {
             "Zhargul... vor'kaz, {ziel}!",
         },
     },
-    ["Corruption"] = {
+    ["Corruption@Warlock#En"] = {
         cat = "Warlock",
-        lang = "En",
         chance = 20,
         selfCast = false,
         mode = "enemy",
@@ -2989,9 +2829,8 @@ RPProc_SeedData = {
             "Laz tor zar danashj, {ziel}, rethul orah adare revola.",
         },
     },
-    ["Curse of Agony"] = {
+    ["Curse of Agony@Warlock#En"] = {
         cat = "Warlock",
-        lang = "En",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -3003,9 +2842,8 @@ RPProc_SeedData = {
             "Zulor nath'kaz, {ziel}!",
         },
     },
-    ["Fear"] = {
+    ["Fear@Warlock#En"] = {
         cat = "Warlock",
-        lang = "En",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -3016,9 +2854,8 @@ RPProc_SeedData = {
             "No me kiel arakalada, {ziel} - za modas lek zar.",
         },
     },
-    ["Immolate"] = {
+    ["Immolate@Warlock#En"] = {
         cat = "Warlock",
-        lang = "En",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -3029,9 +2866,8 @@ RPProc_SeedData = {
             "Modas lek kiel alar Amanare, {ziel}.",
         },
     },
-    ["Drain Life"] = {
+    ["Drain Life@Warlock#En"] = {
         cat = "Warlock",
-        lang = "En",
         chance = 20,
         selfCast = false,
         mode = "enemy",
@@ -3044,9 +2880,8 @@ RPProc_SeedData = {
     },
 
     -- << Hunter >> EN
-    ["Distracting Shot"] = {
+    ["Distracting Shot@Hunter#En"] = {
         cat = "Hunter",
-        lang = "En",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -3057,9 +2892,8 @@ RPProc_SeedData = {
             "Oy! {ziel}!",
         },
     },
-    ["Arcane Shot"] = {
+    ["Arcane Shot@Hunter#En"] = {
         cat = "Hunter",
-        lang = "En",
         chance = 5,
         selfCast = false,
         mode = "enemy",
@@ -3072,9 +2906,8 @@ RPProc_SeedData = {
             "Right between the eyes.",
         },
     },
-    ["Aspect of the Monkey"] = {
+    ["Aspect of the Monkey@Hunter#En"] = {
         cat = "Hunter",
-        lang = "En",
         chance = 30,
         selfCast = true,
         messages = {
@@ -3083,9 +2916,8 @@ RPProc_SeedData = {
             "Strength and agility.",
         },
     },
-    ["Aspect of the Hawk"] = {
+    ["Aspect of the Hawk@Hunter#En"] = {
         cat = "Hunter",
-        lang = "En",
         chance = 30,
         selfCast = true,
         messages = {
@@ -3095,9 +2927,8 @@ RPProc_SeedData = {
             "You just have to focus properly.",
         },
     },
-    ["Aspect of the Cheetah"] = {
+    ["Aspect of the Cheetah@Hunter#En"] = {
         cat = "Hunter",
-        lang = "En",
         chance = 30,
         selfCast = true,
         messages = {
@@ -3109,9 +2940,8 @@ RPProc_SeedData = {
             "Faster than a cheetah.",
         },
     },
-    ["Aspect of the Pack"] = {
+    ["Aspect of the Pack@Hunter#En"] = {
         cat = "Hunter",
-        lang = "En",
         chance = 30,
         selfCast = true,
         messages = {
@@ -3123,9 +2953,8 @@ RPProc_SeedData = {
             "Faster than a cheetah.",
         },
     },
-    ["Eyes of the Beast"] = {
+    ["Eyes of the Beast@Hunter#En"] = {
         cat = "Hunter",
-        lang = "En",
         chance = 30,
         selfCast = true,
         petRequired = true,
@@ -3134,9 +2963,8 @@ RPProc_SeedData = {
             "Let me take a closer look at that.",
         },
     },
-    ["Concussive Shot"] = {
+    ["Concussive Shot@Hunter#En"] = {
         cat = "Hunter",
-        lang = "En",
         chance = 5,
         selfCast = false,
         mode = "enemy",
@@ -3146,9 +2974,8 @@ RPProc_SeedData = {
             "Oy, slow down, {ziel}.",
         },
     },
-    ["Aimed Shot"] = {
+    ["Aimed Shot@Hunter#En"] = {
         cat = "Hunter",
-        lang = "En",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -3159,9 +2986,8 @@ RPProc_SeedData = {
             "{ziel} in my sights..",
         },
     },
-    ["Track Humanoids"] = {
+    ["Track Humanoids@Hunter#En"] = {
         cat = "Hunter",
-        lang = "En",
         chance = 45,
         selfCast = true,
         messages = {
@@ -3170,9 +2996,8 @@ RPProc_SeedData = {
             "The world tells you who walks it, you only have to listen.",
         },
     },
-    ["Hunter's Mark"] = {
+    ["Hunter's Mark@Hunter#En"] = {
         cat = "Hunter",
-        lang = "En",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -3187,9 +3012,8 @@ RPProc_SeedData = {
             "Go play with {ziel}!",
         },
     },
-    ["Multi-Shot"] = {
+    ["Multi-Shot@Hunter#En"] = {
         cat = "Hunter",
-        lang = "En",
         chance = 5,
         selfCast = false,
         mode = "enemy",
@@ -3198,9 +3022,8 @@ RPProc_SeedData = {
             "All at once...",
         },
     },
-    ["Mongoose Bite"] = {
+    ["Mongoose Bite@Hunter#En"] = {
         cat = "Hunter",
-        lang = "En",
         chance = 5,
         selfCast = false,
         mode = "enemy",
@@ -3214,9 +3037,8 @@ RPProc_SeedData = {
             "Not like that!",
         },
     },
-    ["Raptor Strike"] = {
+    ["Raptor Strike@Hunter#En"] = {
         cat = "Hunter",
-        lang = "En",
         chance = 5,
         selfCast = false,
         mode = "enemy",
@@ -3228,9 +3050,8 @@ RPProc_SeedData = {
             "I'll make mincemeat out of you, {ziel}.",
         },
     },
-    ["Disengage"] = {
+    ["Disengage@Hunter#En"] = {
         cat = "Hunter",
-        lang = "En",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -3241,9 +3062,8 @@ RPProc_SeedData = {
             "Oy, keep your distance!",
         },
     },
-    ["Serpent Sting"] = {
+    ["Serpent Sting@Hunter#En"] = {
         cat = "Hunter",
-        lang = "En",
         chance = 5,
         selfCast = false,
         mode = "enemy",
@@ -3254,9 +3074,8 @@ RPProc_SeedData = {
             "The dose makes the poison.",
         },
     },
-    ["Dismiss Pet"] = {
+    ["Dismiss Pet@Hunter#En"] = {
         cat = "Hunter",
-        lang = "En",
         chance = 90,
         petRequired = true,
         messages = {
@@ -3265,9 +3084,8 @@ RPProc_SeedData = {
             "You've got a round of free time now.",
         },
     },
-    ["Feed Pet"] = {
+    ["Feed Pet@Hunter#En"] = {
         cat = "Hunter",
-        lang = "En",
         chance = 30,
         petRequired = true,
         messages = {
@@ -3276,9 +3094,8 @@ RPProc_SeedData = {
             "Well done! Here, have some..",
         },
     },
-    ["Mend Pet"] = {
+    ["Mend Pet@Hunter#En"] = {
         cat = "Hunter",
-        lang = "En",
         chance = 30,
         selfCast = true,
         petRequired = true,
@@ -3288,9 +3105,8 @@ RPProc_SeedData = {
             "Nice and calm, I'm here..",
         },
     },
-    ["Call Pet"] = {
+    ["Call Pet@Hunter#En"] = {
         cat = "Hunter",
-        lang = "En",
         chance = 90,
         selfCast = true,
         petRequired = true,
@@ -3302,9 +3118,8 @@ RPProc_SeedData = {
             "Baaack!",
         },
     },
-    ["Revive Pet"] = {
+    ["Revive Pet@Hunter#En"] = {
         cat = "Hunter",
-        lang = "En",
         chance = 90,
         petRequired = false,
         messages = {
@@ -3315,9 +3130,8 @@ RPProc_SeedData = {
             "We'll fix this right away, stay calm.",
         },
     },
-    ["Track Undead"] = {
+    ["Track Undead@Hunter#En"] = {
         cat = "Hunter",
-        lang = "En",
         chance = 45,
         selfCast = true,
         messages = {
@@ -3327,9 +3141,8 @@ RPProc_SeedData = {
             "I pay special attention to the tracks of undead monstrosities.",
         },
     },
-    ["Scare Beast"] = {
+    ["Scare Beast@Hunter#En"] = {
         cat = "Hunter",
-        lang = "En",
         chance = 30,
         selfCast = false,
         mode = "enemy",
@@ -3339,9 +3152,8 @@ RPProc_SeedData = {
             "Get lost!",
         },
     },
-    ["Track Beasts"] = {
+    ["Track Beasts@Hunter#En"] = {
         cat = "Hunter",
-        lang = "En",
         chance = 45,
         selfCast = true,
         messages = {
@@ -3352,9 +3164,8 @@ RPProc_SeedData = {
             "I follow the tracks of wild creatures.",
         },
     },
-    ["Tame Beast"] = {
+    ["Tame Beast@Hunter#En"] = {
         cat = "Hunter",
-        lang = "En",
         chance = 90,
         petRequired = false,
         messages = {
@@ -3362,9 +3173,8 @@ RPProc_SeedData = {
             "Good, {ziel}.",
         },
     },
-    ["Intimidate"] = {
+    ["Intimidate@Hunter#En"] = {
         cat = "Hunter",
-        lang = "En",
         chance = 30,
         selfCast = false,
         mode = "enemy",
@@ -3380,9 +3190,8 @@ RPProc_SeedData = {
     },
 
     -- << Warrior >> EN
-    ["Bloodrage"] = {
+    ["Bloodrage@Warrior#En"] = {
         cat = "Warrior",
-        lang = "En",
         chance = 10,
         selfCast = true,
         messages = {
@@ -3391,9 +3200,8 @@ RPProc_SeedData = {
             "For Grim Batol!",
         },
     },
-    ["Demoralizing Shout"] = {
+    ["Demoralizing Shout@Warrior#En"] = {
         cat = "Warrior",
-        lang = "En",
         chance = 15,
         selfCast = true,
         messages = {
@@ -3410,9 +3218,8 @@ RPProc_SeedData = {
             "I hold the line, for Magni and the Bronzebeards!",
         },
     },
-    ["Thunder Clap"] = {
+    ["Thunder Clap@Warrior#En"] = {
         cat = "Warrior",
-        lang = "En",
         chance = 10,
         selfCast = true,
         messages = {
@@ -3421,9 +3228,8 @@ RPProc_SeedData = {
             "Come on then, let's dance!",
         },
     },
-    ["Challenging Shout"] = {
+    ["Challenging Shout@Warrior#En"] = {
         cat = "Warrior",
-        lang = "En",
         chance = 30,
         selfCast = true,
         messages = {
@@ -3439,9 +3245,8 @@ RPProc_SeedData = {
             "You want a piece of me? That's a laugh!",
         },
     },
-    ["Disarm"] = {
+    ["Disarm@Warrior#En"] = {
         cat = "Warrior",
-        lang = "En",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -3455,9 +3260,8 @@ RPProc_SeedData = {
             "Show me that toy of yours.",
         },
     },
-    ["Retaliation"] = {
+    ["Retaliation@Warrior#En"] = {
         cat = "Warrior",
-        lang = "En",
         chance = 90,
         selfCast = true,
         messages = {
@@ -3466,9 +3270,8 @@ RPProc_SeedData = {
             "One dwarf is more than enough for you!",
         },
     },
-    ["Heroic Strike"] = {
+    ["Heroic Strike@Warrior#En"] = {
         cat = "Warrior",
-        lang = "En",
         chance = 10,
         selfCast = false,
         excludeAnimals = true,
@@ -3480,9 +3283,8 @@ RPProc_SeedData = {
             "Ever seen a more heroic strike than this one, {ziel}?",
         },
     },
-    ["Hamstring"] = {
+    ["Hamstring@Warrior#En"] = {
         cat = "Warrior",
-        lang = "En",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -3493,9 +3295,8 @@ RPProc_SeedData = {
             "Easy now, {ziel}!",
         },
     },
-    ["Revenge"] = {
+    ["Revenge@Warrior#En"] = {
         cat = "Warrior",
-        lang = "En",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -3510,9 +3311,8 @@ RPProc_SeedData = {
             "Headbutt!",
         },
     },
-    ["Sunder Armor"] = {
+    ["Sunder Armor@Warrior#En"] = {
         cat = "Warrior",
-        lang = "En",
         chance = 5,
         selfCast = false,
         mode = "enemy",
@@ -3527,9 +3327,8 @@ RPProc_SeedData = {
             "I'll take you apart, piece by piece!",
         },
     },
-    ["Shield Bash"] = {
+    ["Shield Bash@Warrior#En"] = {
         cat = "Warrior",
-        lang = "En",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -3549,9 +3348,8 @@ RPProc_SeedData = {
             "You'd better be!",
         },
     },
-    ["Shield Slam"] = {
+    ["Shield Slam@Warrior#En"] = {
         cat = "Warrior",
-        lang = "En",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -3566,9 +3364,8 @@ RPProc_SeedData = {
             "That'll leave a bump!",
         },
     },
-    ["Shield Wall"] = {
+    ["Shield Wall@Warrior#En"] = {
         cat = "Warrior",
-        lang = "En",
         chance = 90,
         selfCast = true,
         messages = {
@@ -3583,9 +3380,8 @@ RPProc_SeedData = {
             "I am the wall you shatter against!",
         },
     },
-    ["Battle Shout"] = {
+    ["Battle Shout@Warrior#En"] = {
         cat = "Warrior",
-        lang = "En",
         chance = 15,
         selfCast = true,
         messages = {
@@ -3599,9 +3395,8 @@ RPProc_SeedData = {
             "For Magni and the Bronzebeards!",
         },
     },
-    ["Victory Rush"] = {
+    ["Victory Rush@Warrior#En"] = {
         cat = "Warrior",
-        lang = "En",
         chance = 15,
         selfCast = true,
         messages = {
@@ -3611,9 +3406,8 @@ RPProc_SeedData = {
             "On we go!",
         },
     },
-    ["Cleave"] = {
+    ["Cleave@Warrior#En"] = {
         cat = "Warrior",
-        lang = "En",
         chance = 5,
         selfCast = false,
         mode = "enemy",
@@ -3621,9 +3415,8 @@ RPProc_SeedData = {
             "Hahaa!",
         },
     },
-    ["Taunt"] = {
+    ["Taunt@Warrior#En"] = {
         cat = "Warrior",
-        lang = "En",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -3640,9 +3433,8 @@ RPProc_SeedData = {
             "Who hasn't had a turn yet, who wants another go!",
         },
     },
-    ["Charge"] = {
+    ["Charge@Warrior#En"] = {
         cat = "Warrior",
-        lang = "En",
         chance = 20,
         selfCast = false,
         mode = "enemy",
@@ -3665,9 +3457,8 @@ RPProc_SeedData = {
             "For Khaz Modan!",
         },
     },
-    ["Rend"] = {
+    ["Rend@Warrior#En"] = {
         cat = "Warrior",
-        lang = "En",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -3682,9 +3473,8 @@ RPProc_SeedData = {
             "Mincemeat tonight, and you're invited, {ziel}!",
         },
     },
-    ["Slam"] = {
+    ["Slam@Warrior#En"] = {
         cat = "Warrior",
-        lang = "En",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -3693,9 +3483,8 @@ RPProc_SeedData = {
             "Modas!",
         },
     },
-    ["Overpower"] = {
+    ["Overpower@Warrior#En"] = {
         cat = "Warrior",
-        lang = "En",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -3713,9 +3502,8 @@ RPProc_SeedData = {
     },
 
     -- << Mage >> EN
-    ["Arcane Missiles"] = {
+    ["Arcane Missiles@Mage#En"] = {
         cat = "Mage",
-        lang = "En",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -3724,9 +3512,8 @@ RPProc_SeedData = {
             "Salvo Arcanum!",
         },
     },
-    ["Arcane Intellect"] = {
+    ["Arcane Intellect@Mage#En"] = {
         cat = "Mage",
-        lang = "En",
         chance = 45,
         selfCast = false,
         messages = {
@@ -3735,9 +3522,8 @@ RPProc_SeedData = {
             "Cogitatio Arcanum, {ziel}!",
         },
     },
-    ["Conjure Food"] = {
+    ["Conjure Food@Mage#En"] = {
         cat = "Mage",
-        lang = "En",
         chance = 5,
         selfCast = true,
         messages = {
@@ -3746,9 +3532,8 @@ RPProc_SeedData = {
             "Not like I have anything better to do - Arcanum de Panis.",
         },
     },
-    ["Fireball"] = {
+    ["Fireball@Mage#En"] = {
         cat = "Mage",
-        lang = "En",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -3762,9 +3547,8 @@ RPProc_SeedData = {
             "Burn, {ziel} - in the scholar's tongue: Boltus Ignis!",
         },
     },
-    ["Fire Blast"] = {
+    ["Fire Blast@Mage#En"] = {
         cat = "Mage",
-        lang = "En",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -3775,9 +3559,8 @@ RPProc_SeedData = {
             "The master strikes back: Ictus Ignis!",
         },
     },
-    ["Frostbolt"] = {
+    ["Frostbolt@Mage#En"] = {
         cat = "Mage",
-        lang = "En",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -3789,9 +3572,8 @@ RPProc_SeedData = {
             "Freeze, {ziel} - Boltus Glacies!",
         },
     },
-    ["Frost Nova"] = {
+    ["Frost Nova@Mage#En"] = {
         cat = "Mage",
-        lang = "En",
         chance = 45,
         selfCast = true,
         messages = {
@@ -3800,18 +3582,16 @@ RPProc_SeedData = {
             "Let there be ice! ..Nova Glacies!",
         },
     },
-    ["Frost Armor"] = {
+    ["Frost Armor@Mage#En"] = {
         cat = "Mage",
-        lang = "En",
         chance = 45,
         selfCast = true,
         messages = {
             "Aegida Glacies!",
         },
     },
-    ["Polymorph"] = {
+    ["Polymorph@Mage#En"] = {
         cat = "Mage",
-        lang = "En",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -3821,9 +3601,8 @@ RPProc_SeedData = {
             "Baaah, {ziel} - in the scholar's tongue: Mutatio Ovis!",
         },
     },
-    ["Conjure Water"] = {
+    ["Conjure Water@Mage#En"] = {
         cat = "Mage",
-        lang = "En",
         chance = 5,
         selfCast = true,
         messages = {
@@ -3836,9 +3615,8 @@ RPProc_SeedData = {
     },
 
     -- << Paladin >> EN
-    ["Redemption"] = {
+    ["Redemption@Paladin#En"] = {
         cat = "Paladin",
-        lang = "En",
         chance = 60,
         selfCast = false,
         mode = "friend",
@@ -3854,9 +3632,8 @@ RPProc_SeedData = {
             "Your path is not at its end, {ziel}, arise in the glory of a new day!",
         },
     },
-    ["Exorcism"] = {
+    ["Exorcism@Paladin#En"] = {
         cat = "Paladin",
-        lang = "En",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -3868,9 +3645,8 @@ RPProc_SeedData = {
             "I deliver you to the Light, {ziel}!",
         },
     },
-    ["Divine Protection"] = {
+    ["Divine Protection@Paladin#En"] = {
         cat = "Paladin",
-        lang = "En",
         chance = 95,
         selfCast = true,
         messages = {
@@ -3880,9 +3656,8 @@ RPProc_SeedData = {
             "Those who follow the path of righteousness be filled with the Light!",
         },
     },
-    ["Hammer of Justice"] = {
+    ["Hammer of Justice@Paladin#En"] = {
         cat = "Paladin",
-        lang = "En",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -3900,9 +3675,8 @@ RPProc_SeedData = {
             "You shall be stunned, before the face of justice!",
         },
     },
-    ["Lay on Hands"] = {
+    ["Lay on Hands@Paladin#En"] = {
         cat = "Paladin",
-        lang = "En",
         chance = 95,
         selfCast = false,
         mode = "friend",
@@ -3913,9 +3687,8 @@ RPProc_SeedData = {
             "Do not waver, {ziel}, the Light is with you!",
         },
     },
-    ["Holy Light"] = {
+    ["Holy Light@Paladin#En"] = {
         cat = "Paladin",
-        lang = "En",
         chance = 15,
         selfCast = false,
         mode = "friend",
@@ -3929,9 +3702,8 @@ RPProc_SeedData = {
             "Fear not the darkness, {ziel}, the Light is with you!",
         },
     },
-    ["Holy Strike"] = {
+    ["Holy Strike@Paladin#En"] = {
         cat = "Paladin",
-        lang = "En",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -3946,9 +3718,8 @@ RPProc_SeedData = {
             "Despair, {ziel}, before the face of the Light!",
         },
     },
-    ["Purify"] = {
+    ["Purify@Paladin#En"] = {
         cat = "Paladin",
-        lang = "En",
         chance = 15,
         selfCast = false,
         mode = "friend",
@@ -3964,9 +3735,8 @@ RPProc_SeedData = {
             "Those who walk in the Light shall fear neither sickness nor poison, {ziel}.",
         },
     },
-    ["Flash of Light"] = {
+    ["Flash of Light@Paladin#En"] = {
         cat = "Paladin",
-        lang = "En",
         chance = 5,
         selfCast = false,
         mode = "friend",
@@ -3982,9 +3752,8 @@ RPProc_SeedData = {
             "Strength of the Light!",
         },
     },
-    ["Judgement"] = {
+    ["Judgement@Paladin#En"] = {
         cat = "Paladin",
-        lang = "En",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -3998,9 +3767,8 @@ RPProc_SeedData = {
             "I have come to judge you, {ziel}, in the name of the Light!",
         },
     },
-    ["Blessing of Freedom"] = {
+    ["Blessing of Freedom@Paladin#En"] = {
         cat = "Paladin",
-        lang = "En",
         chance = 15,
         selfCast = false,
         mode = "friend",
@@ -4013,9 +3781,8 @@ RPProc_SeedData = {
             "Those who walk in the Light shall walk in freedom!",
         },
     },
-    ["Blessing of Kings"] = {
+    ["Blessing of Kings@Paladin#En"] = {
         cat = "Paladin",
-        lang = "En",
         chance = 40,
         selfCast = false,
         mode = "friend",
@@ -4028,9 +3795,8 @@ RPProc_SeedData = {
             "Receive the strength of kings, {ziel}.",
         },
     },
-    ["Blessing of Might"] = {
+    ["Blessing of Might@Paladin#En"] = {
         cat = "Paladin",
-        lang = "En",
         chance = 40,
         selfCast = false,
         mode = "friend",
@@ -4048,9 +3814,8 @@ RPProc_SeedData = {
             "Might be with the righteous ones, {ziel}, wield it wisely.",
         },
     },
-    ["Blessing of Salvation"] = {
+    ["Blessing of Salvation@Paladin#En"] = {
         cat = "Paladin",
-        lang = "En",
         chance = 65,
         selfCast = false,
         mode = "friend",
@@ -4064,9 +3829,8 @@ RPProc_SeedData = {
             "Those who walk in the Light be free, {ziel}.",
         },
     },
-    ["Blessing of Protection"] = {
+    ["Blessing of Protection@Paladin#En"] = {
         cat = "Paladin",
-        lang = "En",
         chance = 65,
         selfCast = false,
         mode = "friend",
@@ -4077,9 +3841,8 @@ RPProc_SeedData = {
             "{ziel} be protected, in the name of the Light!",
         },
     },
-    ["Blessing of Wisdom"] = {
+    ["Blessing of Wisdom@Paladin#En"] = {
         cat = "Paladin",
-        lang = "En",
         chance = 40,
         selfCast = false,
         mode = "friend",
@@ -4095,9 +3858,8 @@ RPProc_SeedData = {
             "May the Light grant you its wisdom, {ziel}.",
         },
     },
-    ["Seal of Justice"] = {
+    ["Seal of Justice@Paladin#En"] = {
         cat = "Paladin",
-        lang = "En",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -4107,9 +3869,8 @@ RPProc_SeedData = {
             "Face justice, {ziel}!",
         },
     },
-    ["Seal of Fury"] = {
+    ["Seal of Fury@Paladin#En"] = {
         cat = "Paladin",
-        lang = "En",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -4121,9 +3882,8 @@ RPProc_SeedData = {
             "I accuse you, {ziel}, in the name of the Light!",
         },
     },
-    ["Seal of the Crusader"] = {
+    ["Seal of the Crusader@Paladin#En"] = {
         cat = "Paladin",
-        lang = "En",
         chance = 5,
         selfCast = true,
         messages = {
@@ -4140,9 +3900,8 @@ RPProc_SeedData = {
             "Those who walk in darkness shall fear the Light!",
         },
     },
-    ["Seal of Righteousness"] = {
+    ["Seal of Righteousness@Paladin#En"] = {
         cat = "Paladin",
-        lang = "En",
         chance = 5,
         selfCast = true,
         messages = {
@@ -4156,18 +3915,16 @@ RPProc_SeedData = {
             "I bear the seal of righteousness!",
         },
     },
-    ["Sense Undead"] = {
+    ["Sense Undead@Hunter#En"] = {
         cat = "Hunter",
-        lang = "En",
         chance = 45,
         selfCast = true,
         messages = {
             "I sense the presence of the undead abominations.",
         },
     },
-    ["Consecration"] = {
+    ["Consecration@Paladin#En"] = {
         cat = "Paladin",
-        lang = "En",
         chance = 10,
         selfCast = true,
         messages = {
@@ -4177,9 +3934,8 @@ RPProc_SeedData = {
             "This patch of earth be hereby consecrated in the name of the Light!",
         },
     },
-    ["Righteous Fury"] = {
+    ["Righteous Fury@Paladin#En"] = {
         cat = "Paladin",
-        lang = "En",
         chance = 90,
         selfCast = true,
         messages = {
@@ -4196,9 +3952,8 @@ RPProc_SeedData = {
     },
 
     -- << Priest >> EN
-    ["Resurrection"] = {
+    ["Resurrection@Priest#En"] = {
         cat = "Priest",
-        lang = "En",
         chance = 60,
         selfCast = false,
         mode = "friend",
@@ -4213,9 +3968,8 @@ RPProc_SeedData = {
             "Do not despair in the darkness, {ziel}, the Light is with you!",
         },
     },
-    ["Flash Heal"] = {
+    ["Flash Heal@Priest#En"] = {
         cat = "Priest",
-        lang = "En",
         chance = 15,
         selfCast = false,
         mode = "friend",
@@ -4231,9 +3985,8 @@ RPProc_SeedData = {
             "Strength of the Light!",
         },
     },
-    ["Renew"] = {
+    ["Renew@Priest#En"] = {
         cat = "Priest",
-        lang = "En",
         chance = 5,
         selfCast = false,
         mode = "friend",
@@ -4250,9 +4003,8 @@ RPProc_SeedData = {
             "Have faith, {ziel}, and the Light will ease your suffering.",
         },
     },
-    ["Fear Ward"] = {
+    ["Fear Ward@Priest#En"] = {
         cat = "Priest",
-        lang = "En",
         chance = 45,
         selfCast = false,
         mode = "friend",
@@ -4265,9 +4017,8 @@ RPProc_SeedData = {
             "The darkness cannot frighten you, {ziel}, the Light is with us!",
         },
     },
-    ["Mind Soothe"] = {
+    ["Mind Soothe@Priest#En"] = {
         cat = "Priest",
-        lang = "En",
         chance = 35,
         selfCast = false,
         mode = "enemy",
@@ -4279,9 +4030,8 @@ RPProc_SeedData = {
             "All is well, {ziel}, we mean you no harm.",
         },
     },
-    ["Mind Blast"] = {
+    ["Mind Blast@Priest#En"] = {
         cat = "Priest",
-        lang = "En",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -4295,9 +4045,8 @@ RPProc_SeedData = {
             "What I am about to show you, {ziel}, is the darkness of your own thoughts.",
         },
     },
-    ["Lesser Heal"] = {
+    ["Lesser Heal@Priest#En"] = {
         cat = "Priest",
-        lang = "En",
         chance = 10,
         selfCast = false,
         mode = "friend",
@@ -4310,9 +4059,8 @@ RPProc_SeedData = {
             "Trust in the Light, {ziel}, and your pain will be eased.",
         },
     },
-    ["Greater Heal"] = {
+    ["Greater Heal@Priest#En"] = {
         cat = "Priest",
-        lang = "En",
         chance = 10,
         selfCast = false,
         mode = "friend",
@@ -4326,9 +4074,8 @@ RPProc_SeedData = {
             "Light, hear my prayer in this hour of greatest need!",
         },
     },
-    ["Smite"] = {
+    ["Smite@Priest#En"] = {
         cat = "Priest",
-        lang = "En",
         chance = 5,
         selfCast = false,
         mode = "enemy",
@@ -4341,9 +4088,8 @@ RPProc_SeedData = {
             "I will not allow you to cause more suffering, {ziel}.",
         },
     },
-    ["Heal"] = {
+    ["Heal@Priest#En"] = {
         cat = "Priest",
-        lang = "En",
         chance = 10,
         selfCast = false,
         mode = "friend",
@@ -4356,9 +4102,8 @@ RPProc_SeedData = {
             "The Light can ease great torment, {ziel}.",
         },
     },
-    ["Holy Fire"] = {
+    ["Holy Fire@Priest#En"] = {
         cat = "Priest",
-        lang = "En",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -4369,9 +4114,8 @@ RPProc_SeedData = {
             "Time to burn the darkness out of you, {ziel}.",
         },
     },
-    ["Inner Fire"] = {
+    ["Inner Fire@Priest#En"] = {
         cat = "Priest",
-        lang = "En",
         chance = 35,
         selfCast = true,
         messages = {
@@ -4382,9 +4126,8 @@ RPProc_SeedData = {
             "The Light burns bright within me.",
         },
     },
-    ["Cure Disease#Priest"] = { -- class suffix (engine 2.9.4+): same spell name as the shaman set, own priest voice
+    ["Cure Disease@Priest#En"] = { -- class suffix (engine 2.9.4+): same spell name as the shaman set, own priest voice
         cat = "Priest",
-        lang = "En",
         chance = 10,
         selfCast = false,
         mode = "friend",
@@ -4400,9 +4143,8 @@ RPProc_SeedData = {
             "Those who walk in the Light shall fear neither sickness nor suffering, {ziel}.",
         },
     },
-    ["Power Word: Shield"] = {
+    ["Power Word: Shield@Priest#En"] = {
         cat = "Priest",
-        lang = "En",
         chance = 25,
         selfCast = false,
         mode = "friend",
@@ -4413,9 +4155,8 @@ RPProc_SeedData = {
             "Safe behind my word, {ziel}.",
         },
     },
-    ["Power Word: Fortitude"] = {
+    ["Power Word: Fortitude@Priest#En"] = {
         cat = "Priest",
-        lang = "En",
         chance = 45,
         selfCast = false,
         mode = "friend",
@@ -4431,9 +4172,8 @@ RPProc_SeedData = {
             "Go with a light heart, {ziel}.",
         },
     },
-    ["Dispel Magic"] = { -- friend/enemy split automatically (engine 2.9.5+ DualMode, messagesEnemy)
+    ["Dispel Magic@Priest#En"] = { -- friend/enemy split automatically (engine 2.9.5+ DualMode, messagesEnemy)
         cat = "Priest",
-        lang = "En",
         chance = 15,
         selfCast = false,
         messages = {
@@ -4449,9 +4189,8 @@ RPProc_SeedData = {
             "Your dark magic will avail you nothing, {ziel}!",
         },
     },
-    ["Psychic Scream"] = {
+    ["Psychic Scream@Priest#En"] = {
         cat = "Priest",
-        lang = "En",
         chance = 35,
         selfCast = true,
         messages = {
@@ -4465,9 +4204,8 @@ RPProc_SeedData = {
             "Arakalad tor Adare, Arakalad daz Burasadare!",
         },
     },
-    ["Shadow Word: Pain"] = {
+    ["Shadow Word: Pain@Priest#En"] = {
         cat = "Priest",
-        lang = "En",
         chance = 5,
         selfCast = false,
         mode = "enemy",
@@ -4479,9 +4217,8 @@ RPProc_SeedData = {
             "Where there is no light, only 'Pain' remains!",
         },
     },
-    ["Shackle Undead"] = {
+    ["Shackle Undead@Priest#En"] = {
         cat = "Priest",
-        lang = "En",
         chance = 5,
         selfCast = false,
         mode = "enemy",
@@ -4494,9 +4231,8 @@ RPProc_SeedData = {
             "The Light commands: stop, {ziel}!",
         },
     },
-    ["Fade"] = {
+    ["Fade@Priest#En"] = {
         cat = "Priest",
-        lang = "En",
         chance = 60,
         selfCast = true,
         messages = {
@@ -4507,9 +4243,8 @@ RPProc_SeedData = {
             "Ami, ...tor modas... adare?! ..Alar orah?!",
         },
     },
-    ["Devouring Plague"] = {
+    ["Devouring Plague@Priest#En"] = {
         cat = "Priest",
-        lang = "En",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -4520,9 +4255,8 @@ RPProc_SeedData = {
             "The darkness within you grows like a sickness, {ziel}.",
         },
     },
-    ["Desperate Prayer"] = {
+    ["Desperate Prayer@Priest#En"] = {
         cat = "Priest",
-        lang = "En",
         chance = 60,
         selfCast = true,
         messages = {
@@ -4532,9 +4266,8 @@ RPProc_SeedData = {
             "Those who follow the path of goodness be filled with the Light!",
         },
     },
-    ["Chastise"] = {
+    ["Chastise@Priest#En"] = {
         cat = "Priest",
-        lang = "En",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -4546,9 +4279,8 @@ RPProc_SeedData = {
     },
 
     -- << Shaman >> EN
-    ["Astral Recall"] = {
+    ["Astral Recall@Shaman#En"] = {
         cat = "Shaman",
-        lang = "En",
         chance = 90,
         selfCast = true,
         messages = {
@@ -4557,9 +4289,8 @@ RPProc_SeedData = {
             "Spirits, lead me onto the road home!",
         },
     },
-    ["Lightning Bolt"] = {
+    ["Lightning Bolt@Shaman#En"] = {
         cat = "Shaman",
-        lang = "En",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -4571,9 +4302,8 @@ RPProc_SeedData = {
             "I summon you, spirits of the storm, act through my hand!",
         },
     },
-    ["Lightning Shield"] = {
+    ["Lightning Shield@Shaman#En"] = {
         cat = "Shaman",
-        lang = "En",
         chance = 25,
         selfCast = true,
         messages = {
@@ -4582,9 +4312,8 @@ RPProc_SeedData = {
             "I summon you, spirits of the storm, grant me your protection!",
         },
     },
-    ["Earth Shock"] = {
+    ["Earth Shock@Shaman#En"] = {
         cat = "Shaman",
-        lang = "En",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -4596,9 +4325,8 @@ RPProc_SeedData = {
             "I summon you, spirits of the earth, act through my hand!",
         },
     },
-    ["Far Sight"] = {
+    ["Far Sight@Shaman#En"] = {
         cat = "Shaman",
-        lang = "En",
         chance = 60,
         selfCast = true,
         messages = {
@@ -4608,9 +4336,8 @@ RPProc_SeedData = {
             "Spirits, show me what lies hidden!",
         },
     },
-    ["Flame Shock"] = {
+    ["Flame Shock@Shaman#En"] = {
         cat = "Shaman",
-        lang = "En",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -4622,9 +4349,8 @@ RPProc_SeedData = {
             "I summon you, spirits of the flame, act through my hand!",
         },
     },
-    ["Frost Shock"] = {
+    ["Frost Shock@Shaman#En"] = {
         cat = "Shaman",
-        lang = "En",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -4636,9 +4362,8 @@ RPProc_SeedData = {
             "I summon you, spirits of the mountains, act through my hand!",
         },
     },
-    ["Ghost Wolf"] = {
+    ["Ghost Wolf@Shaman#En"] = {
         cat = "Shaman",
-        lang = "En",
         chance = 30,
         selfCast = true,
         messages = {
@@ -4647,9 +4372,8 @@ RPProc_SeedData = {
             "I call upon you, great wolf, lend me your strength!",
         },
     },
-    ["Ancestral Spirit"] = {
+    ["Ancestral Spirit@Shaman#En"] = {
         cat = "Shaman",
-        lang = "En",
         chance = 60,
         selfCast = false,
         mode = "friend",
@@ -4662,9 +4386,8 @@ RPProc_SeedData = {
             "Ancestors, grant {ziel} new life!"
         },
     },
-    ["Lesser Healing Wave"] = {
+    ["Lesser Healing Wave@Shaman#En"] = {
         cat = "Shaman",
-        lang = "En",
         chance = 10,
         selfCast = false,
         mode = "friend",
@@ -4677,9 +4400,8 @@ RPProc_SeedData = {
             "Hear my prayer, spirits of the river, grant {ziel} healing.",
         },
     },
-    ["Cure Disease"] = {
+    ["Cure Disease@Shaman#En"] = {
         cat = "Shaman",
-        lang = "En",
         chance = 10,
         selfCast = false,
         mode = "friend",
@@ -4694,9 +4416,8 @@ RPProc_SeedData = {
             "Hear me, spirits of the waters, and wash sickness and suffering from {ziel}'s body.",
         },
     },
-    ["Chain Lightning"] = {
+    ["Chain Lightning@Shaman#En"] = {
         cat = "Shaman",
-        lang = "En",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -4708,9 +4429,8 @@ RPProc_SeedData = {
             "I summon you, spirits of the storm, act through my hand!",
         },
     },
-    ["Purge"] = {
+    ["Purge@Shaman#En"] = {
         cat = "Shaman",
-        lang = "En",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -4719,9 +4439,8 @@ RPProc_SeedData = {
             "Spirits of the waters, cleanse {ziel} of dark influences.",
         },
     },
-    ["Call of the Elements"] = {
+    ["Call of the Elements@Shaman#En"] = {
         cat = "Shaman",
-        lang = "En",
         chance = 10,
         selfCast = false,
         mode = "friend",
@@ -4732,9 +4451,8 @@ RPProc_SeedData = {
             "Elements and spirits, hear my call!",
         },
     },
-    ["Healing Wave"] = {
+    ["Healing Wave@Shaman#En"] = {
         cat = "Shaman",
-        lang = "En",
         chance = 10,
         selfCast = false,
         mode = "friend",
@@ -4747,9 +4465,8 @@ RPProc_SeedData = {
             "Hear my prayer, spirits of the seas, grant {ziel} healing.",
         },
     },
-    ["Cure Poison"] = {
+    ["Cure Poison@Shaman#En"] = {
         cat = "Shaman",
-        lang = "En",
         chance = 10,
         selfCast = false,
         mode = "friend",
@@ -4760,9 +4477,8 @@ RPProc_SeedData = {
             "Hear my call, spirits of the waters, and drive poison and death from {ziel}'s body.",
         },
     },
-    ["Rockbiter Weapon"] = {
+    ["Rockbiter Weapon@Shaman#En"] = {
         cat = "Shaman",
-        lang = "En",
         chance = 35,
         selfCast = true,
         messages = {
@@ -4770,9 +4486,8 @@ RPProc_SeedData = {
             "Spirits of the earth, fill this weapon with your might!",
         },
     },
-    ["Flametongue Weapon"] = {
+    ["Flametongue Weapon@Shaman#En"] = {
         cat = "Shaman",
-        lang = "En",
         chance = 35,
         selfCast = true,
         messages = {
@@ -4780,9 +4495,8 @@ RPProc_SeedData = {
             "Spirits of the flame, fill this weapon with your might!",
         },
     },
-    ["Windfury Weapon"] = {
+    ["Windfury Weapon@Shaman#En"] = {
         cat = "Shaman",
-        lang = "En",
         chance = 35,
         selfCast = true,
         messages = {
@@ -4790,9 +4504,8 @@ RPProc_SeedData = {
             "Spirits of the winds, fill this weapon with your might!",
         },
     },
-    ["Frostbrand Weapon"] = {
+    ["Frostbrand Weapon@Shaman#En"] = {
         cat = "Shaman",
-        lang = "En",
         chance = 35,
         selfCast = true,
         messages = {
@@ -4800,9 +4513,8 @@ RPProc_SeedData = {
             "Spirits of the mountains, fill this weapon with your might!",
         },
     },
-    ["Water Breathing"] = {
+    ["Water Breathing@Shaman#En"] = {
         cat = "Shaman",
-        lang = "En",
         chance = 10,
         selfCast = false,
         mode = "friend",
@@ -4813,9 +4525,8 @@ RPProc_SeedData = {
             "Hear my call, spirits of the waters, grant {ziel} your favor.",
         },
     },
-    ["Water Shield"] = {
+    ["Water Shield@Shaman#En"] = {
         cat = "Shaman",
-        lang = "En",
         chance = 5,
         selfCast = true,
         messages = {
@@ -4824,9 +4535,8 @@ RPProc_SeedData = {
             "Spirits of the waters, grant me strength!",
         },
     },
-    ["Water Walking"] = {
+    ["Water Walking@Shaman#En"] = {
         cat = "Shaman",
-        lang = "En",
         chance = 45,
         selfCast = false,
         mode = "friend",
@@ -4836,9 +4546,8 @@ RPProc_SeedData = {
     },
 
     -- << Rogue >> EN
-    ["Eviscerate"] = {
+    ["Eviscerate@Rogue#En"] = {
         cat = "Rogue",
-        lang = "En",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -4860,9 +4569,8 @@ RPProc_SeedData = {
             "Azgalada' maev ashjrethul', {ziel}.",
         },
     },
-    ["Rupture"] = {
+    ["Rupture@Rogue#En"] = {
         cat = "Rogue",
-        lang = "En",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -4874,9 +4582,8 @@ RPProc_SeedData = {
             "I'll let you bleed dry, {ziel}!",
         },
     },
-    ["Evasion"] = {
+    ["Evasion@Rogue#En"] = {
         cat = "Rogue",
-        lang = "En",
         chance = 65,
         selfCast = false,
         mode = "enemy",
@@ -4897,9 +4604,8 @@ RPProc_SeedData = {
             "Ante orah zar, moda 'me mishunadare Kirasath!",
         },
     },
-    ["Garrote"] = {
+    ["Garrote@Rogue#En"] = {
         cat = "Rogue",
-        lang = "En",
         chance = 35,
         selfCast = false,
         mode = "enemy",
@@ -4909,9 +4615,8 @@ RPProc_SeedData = {
             "Amanalar maev Arakalada, {ziel}!",
         },
     },
-    ["Sinister Strike"] = {
+    ["Sinister Strike@Rogue#En"] = {
         cat = "Rogue",
-        lang = "En",
         chance = 5,
         selfCast = false,
         mode = "enemy",
@@ -4929,9 +4634,8 @@ RPProc_SeedData = {
             "Kieldaz maev ul Modas'!",
         },
     },
-    ["Feint"] = {
+    ["Feint@Rogue#En"] = {
         cat = "Rogue",
-        lang = "En",
         chance = 15,
         selfCast = false,
         mode = "enemy",
@@ -4950,9 +4654,8 @@ RPProc_SeedData = {
             "Innocent until proven otherwise!",
         },
     },
-    ["Ambush"] = {
+    ["Ambush@Rogue#En"] = {
         cat = "Rogue",
-        lang = "En",
         chance = 35,
         selfCast = false,
         mode = "enemy",
@@ -4965,9 +4668,19 @@ RPProc_SeedData = {
             "Alar ul amanare, {ziel}!",
         },
     },
-    ["Gouge"] = {
+    ["Cheap Shot@Rogue#En"] = {
         cat = "Rogue",
-        lang = "En",
+        chance = 15,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Cheap, me know!",
+            "That's how ya do it!",
+            "Didn't see that one coming, did ya?!",
+        },
+    },
+    ["Gouge@Rogue#En"] = {
+        cat = "Rogue",
         chance = 45,
         selfCast = false,
         mode = "enemy",
@@ -4984,9 +4697,8 @@ RPProc_SeedData = {
             "Ooh, that will hurt when he wakes up later.",
         },
     },
-    ["Backstab"] = {
+    ["Backstab@Rogue#En"] = {
         cat = "Rogue",
-        lang = "En",
         chance = 10,
         selfCast = false,
         mode = "enemy",
@@ -5001,9 +4713,8 @@ RPProc_SeedData = {
             "Right there! ..where it hurts the most.",
         },
     },
-    ["Expose Armor"] = {
+    ["Expose Armor@Rogue#En"] = {
         cat = "Rogue",
-        lang = "En",
         chance = 35,
         selfCast = false,
         mode = "enemy",
@@ -5014,9 +4725,8 @@ RPProc_SeedData = {
             "I'll take you apart, piece by piece!",
         },
     },
-    ["Kidney Shot"] = {
+    ["Kidney Shot@Rogue#En"] = {
         cat = "Rogue",
-        lang = "En",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -5037,9 +4747,8 @@ RPProc_SeedData = {
             "Right on the twelve.",
         },
     },
-    ["Sprint"] = {
+    ["Sprint@Rogue#En"] = {
         cat = "Rogue",
-        lang = "En",
         chance = 35,
         selfCast = true,
         messages = {
@@ -5052,9 +4761,8 @@ RPProc_SeedData = {
             "The road is long, and I won't get any younger.",
         },
     },
-    ["Kick"] = {
+    ["Kick@Rogue#En"] = {
         cat = "Rogue",
-        lang = "En",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -5075,9 +4783,8 @@ RPProc_SeedData = {
             "I'll spell you a ring around your eyes!",
         },
     },
-    ["Stealth"] = {
+    ["Stealth@Rogue#En"] = {
         cat = "Rogue",
-        lang = "En",
         chance = 25,
         selfCast = true,
         messages = {
@@ -5087,9 +4794,8 @@ RPProc_SeedData = {
             "Psssst.",
         },
     },
-    ["Riposte"] = {
+    ["Riposte@Rogue#En"] = {
         cat = "Rogue",
-        lang = "En",
         chance = 35,
         selfCast = false,
         mode = "enemy",
@@ -5098,9 +4804,8 @@ RPProc_SeedData = {
             "Next try!",
         },
     },
-    ["Sharpen Blade"] = {
+    ["Sharpen Blade@Rogue#En"] = {
         cat = "Rogue",
-        lang = "En",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -5113,9 +4818,8 @@ RPProc_SeedData = {
             "Didn't see that one coming, did ya, {ziel}?!",
         },
     },
-    ["Slice and Dice"] = {
+    ["Slice and Dice@Rogue#En"] = {
         cat = "Rogue",
-        lang = "En",
         chance = 25,
         selfCast = false,
         mode = "enemy",
@@ -5127,9 +4831,8 @@ RPProc_SeedData = {
             "Stir-fry tonight, and you're invited, {ziel}!",
         },
     },
-    ["Vanish"] = {
+    ["Vanish@Rogue#En"] = {
         cat = "Rogue",
-        lang = "En",
         chance = 25,
         selfCast = true,
         messages = {

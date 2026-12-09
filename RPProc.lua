@@ -42,12 +42,11 @@
          DualMode (2.9.5): a set with a messagesEnemy field picks from
          that pool when the target is hostile, from messages otherwise.
          One macro, one set, two moods - e.g. Magiebannung.
-      6. Class sets (since 2.9.4): if two classes share a spell name
-         (e.g. "Krankheit heilen" for priest AND shaman), the
-         class-specific set in the data file gets the suffix
-         "#Classname" (["Krankheit heilen#Priester"]). At proc time
-         the engine picks the set of YOUR class and falls back to the
-         shared set otherwise.
+      6. KEY GRAMMAR (since 2.9.19, decision 347): every set key is
+         "Name@Classname#Language". Duplicate spell names (Riposte in
+         DE/EN, "Krankheit heilen" for priest AND shaman) are simply
+         distinct keys. Macros call RPProc with the BARE name; the
+         engine resolves class and language internally.
 
     STORAGE (since 2.0):
       - Sets + settings live in the SavedVariables (RPProcDB), which
@@ -97,7 +96,7 @@
       /rpp langtest 5          -- test a language ID: sends SAY in that language
 =========================================================================]]--
 
-RPProc_Version = "2.9.18-EmotesKey" -- /run print(RPProc_Version) to check
+RPProc_Version = "2.9.19-KeyGrammar" -- /run print(RPProc_Version) to check
 -- Data file: /run print(RPProc_DataVersion) shows the seed version
 
 ---------------------------------------------------------------------
@@ -169,10 +168,10 @@ function RPProc_T(key)
     return key
 end
 
--- 2.9.18: language TAG for set lang flags ("De"/"En"/"Fr"/"Es").
+-- 2.9.19: language TAG ("De"/"En"/"Fr"/"Es") = the #Language part of the key grammar (347).
 -- Same fallback chain as RPProc_T (explicit uiLang -> detected -> en).
--- The UI filter and NewSet use this; whisper mode appends it to the
--- "Emotes#" key.
+-- The UI filter and NewSet use this; the key grammar appends it
+-- as the #Language part of every new set key (347).
 function RPProc_LangTag()
     local cfg = RPProcDB and RPProcDB.config
     local lang = (cfg and (cfg.uiLang or cfg.uiLangDetected)) or "en"
@@ -306,18 +305,59 @@ local function RPProc_MigrateCats(sets)
 end
 RPProc_MigrateCats(RPProcDB.sets)
 
--- 2.9.18: idempotent lang-flag migration: every set WITHOUT a lang
--- flag gets the CURRENT UI language tag (own legacy sets -> "De" on
--- a German setup, per decision 339). Seed sets carry their flag from
--- the data file; reseeded sets keep it. nil stays the safety net.
-local function RPProc_TagUntaggedSets(sets)
+-- 2.9.19 KEY GRAMMAR MIGRATION (decision 347, replaces the 2.9.18
+-- lang-flag migration): every set key becomes
+-- "Name@Classname#Language". Legacy keys are rewritten in place:
+-- naked names, old 2.9.4 "#Classname" class suffixes, old
+-- "Emotes#De"/"Emotes#En" whisper pools (-> "Whisper Emotes@..."),
+-- and sets still carrying a 2.9.18 lang flag (the flag is removed;
+-- the key carries the language now). Idempotent: keys with "@" are
+-- never touched again.
+local RPProc_CLASS_LOCALE_NAMES = {
+    WARRIOR  = { "Krieger", "Warrior", "Guerrier", "Guerrero" },
+    PALADIN  = { "Paladin", "Paladín" },
+    HUNTER   = { "Jäger", "Hunter", "Chasseur", "Cazador" },
+    ROGUE    = { "Schurke", "Rogue", "Voleur", "Pícaro" },
+    PRIEST   = { "Priester", "Priest", "Prêtre", "Sacerdote" },
+    SHAMAN   = { "Schamane", "Shaman", "Chaman", "Chamán" },
+    MAGE     = { "Magier", "Mage", "Mago" },
+    WARLOCK  = { "Hexenmeister", "Warlock", "Démoniste", "Brujo" },
+    DRUID    = { "Druide", "Druid", "Druide", "Druida" },
+}
+local RPProc_MIG_LANGS = { De = true, En = true, Fr = true, Es = true }
+local RPProc_MIG_CLASSES = {}
+for token, names in pairs(RPProc_CLASS_LOCALE_NAMES) do
+    local cat = string.upper(string.sub(token, 1, 1)) .. string.lower(string.sub(token, 2))
+    RPProc_MIG_CLASSES[token] = cat
+    RPProc_MIG_CLASSES[cat] = cat
+    for _, n in ipairs(names) do RPProc_MIG_CLASSES[n] = cat end
+end
+local function RPProc_MigrateKeys(sets)
     if type(sets) ~= "table" then return end
-    local tag = RPProc_LangTag()
-    for _, s in pairs(sets) do
-        if type(s) == "table" and s.lang == nil then s.lang = tag end
+    local renames = {}
+    for k, s in pairs(sets) do
+        if type(s) == "table" and not string.find(k, "@", 1, true) then
+            local base, suf = string.match(k, "^(.-)#([^#]+)$")
+            local cls, lang
+            if suf then
+                if RPProc_MIG_LANGS[suf] then lang = suf
+                elseif RPProc_MIG_CLASSES[suf] then cls = RPProc_MIG_CLASSES[suf] end
+            end
+            lang = lang or s.lang or RPProc_LangTag()
+            cls = cls or RPProc_MIG_CLASSES[s.cat or ""] or s.cat or "General"
+            if base == nil then base = k end
+            if base == "Emotes" then base = "Whisper Emotes" end
+            s.lang = nil
+            local nk = base .. "@" .. cls .. "#" .. lang
+            if nk ~= k then renames[#renames + 1] = { k, nk } end
+        end
+    end
+    for _, r in ipairs(renames) do
+        if sets[r[2]] == nil then sets[r[2]] = sets[r[1]] end
+        sets[r[1]] = nil
     end
 end
-RPProc_TagUntaggedSets(RPProcDB.sets)
+RPProc_MigrateKeys(RPProcDB.sets)
 
 -- All runtime access goes to the database.
 local RPProc_Sets = RPProcDB.sets
@@ -359,10 +399,10 @@ RPProc_SyncFrame:SetScript("OnEvent", function()
         RPProc_MigrateCats(RPProc_Sets)
         RPProc_Debug("SV re-sync: runtime references moved to client table")
     end
-    -- 2.9.18: lang-flag migration on the live table (idempotent;
-    -- runs after the language re-detection above so the tag matches
-    -- the CURRENT session language for yet untagged sets)
-    RPProc_TagUntaggedSets(RPProc_Sets)
+    -- 2.9.19: key-grammar migration on the live table (idempotent;
+    -- runs after the language re-detection above so a missing
+    -- language part matches the CURRENT session language)
+    RPProc_MigrateKeys(RPProc_Sets)
 end)
 
 ---------------------------------------------------------------------
@@ -371,51 +411,63 @@ end)
 
 local lastSay = 0
 
--- SET RESOLUTION WITH CLASS SUFFIX (2.9.4): two classes can share a
--- spell name (e.g. "Krankheit heilen" for priest AND shaman). In the
--- data file the class-specific set is then named
---     ["Spellname#Classname"] = { ... }
--- ("#Priester", "#Schamane" ... like the cat fields; alternatively
--- the English class token "#PRIEST"). Macros call RPProc as always
--- with the BARE spell name. The engine first checks the set of YOUR
--- OWN class and otherwise falls back to the shared set. This way
--- every character speaks in their own voice even though the client
--- spell name is identical.
--- 2.9.13: multi-locale class names. The "#Classname" suffix in a set
--- key is CLIENT-LOCALIZED (a French client writes "#Prêtre"). To
--- resolve the class set on any client we check ALL known names of
--- the player's class, not just the localized name of this client.
-local RPProc_CLASS_LOCALE_NAMES = {
-    WARRIOR  = { "Krieger", "Warrior", "Guerrier", "Guerrero" },
-    PALADIN  = { "Paladin", "Paladín" },
-    HUNTER   = { "Jäger", "Hunter", "Chasseur", "Cazador" },
-    ROGUE    = { "Schurke", "Rogue", "Voleur", "Pícaro" },
-    PRIEST   = { "Priester", "Priest", "Prêtre", "Sacerdote" },
-    SHAMAN   = { "Schamane", "Shaman", "Chaman", "Chamán" },
-    MAGE     = { "Magier", "Mage", "Mago" },
-    WARLOCK  = { "Hexenmeister", "Warlock", "Démoniste", "Brujo" },
-    DRUID    = { "Druide", "Druid", "Druide", "Druida" },
-}
-local function RPProc_ResolveSet(setName)
-    local set = RPProc_Sets[setName]
+---------------------------------------------------------------------
+-- 2.9.19 KEY GRAMMAR RESOLUTION (decision 347): set keys are
+-- "Name@Classname#Language". Macros, /rpp and proc triggers always
+-- call the BARE skill name; this cascade finds the right key:
+--   1. exact key (full grammar key or a naked user set)
+--   2. player-class variants: Name@Class#Lang
+--   3. class-less variants: Name#Lang
+-- Language order: UI tag first, then "En", then the rest (FR/ES
+-- ready). For spell names that are identical across languages
+-- ("Riposte") the UI language decides - the combat log name cannot
+-- tell the languages apart (it is identical by definition).
+-- Class candidates: the English cat token ("Priest"), the localized
+-- class name and all locale names (2.9.13 multi-locale heritage).
+---------------------------------------------------------------------
+function RPProc_ResolveKey(setName)
+    if setName == nil then return nil end
+    if RPProc_Sets[setName] then return setName end
+    local langs = {}
+    local t = RPProc_LangTag()
+    if t then table.insert(langs, t) end
+    table.insert(langs, "En")
+    for _, l in ipairs({ "De", "Fr", "Es" }) do
+        if l ~= t then table.insert(langs, l) end
+    end
+    local classCand = {}
     local locClass, classToken = UnitClass("player")
-    -- 1) exact class token ("PRIEST"), 2) localized class name,
-    --    3) all other locale names of the class (2.9.13)
-    local suffixes = {}
-    if classToken then table.insert(suffixes, classToken) end
-    if locClass then table.insert(suffixes, locClass) end
+    if classToken then
+        table.insert(classCand,
+            string.upper(string.sub(classToken, 1, 1)) .. string.lower(string.sub(classToken, 2)))
+    end
+    if locClass then table.insert(classCand, locClass) end
     if classToken and RPProc_CLASS_LOCALE_NAMES[classToken] then
         for _, n in ipairs(RPProc_CLASS_LOCALE_NAMES[classToken]) do
-            table.insert(suffixes, n)
+            table.insert(classCand, n)
         end
     end
-    for _, suffix in ipairs(suffixes) do
-        local classSet = RPProc_Sets[setName .. "#" .. suffix]
-        if classSet then
-            return classSet
+    -- 2.9.19: sets of OTHER classes are never resolved, but the
+    -- class-less "General" sets are (user sets live there; the
+    -- player's own class wins because it is checked first).
+    table.insert(classCand, "General")
+    for _, cls in ipairs(classCand) do
+        for _, l in ipairs(langs) do
+            local k = setName .. "@" .. cls .. "#" .. l
+            if RPProc_Sets[k] then return k end
         end
     end
-    return set
+    for _, l in ipairs(langs) do
+        local k = setName .. "#" .. l
+        if RPProc_Sets[k] then return k end
+    end
+    return nil
+end
+
+function RPProc_ResolveSet(setName)
+    local k = RPProc_ResolveKey(setName)
+    if k then return RPProc_Sets[k] end
+    return nil
 end
 
 local function RPProc_Impl(setName, chance, forceUnit, channel, language)
@@ -618,10 +670,10 @@ local function RPProc_Impl(setName, chance, forceUnit, channel, language)
     --     line from the language-tagged emote pool goes out via the
     --     EMOTE channel (chat window only, no speech bubble). Override
     --     principle: one set, all classes, all situations.
-    --     2.9.18: "Emotes#De"/"Emotes#En" per current UI language
-    --     (339), fallback "Emotes#En" if the tagged pool is missing.
+    --     2.9.19: "Whisper Emotes@General#De"/"...#En" via the key
+    --     grammar resolver (347); falls back to #En internally.
     if RPProc_Global.whisper then
-        local eset = RPProc_Sets["Emotes#" .. RPProc_LangTag()] or RPProc_Sets["Emotes#En"]
+        local eset = RPProc_ResolveSet("Whisper Emotes")
         if eset and eset.messages and table.getn(eset.messages) > 0 then
             lastSay = now
             local en = table.getn(eset.messages)
@@ -797,6 +849,10 @@ local function RPProc_EditHandler(args)
     if sub == "add" then
         local setName = string.match(rest, '^"([^"]+)"$') or (rest ~= "" and rest or nil)
         if not setName or setName == "" then RPProc_Msg('Usage: /rpp add "SetName"'); return true end
+        -- 2.9.19: "@" and "#" are reserved by the key grammar (347)
+        if string.find(setName, "@", 1, true) or string.find(setName, "#", 1, true) then
+            RPProc_Msg("Set names must not contain \"@\" or \"#\" (key grammar, 347)"); return true
+        end
         if RPProc_Sets[setName] then RPProc_Msg("Set already exists: \"" .. setName .. "\""); return true end
         RPProc_Sets[setName] = { chance = 15, messages = {} }
         RPProc_Msg("Set created: \"" .. setName .. "\" (chance 15). Lines: /rpp addmsg \"" .. setName .. "\" <text>")
@@ -805,15 +861,17 @@ local function RPProc_EditHandler(args)
 
     if sub == "del" or sub == "delete" then
         local setName = string.match(rest, '^"([^"]+)"$') or rest
-        if not RPProc_Sets[setName] then RPProc_Msg("Set not found: " .. tostring(setName)); return true end
-        RPProc_Sets[setName] = nil
-        RPProc_Msg("Set deleted: \"" .. setName .. "\" (saved on logout)")
+        -- 2.9.19: resolve the bare name via the key grammar (347)
+        local key = RPProc_ResolveKey(setName)
+        if not key then RPProc_Msg("Set not found: " .. tostring(setName)); return true end
+        RPProc_Sets[key] = nil
+        RPProc_Msg("Set deleted: \"" .. tostring(setName) .. "\" (saved on logout)")
         return true
     end
 
     if sub == "addmsg" then
         local setName, msg = RPProc_SplitName(rest)
-        local set = setName and RPProc_Sets[setName]
+        local set = setName and RPProc_ResolveSet(setName)
         if not set then RPProc_Msg('Usage: /rpp addmsg "SetName" <line text with {ziel}/{name}/{me}>'); return true end
         if msg == "" then RPProc_Msg("Empty line, nothing added"); return true end
         table.insert(set.messages, msg)
@@ -823,7 +881,7 @@ local function RPProc_EditHandler(args)
 
     if sub == "delmsg" then
         local setName, idxStr = RPProc_SplitName(rest)
-        local set = setName and RPProc_Sets[setName]
+        local set = setName and RPProc_ResolveSet(setName)
         local idx = tonumber(idxStr)
         if not set or not idx then RPProc_Msg('Usage: /rpp delmsg "SetName" <no.> (numbers via /rpp show)'); return true end
         if idx < 1 or idx > table.getn(set.messages) then
@@ -837,7 +895,7 @@ local function RPProc_EditHandler(args)
 
     if sub == "chance" then
         local setName, numStr = RPProc_SplitName(rest)
-        local set = setName and RPProc_Sets[setName]
+        local set = setName and RPProc_ResolveSet(setName)
         local num = tonumber(numStr)
         if not set or not num then RPProc_Msg('Usage: /rpp chance "SetName" 0-100'); return true end
         set.chance = num
@@ -847,7 +905,7 @@ local function RPProc_EditHandler(args)
 
     if sub == "opt" then
         local setName, kv = RPProc_SplitName(rest)
-        local set = setName and RPProc_Sets[setName]
+        local set = setName and RPProc_ResolveSet(setName)
         local key, val = string.match(kv, '^(%S+)=(.*)$')
         if not set or not key then
             RPProc_Msg('Usage: /rpp opt "SetName" key=value | keys: chance mode selfCast channel language petRequired petForbidden allowDead spell')

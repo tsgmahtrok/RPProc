@@ -63,7 +63,7 @@ local SETS_PER_PAGE = 14
 local MSGS_PER_PAGE = 7
 
 -- Font objects with fallback (in case one is missing on the client)
-RPProcUI_VERSION = "2.18.65-LangFilter"
+RPProcUI_VERSION = "2.18.66-KeyGrammar"
 
 -- 2.18.17 M0.7: localized UI texts (engine 2.9.14 RPProc_T with
 -- fallback chain lang -> en -> key). RPProc.lua loads first (toc).
@@ -231,21 +231,34 @@ local function CatFromLabel(label, catList)
 end
 
 ---------------------------------------------------------------------
--- 2.18.65 LangFilter (decision 339): the set list is HARD-coupled
--- to the active UI language. A set is visible if its lang flag
--- matches RPProc_LangTag() or if it has no flag (safety net so
--- nothing ever disappears). No "all languages" toggle by design.
+-- 2.18.66 KEY GRAMMAR (engine 2.9.19, decision 347): set keys are
+-- "Name@Classname#Language". The language part decides visibility;
+-- keys without a #Language part (naked user sets) stay visible in
+-- every UI language (safety net so nothing ever disappears).
+-- No "all languages" toggle by design.
 ---------------------------------------------------------------------
+-- Display name for a key: everything from the first "@" or "#"
+-- onwards is stripped - the user never sees the grammar suffixes.
+local function DisplayName(key)
+    local n = string.match(key or "", "^([^@#]+)")
+    if n == nil or n == "" then return key end
+    return n
+end
+
 local function LangVisible(name)
     local s = SETS[name]
     if not s then return false end
-    return s.lang == nil or s.lang == RPProc_LangTag()
+    -- 2.18.66: language from the KEY (#Lang part, engine 347); the
+    -- old s.lang flag only matters for pre-migration leftovers.
+    local tag = string.match(name, "#([%a]+)$")
+    if not tag then tag = s.lang end
+    return tag == nil or tag == RPProc_LangTag()
 end
 
 local function SortedSetNames()
     local keys = {}
     for k in pairs(SETS) do
-        -- 2.18.65: only sets of the active UI language (or without flag)
+        -- 2.18.66: only sets of the active UI language (key grammar)
         if LangVisible(k) then table.insert(keys, k) end
     end
     table.sort(keys, function(a, b)
@@ -255,6 +268,10 @@ local function SortedSetNames()
             if cb == "General" then return false end
             return ca < cb
         end
+        -- 2.18.66: sort by DISPLAY name (suffix stripped), full key
+        -- as tie-breaker so "Riposte#De"/"Riposte#En" stay stable
+        local da, db = DisplayName(a), DisplayName(b)
+        if da ~= db then return da < db end
         return a < b
     end)
     return keys
@@ -262,7 +279,7 @@ end
 
 local function SetCount()
     local n = 0
-    -- 2.18.65: counts only sets visible in the active language
+    -- 2.18.66: counts only sets visible in the active language
     for k in pairs(SETS) do
         if LangVisible(k) then n = n + 1 end
     end
@@ -482,8 +499,9 @@ local function RefreshSetList()
             local set = SETS[key]
             -- Name-only display: chance/line count live in the detail
             -- view, the category is signaled by the filter. Keeps the
-            -- row calm.
-            row:SetText(key)
+            -- row calm. 2.18.66: display name (grammar suffixes
+            -- stripped - the user never sees @/# parts).
+            row:SetText(DisplayName(key))
             row.key = key
             row:Show()
             -- 2.18.1: class tint of the set row (eyedropper palette).
@@ -620,7 +638,7 @@ local function RefreshDetail()
         widgets.delBtn:Hide()
         return
     end
-    widgets.setNameLbl:SetText(selectedSet)
+    widgets.setNameLbl:SetText(DisplayName(selectedSet))
     widgets.chanceLbl:SetText((set.chance or 15) .. "%")
     widgets.modeBtn:Show()
     widgets.channelBtn:Show()
@@ -654,7 +672,9 @@ local function RefreshDetail()
         return (on and "|cff00ff00[x]|r " or "|cffff6666[ ]|r ") .. label
     end
     if not widgets.macroBox:HasFocus() then
-        widgets.macroBox:SetText('/run RPProc("' .. selectedSet .. '")')
+        -- 2.18.66: macro uses the BARE name (the engine resolves the
+        -- key grammar internally, decision 347)
+        widgets.macroBox:SetText('/run RPProc("' .. DisplayName(selectedSet) .. '")')
     end
     widgets.tglSelfCast:SetText(TglText(set.selfCast == true, T("tgl_self")))
     widgets.tglAllowSelf:SetText(TglText(set.allowSelf == true, T("tgl_allow_self")))
@@ -667,7 +687,7 @@ local function RefreshDetail()
         if set.spell == false then
             widgets.spellBox:SetText("false")
         elseif set.spell == nil then
-            widgets.spellBox:SetText(selectedSet or "")
+            widgets.spellBox:SetText(DisplayName(selectedSet))
         else
             widgets.spellBox:SetText(set.spell)
         end
@@ -740,18 +760,35 @@ end
 local function NewSet()
     local name = Trim(widgets.newSetBox:GetText())
     if name == "" then Msg(T("msg_enter_name")) return end
-    if SETS[name] then Msg(string.format(T("msg_set_exists"), name)) return end
+    -- 2.18.66 KEY GRAMMAR (decision 347): "@" and "#" are reserved
+    -- engine suffixes, the name would break the key.
+    if string.find(name, "@", 1, true) or string.find(name, "#", 1, true) then
+        Msg(T("msg_name_invalid"))
+        return
+    end
     -- 2.18.7: if a class filter is active (e.g. rogue), the new set
     -- inherits that category as a preset (user request).
     -- Without a filter: General as before.
-    SETS[name] = { chance = 15, messages = {}, cat = catFilter or "General", lang = RPProc_LangTag() }
+    -- 2.18.66: the engine key gets @cat and the CURRENT UI language
+    -- appended automatically (decision 347) - the user types the bare
+    -- name, the grammar is invisible machinery.
+    local cat = catFilter or "General"
+    local key = name .. "@" .. cat .. "#" .. RPProc_LangTag()
+    if SETS[key] then Msg(string.format(T("msg_set_exists"), name)) return end
+    -- Dup check against the resolution: a seed set with the same
+    -- bare name + category + language would shadow the new set.
+    if RPProc_ResolveKey and RPProc_ResolveKey(name) then
+        Msg(string.format(T("msg_set_exists"), name))
+        return
+    end
+    SETS[key] = { chance = 15, messages = {}, cat = cat }
     widgets.newSetBox:SetText("")
-    selectedSet = name
+    selectedSet = key
     selectedMsg = nil
     -- 2.18.14: jump to the page of the new set (not blindly to the
     -- last one) so it is immediately visible AND selected
     msgPage = 1
-    setPage = PageOfSet(name) or math.ceil(SetCount() / SETS_PER_PAGE)
+    setPage = PageOfSet(key) or math.ceil(SetCount() / SETS_PER_PAGE)
     RefreshAll()
     Msg(string.format(T("msg_set_created"), name) .. (catFilter and (" (" .. catFilter .. ")") or ""))
     -- 2.18.8: vanilla clients do NOT save SavedVariables on
@@ -763,7 +800,7 @@ end
 local function DeleteSet()
     if not selectedSet then return end
     SETS[selectedSet] = nil
-    Msg(string.format(T("msg_set_deleted"), selectedSet))
+    Msg(string.format(T("msg_set_deleted"), DisplayName(selectedSet)))
     selectedSet = nil
     selectedMsg = nil
     setPage = Clamp(setPage, 1, math.max(1, math.ceil(SetCount() / SETS_PER_PAGE)))
@@ -1225,7 +1262,7 @@ local function BuildFrame()
 
     -- 2.12.7: whisper mode toggle (engine 2.9.9): sits between Debug
     -- and Addon. ON = instead of the line, procs play a line from the
-    -- language-tagged emote pool ("Emotes#De"/"Emotes#En", engine
+    -- language-tagged emote pool ("Whisper Emotes@General#De"/"...#En", engine
     -- 2.9.18) via the EMOTE channel (chat window only, no speech
     -- bubble) - RP muted instead of silent.
     widgets.whisperBtn = MakeButton(frame, T("whisper") .. ": " .. T("on"), 92, 739, -40, function()
