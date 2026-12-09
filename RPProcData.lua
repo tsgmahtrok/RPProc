@@ -2589,13 +2589,13 @@ RPProc_SeedData = {
     },
     ["Verstohlenheit@Rogue#De"] = {
         cat = "Rogue",
-        chance = 25,
+        chance = 90,
         selfCast = true,
+        emoteOnly = true,
         messages = {
-            "Pssst! Keen Wort. Sch'bin gar nich' da.",
-            "Jetz' siehste mich, un' jetz' nich.",
-            "Nich' g'sehn, nich' g'hört, nich' b'zahlt.",
-            "Psssst.",
+            "Zeit zu verschwinden.",
+            "Bin dann mal wech.",
+            "Un' schüß.",
         },
     },
     ["Verschwinden@Rogue#De"] = {
