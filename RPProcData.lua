@@ -1107,6 +1107,16 @@ RPProc_SeedData = {
             "Je'n heldenhafteren Stoß gesehen als den hier, {ziel}?",
         },
     },
+    ["Hinrichten@Warrior#De"] = {
+        cat = "Warrior",
+        chance = 10,
+        selfCast = false,
+        excludeAnimals = true,
+        messages = {
+            "Stirb, {ziel}!",
+            "Das's dein Ende, {ziel}!",
+        },
+    },
     ["Kniesehne@Warrior#De"] = {
         cat = "Warrior",
         chance = 10,
@@ -3242,6 +3252,16 @@ RPProc_SeedData = {
             "I am a Bronzebeard of Ironforge!",
             "The shorter the legs, the greater the fury!",
             "I hold the line, for Magni and the Bronzebeards!",
+        },
+    },
+    ["Execute@Warrior#En"] = {
+        cat = "Warrior",
+        chance = 10,
+        selfCast = false,
+        excludeAnimals = true,
+        messages = {
+            "Die, {ziel}!",
+            "That's de end for ya, {ziel}!",
         },
     },
     ["Thunder Clap@Warrior#En"] = {
