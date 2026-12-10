@@ -34,7 +34,7 @@
     UI language. The language flag (339) is GONE - the key carries it.
 =========================================================================]]--
 
-RPProc_DataVersion = "2026-12-09a" -- /run print(RPProc_DataVersion) zum Pruefen
+RPProc_DataVersion = "2026-12-10a" -- /run print(RPProc_DataVersion) zum Pruefen
 
 --------------------------------------------------------------------------
 -- M0.7 UI TEXTS (2.9.14 / 2.18.17): localized texts for the editor UI.
