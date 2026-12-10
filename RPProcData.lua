@@ -584,7 +584,6 @@ RPProc_SeedData = {
         cat = "General",
         chance = 100,
         selfCast = true,
-        emoteOnly = true,
         messages = {
             "brabbelt unverständliche Laute vor sich hin.",
             "murmelt unausprechliche Silben.",
@@ -1317,14 +1316,29 @@ RPProc_SeedData = {
     },
 
     -- << Magier >>
+    ["Arkane Explosion@Mage#De"] = {
+        cat = "Mage",
+        chance = 15,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Detonare Omnium!",
+            "Ruina Arkaneum!",
+            "Explosio Magica!",
+            "Fractus Circulus!",
+            "Vis Arcanum, undique!",
+        },
+    },
     ["Arkane Geschosse@Mage#De"] = {
         cat = "Mage",
         chance = 15,
         selfCast = false,
         mode = "enemy",
         messages = {
-            "Salvo... Arkaneum, {ziel}!",
             "Salvo Arkaneum!",
+            "Salvo... Arkaneum, {ziel}!",
+            "Telum Arcanum, {ziel}!",
+            "Fluxus Telorum, {ziel}!",
         },
     },
     ["Arkane Intelligenz@Mage#De"] = {
@@ -1359,7 +1373,6 @@ RPProc_SeedData = {
             "Boltus Ignis!",
             "Du sollst brennen, Boltus Ignis!",
             "Du sollst brennen, {ziel} - Boltus Ignis!",
-            "Brenne, {ziel} - auf Gelehrtensprache: Boltus Ignis!",
         },
     },
     ["Feuerschlag@Mage#De"] = {
@@ -1371,7 +1384,6 @@ RPProc_SeedData = {
             "Ictus... Ignis, {ziel}!",
             "Ictus Ignis!",
             "Zu langsam, {ziel} - Ictus Ignis!",
-            "Der Meister schlägt zurück: Ictus Ignis!",
         },
     },
     ["Frostblitz@Mage#De"] = {
@@ -1383,6 +1395,7 @@ RPProc_SeedData = {
             "Boltus... Glacies, {ziel}!",
             "Boltus Glacies, {ziel}, hier kommt der Frost!",
             "Boltus Glacies!",
+            "Es wird frostig, Boltus Glacies!",
             "Erstarre - Boltus Glacies!",
             "Erstarre, {ziel} - Boltus Glacies!",
         },
@@ -2604,11 +2617,12 @@ RPProc_SeedData = {
         cat = "Rogue",
         chance = 90,
         selfCast = true,
-        emoteOnly = true,
+        channel = "EMOTE",
         messages = {
-            "Zeit zu verschwinden.",
-            "Bin dann mal wech.",
-            "Un' schüß.",
+            "verschwindet lautlos in den Schatten.",
+            "ist auf einmal nirgends mehr zu sehn.",
+            "wird eins mit der Umgebung.",
+            "tippt sich an die Kapuze und ist plötzlich weg.",
         },
     },
     ["Verschwinden@Rogue#De"] = {
@@ -2771,7 +2785,6 @@ RPProc_SeedData = {
         cat = "General",
         chance = 100,
         selfCast = true,
-        emoteOnly = true,
         messages = {
             "babbles unintelligible sounds to himself.",
             "murmurs unspeakable syllables.",
@@ -3515,14 +3528,29 @@ RPProc_SeedData = {
     },
 
     -- << Mage >> EN
+    ["Arcane Explosion@Mage#En"] = {
+        cat = "Mage",
+        chance = 15,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            "Detonare Omnium!",
+            "Ruina Arkaneum!",
+            "Explosio Magica!",
+            "Fractus Circulus!",
+            "Vis Arcanum, undique!",
+        },
+    },
     ["Arcane Missiles@Mage#En"] = {
         cat = "Mage",
         chance = 15,
         selfCast = false,
         mode = "enemy",
         messages = {
+            "Salvo Arkaneum!",
             "Salvo... Arcanum, {ziel}!",
-            "Salvo Arcanum!",
+            "Telum Arcanum, {ziel}!",
+            "Fluxus Telorum, {ziel}!",
         },
     },
     ["Arcane Intellect@Mage#En"] = {
@@ -4813,11 +4841,13 @@ RPProc_SeedData = {
         cat = "Rogue",
         chance = 25,
         selfCast = true,
+        channel = "EMOTE",
         messages = {
-            "Pssst! Not a word. I was never here.",
-            "Now you see me, now you don't.",
-            "Didn't see it, didn't hear it, didn't pay.",
-            "Psssst.",
+            "vanishes silently into the shadows.",
+            "is suddenly nowhere to be seen.",
+            "becomes one with the stone.",
+            "goes up in smoke, like pipe smoke.",
+            "tips his hood and is gone.",
         },
     },
     ["Riposte@Rogue#En"] = {
