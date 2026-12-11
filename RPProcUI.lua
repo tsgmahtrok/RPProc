@@ -64,7 +64,7 @@ local SETS_PER_PAGE = 14
 local MSGS_PER_PAGE = 6 -- 2.22.0: 7 -> 6, the freed row holds the line flag row
 
 -- Font objects with fallback (in case one is missing on the client)
-RPProcUI_VERSION = "2.25.2-Catalog3"
+RPProcUI_VERSION = "2.26.2-Catalog3"
 
 -- 2.18.17 M0.7: localized UI texts (engine 2.9.14 RPProc_T with
 -- fallback chain lang -> en -> key). RPProc.lua loads first (toc).
@@ -1432,6 +1432,8 @@ local function BuildFrame()
             DEFAULT_CHAT_FRAME:AddMessage("RPProcUI [error]: reseed not available, engine 2.9.7+ required")
             return
         end
+        -- 3.5.1: after an aborted logout the aliases can be nil
+        if RPProcDB.sets == nil and RPProc_Rebind then RPProc_Rebind() end
         local n = RPProc_Reseed()
         -- reset the view to the new data (instead of closing the UI)
         selectedSet = nil
@@ -1451,6 +1453,8 @@ local function BuildFrame()
             DEFAULT_CHAT_FRAME:AddMessage("RPProcUI [error]: reset not available, engine 2.9.7+ required")
             return
         end
+        -- 3.5.1: after an aborted logout the aliases can be nil
+        if RPProcDB.sets == nil and RPProc_Rebind then RPProc_Rebind() end
         -- clear IN PLACE (not RPProcDB.sets = {}): the UI's local SETS
         -- reference is only re-bound on login/reload (SVSync), replacing
         -- the table would leave the editor on the stale old one.
@@ -1464,6 +1468,25 @@ local function BuildFrame()
         DEFAULT_CHAT_FRAME:AddMessage("RPProc: sets reset: " .. n .. " seed sets loaded; own sets deleted; config kept.")
     end)
     AddTip(widgets.resetBtn, T("tip_reset"), T("tip_reset_body"), T("tip_reset_ex"))
+
+    -- 3.4.0 (engine): base file button (next to the [X] close button,
+    -- top right): switches which seed file (Alliance / Horde) THIS
+    -- character uses for first seeding, /rpp reseed and reset sets.
+    -- Same as '/rpp base horde|alliance'.
+    local BaseLabel = function()
+        if RPProc_GetBase() == "horde" then
+            return T("base") .. ": " .. T("base_horde")
+        end
+        return T("base") .. ": " .. T("base_alliance")
+    end
+    widgets.baseBtn = MakeButton(frame, BaseLabel(), 96, 779, -10, function()
+        RPProc_SetBase((RPProc_GetBase() == "horde") and "alliance" or "horde")
+        widgets.baseBtn:SetText(BaseLabel())
+        DEFAULT_CHAT_FRAME:AddMessage("RPProc: base file set to " .. RPProc_GetBase()
+            .. ". Takes effect for new characters and on /rpp reseed"
+            .. " (or /rpp reset sets for a clean slate).")
+    end)
+    AddTip(widgets.baseBtn, T("tip_base"), T("tip_base_body"), T("tip_base_ex"))
 
     widgets.powerBtn = MakeButton(frame, T("addon"), 100, 835, -40, function()
         CFG.enabled = not CFG.enabled RefreshConfig() end)

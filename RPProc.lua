@@ -65,7 +65,7 @@
       - Sets + settings live in the SavedVariables (RPProcDB), which
         WoW writes to WTF/Account/<Account>/SavedVariables/RPProc.lua
         on logout.
-      - On the VERY FIRST start the seed sets from RPProcData.lua
+      - On the VERY FIRST start the seed sets from RPProcDataAlliance.lua
         (own data file since 2.8, loaded BEFORE this file via .toc)
         are copied into the database. After that ONLY the database
         counts: changes to the file no longer overwrite sets you
@@ -110,7 +110,7 @@
       /rpp langtest 5          -- test a language ID: sends SAY in that language
 =========================================================================]]--
 
-RPProc_Version = "3.3.3-Catalog3" -- /run print(RPProc_Version) to check
+RPProc_Version = "3.5.2-Catalog3" -- /run print(RPProc_Version) to check
 -- Data file: /run print(RPProc_DataVersion) shows the seed version
 
 ---------------------------------------------------------------------
@@ -118,10 +118,126 @@ RPProc_Version = "3.3.3-Catalog3" -- /run print(RPProc_Version) to check
 ---------------------------------------------------------------------
 
 RPProcDB = RPProcDB or {}
+
+---------------------------------------------------------------------
+-- 3.5.0 PER-CHARACTER DATABASE. The Forever client stores
+-- SavedVariables ACCOUNT-WIDE (one RPProcDB for ALL characters,
+-- Kanon 412), so "per character" data has to be emulated: the real
+-- storage lives in RPProcDB.chars[<CharName>-<Realm>], and the
+-- top-level RPProcDB.sets/config/seeded are only RUNTIME ALIASES of
+-- the current character's tables (same references - every edit goes
+-- straight into the character's store). On PLAYER_LOGOUT the
+-- aliases are stripped so the SV file keeps each character's data
+-- exactly once under chars[...].
+-- MIGRATION (3.4.0 and earlier): legacy top-level data is DROPPED -
+-- as of the 2026-12-12 horde reseed it contained nothing that is
+-- not in the base files. Every character starts with a fresh seed
+-- from its own base on first login after the update.
+---------------------------------------------------------------------
+RPProcDB.chars = RPProcDB.chars or {}
+-- forward declarations: defined later in this file, needed inside
+-- RPProc_RebindCharDB (defined here because the sync handler needs
+-- it early - but it calls seed helpers from further below)
+local RPProc_Defaults, RPProc_DeepCopy, RPProc_ActiveSeed
+local RPProc_CharKey, RPProc_CharDB
+-- 3.5.1: rebind moved into a function - the Forever client does NOT
+-- re-execute addon files on character switch (the account-wide SV is
+-- re-loaded into the SAME Lua environment), so key + bucket MUST be
+-- recomputed on PLAYER_LOGIN/PLAYER_ENTERING_WORLD too. Defined later
+-- in the file (after DeepCopy/ActiveSeed), called from the sync
+-- handler and defensively from the UI. Global alias: RPProc_Rebind.
+local function RPProc_RebindCharDB()
+    -- 3.5.2: on char switch the client REPLACES the RPProcDB global
+    -- with the freshly loaded SV table - which can be empty/legacy
+    -- (observed: RPProcDB = {} on disk) and the files do NOT re-run,
+    -- so the line-137 chars bootstrap never happens. Self-heal here.
+    if type(RPProcDB) ~= "table" then RPProcDB = {} end
+    if RPProcDB.chars == nil then RPProcDB.chars = {} end
+    local key = (UnitName("player") or "unknown") .. "-"
+        .. (GetRealmName() or "unknown")
+    local cd = RPProcDB.chars[key]
+    if not cd then
+        cd = {}
+        RPProcDB.chars[key] = cd
+    end
+    RPProc_CharKey = key
+    RPProc_CharDB = cd
+    -- bind this character's data to the top-level runtime aliases
+    RPProcDB.sets   = cd.sets   or {}
+    RPProcDB.config = cd.config or {}
+    RPProcDB.seeded = cd.seeded
+    RPProcDB.base   = nil -- per character: lives in cd.base only
+    cd.sets   = RPProcDB.sets
+    cd.config = RPProcDB.config
+    -- config defaults for fresh buckets
+    for k, v in pairs(RPProc_Defaults) do
+        if RPProcDB.config[k] == nil then RPProcDB.config[k] = v end
+    end
+    -- first login of this character (char-switch case): fresh seed
+    -- from this character's base. Idempotent: skips existing sets.
+    if not RPProcDB.seeded then
+        for k, v in pairs(RPProc_ActiveSeed()) do
+            if RPProcDB.sets[k] == nil then
+                RPProcDB.sets[k] = RPProc_DeepCopy(v)
+            end
+        end
+        RPProcDB.seeded = true
+    end
+end
+RPProc_Rebind = RPProc_RebindCharDB -- global alias for the UI (defensive)
+-- initial file-scope binding (light: no seeding here - the seed block
+-- below and the sync handler own that). Runs on file execution only;
+-- the sync handler re-runs RPProc_RebindCharDB() for the char-switch
+-- case where files do NOT re-execute.
+do
+    local key = (UnitName("player") or "unknown") .. "-"
+        .. (GetRealmName() or "unknown")
+    local cd = RPProcDB.chars[key]
+    if not cd then
+        cd = {}
+        RPProcDB.chars[key] = cd
+    end
+    RPProc_CharKey = key
+    RPProc_CharDB = cd
+    RPProcDB.sets   = cd.sets   or {}
+    RPProcDB.config = cd.config or {}
+    RPProcDB.seeded = cd.seeded
+    RPProcDB.base   = nil
+    cd.sets   = RPProcDB.sets
+    cd.config = RPProcDB.config
+end
+
+-- 3.5.0 base helpers (global for the UI): the base toggle is a
+-- PER-CHARACTER value inside the account-wide SV.
+function RPProc_GetBase()
+    if RPProc_CharDB.base == "horde" then return "horde" end
+    return "alliance"
+end
+function RPProc_SetBase(b)
+    if b == "horde" or b == "alliance" then RPProc_CharDB.base = b end
+end
+
+-- strip the runtime aliases on logout: the client writes the SV
+-- right after PLAYER_LOGOUT, so each character's data survives in
+-- RPProcDB.chars[...] without being duplicated at the top level.
+local RPProc_LogoutFrame = CreateFrame("Frame")
+RPProc_LogoutFrame:RegisterEvent("PLAYER_LOGOUT")
+RPProc_LogoutFrame:SetScript("OnEvent", function()
+    if type(RPProcDB) ~= "table" then RPProcDB = {} end -- 3.5.2: defensive
+    if RPProc_CharDB then
+        RPProc_CharDB.sets   = RPProcDB.sets
+        RPProc_CharDB.config = RPProcDB.config
+        RPProc_CharDB.seeded = RPProcDB.seeded
+    end
+    RPProcDB.sets   = nil
+    RPProcDB.config = nil
+    RPProcDB.seeded = nil
+    RPProcDB.base   = nil
+end)
 RPProcDB.sets   = RPProcDB.sets   or {}
 RPProcDB.config = RPProcDB.config or {}
 
-local RPProc_Defaults = {
+RPProc_Defaults = {
     globalChance = 100, -- 0-100: rolled BEFORE the set chance, for everything
     cooldown     = 10.0, -- seconds between two lines globally, 0 = off
     language     = nil, -- global default language (language ID as number); nil = client default
@@ -258,24 +374,35 @@ end
 -- that. From then on: edit in game only.
 ---------------------------------------------------------------------
 
-local function RPProc_DeepCopy(src)
+RPProc_DeepCopy = function(src)
     if type(src) ~= "table" then return src end
     local t = {}
     for k, v in pairs(src) do t[k] = RPProc_DeepCopy(v) end
     return t
 end
 
--- SEED SETS (own file RPProcData.lua since 2.8, global table
--- RPProc_SeedData). The .toc loads RPProcData.lua BEFORE this file.
-local RPProc_Seed = RPProc_SeedData or {}
-if RPProc_SeedData == nil then
-    RPProc_Debug("RPProcData.lua not loaded: seed empty! (check .toc order)")
+-- SEED SETS (own file since 2.8, global table RPProc_SeedData).
+-- The .toc loads the base files BEFORE this file. 3.4.0 BASE FILES:
+-- there are TWO seeds now - Alliance (RPProcDataAlliance.lua,
+-- table RPProc_SeedData) and Horde (RPProcDataHorde.lua, table
+-- RPProc_SeedDataHorde). The ACTIVE one is chosen per character
+-- via RPProc_GetBase() (per character, "horde" or "alliance",
+-- toggleable with /rpp base horde|alliance (and the UI button).
+-- Affects seeding of NEW characters and /rpp reseed + /rpp reset.
+RPProc_ActiveSeed = function()
+    if RPProc_GetBase() == "horde" and RPProc_SeedDataHorde then
+        return RPProc_SeedDataHorde
+    end
+    return RPProc_SeedData or {}
+end
+if RPProc_SeedData == nil and RPProc_SeedDataHorde == nil then
+    RPProc_Debug("base files not loaded: seed empty! (check .toc order)")
 end
 
--- First start: copy the seed into the database. After that
--- (RPProcDB.seeded) the file has no effect on the content.
+-- First start: copy the ACTIVE seed into the database. After that
+-- (RPProcDB.seeded) the files have no effect on the content.
 if not RPProcDB.seeded then
-    for k, v in pairs(RPProc_Seed) do
+    for k, v in pairs(RPProc_ActiveSeed()) do
         RPProcDB.sets[k] = RPProc_DeepCopy(v)
     end
     RPProcDB.seeded = true
@@ -283,7 +410,7 @@ end
 
 -- Migration: sets without cat get the category from the seed line-up
 -- (backfill only, never overwrite: in-game changed categories stay)
-for k, v in pairs(RPProc_Seed) do
+for k, v in pairs(RPProc_ActiveSeed()) do
     local s = RPProcDB.sets[k]
     if s and v.cat and s.cat == nil then
         s.cat = v.cat
@@ -479,6 +606,13 @@ local RPProc_SyncFrame = CreateFrame("Frame")
 RPProc_SyncFrame:RegisterEvent("PLAYER_LOGIN")
 RPProc_SyncFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
 RPProc_SyncFrame:SetScript("OnEvent", function()
+    -- 3.5.1: REBIND FIRST. On character switch this client re-loads
+    -- the account-wide SV but does NOT re-execute the addon files:
+    -- the top-level aliases were stripped at logout (nil) and the
+    -- file-scope RPProc_CharDB still points at the PREVIOUS char.
+    -- Without this, everything fell back to English (LangTag read a
+    -- nil config) and reset/reseed crashed on pairs(nil).
+    RPProc_RebindCharDB()
     -- 2.9.10: clear the spell ID cache on login/world enter. Failures
     -- (false) were otherwise frozen for the WHOLE session: if the
     -- lookup failed early (spellbook/spell API not ready yet), the
@@ -492,7 +626,7 @@ RPProc_SyncFrame:SetScript("OnEvent", function()
     if RPProcDB and RPProcDB.sets and RPProcDB.sets ~= RPProc_Sets then
         RPProc_Sets = RPProcDB.sets
         RPProc_Global = RPProcDB.config or RPProc_Global
-        for k, v in pairs(RPProc_Seed) do
+        for k, v in pairs(RPProc_ActiveSeed()) do
             local s = RPProc_Sets[k]
             if s and v.cat and s.cat == nil then s.cat = v.cat end
         end
@@ -1106,7 +1240,7 @@ SLASH_RPPROC1 = "/rpp"
 -- Returns: the number of overwritten sets.
 function RPProc_Reseed()
     local n = 0
-    for k, v in pairs(RPProc_Seed) do
+    for k, v in pairs(RPProc_ActiveSeed()) do
         RPProcDB.sets[k] = RPProc_DeepCopy(v)
         n = n + 1
     end
@@ -1287,12 +1421,39 @@ local function RPProc_EditHandler(args)
     end
 
     if sub == "reseed" then
-        -- Maintenance mode until release: the seed in RPProcData.lua is
-        -- the source of truth. Logic in RPProc_Reseed() (2.9.7),
+        -- Maintenance mode until release: the ACTIVE base file
+        -- (see RPProc_ActiveSeed, 3.4.0) is the source of truth.
+        -- Logic in RPProc_Reseed() (2.9.7),
         -- UI open? Close + reopen so the view reads the new data
         -- (the reseed button in the UI does that itself).
         local n = RPProc_Reseed()
         RPProc_Msg("Seed re-imported: " .. n .. " sets overwritten. Own sets untouched.")
+        return true
+    end
+
+    -- 3.4.0 BASE FILES: switch the active seed per character.
+    -- /rpp base            -> show which base file is active
+    -- /rpp base horde      -> Horde seed (RPProcDataHorde.lua)
+    -- /rpp base alliance   -> Alliance seed (RPProcDataAlliance.lua)
+    -- Takes effect on /rpp reseed and /rpp reset sets (and for
+    -- brand-new characters). Sets already in the DB stay until
+    -- reseed/reset; the switch itself does not touch the DB.
+    if sub == "base" then
+        local b = string.lower(string.match(rest or "", "^%s*(%S+)") or "")
+        if b == "" then
+            RPProc_Msg("Base file: " .. RPProc_GetBase()
+                .. " (/rpp base horde | /rpp base alliance)")
+            return true
+        end
+        if b ~= "horde" and b ~= "alliance" then
+            RPProc_Msg('Usage: /rpp base horde | /rpp base alliance (current: '
+                .. RPProc_GetBase() .. ")")
+            return true
+        end
+        RPProc_SetBase(b)
+        RPProc_Msg("Base file set to " .. b
+            .. ". Takes effect for new characters and on /rpp reseed"
+            .. " (or /rpp reset sets for a clean slate).")
         return true
     end
 
@@ -1307,7 +1468,7 @@ local function RPProc_EditHandler(args)
 
     -- 2.9.17 (Rollback-Stand) Reset command.
     -- /rpp reset sets        -> ALL sets (incl. self-made) replaced by
-    --                            the seed from RPProcData.lua;
+    --                            the seed from RPProcDataAlliance.lua;
     --                            config stays untouched.
     -- /rpp reset all confirm -> full factory reset: sets + config back
     --                            to defaults (two-step guard, the literal

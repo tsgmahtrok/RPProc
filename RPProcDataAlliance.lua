@@ -34,7 +34,7 @@
     active lang -> De -> En -> first non-empty pool.
 =========================================================================]]--
 
-RPProc_DataVersion = "2026-12-11o" -- /run print(RPProc_DataVersion) zum Pruefen
+RPProc_DataVersion = "2026-12-12a" -- /run print(RPProc_DataVersion) zum Pruefen
 
 --------------------------------------------------------------------------
 -- M0.7 UI TEXTS (2.9.14 / 2.18.17): localized texts for the editor UI.
@@ -63,6 +63,9 @@ RPProc_UI_TEXTS = {
         debug            = "Debug",
         reseed           = "Reseed",
         reset            = "Reset",
+        base             = "Base",
+        base_alliance    = "Alliance",
+        base_horde      = "Horde",
         addon            = "Addon",
         whisper          = "Whisper",
         on               = "ON",
@@ -111,6 +114,7 @@ RPProc_UI_TEXTS = {
         -- Tooltip titles
         tip_reseed    = "Reseed",
         tip_reset     = "Reset sets",
+        tip_base      = "Base file (Horde/Alliance)",
         tip_whisper   = "Whisper mode",
         tip_self      = "Target: Myself",
         tip_allow_self = "Address me as friend",
@@ -127,10 +131,12 @@ RPProc_UI_TEXTS = {
         tip_ziel      = "{ziel} placeholder",
         tip_me        = "{me} placeholder",
         -- Tooltip bodies/examples (EN = fallback for FR/ES)
-        tip_reseed_body = "Re-imports the seed sets from RPProcData.lua into the database. OVERWRITES all in-game changes to seed sets (chances, lines)! Self-created sets remain untouched.",
-        tip_reseed_ex   = "Press after addon updates to RPProcData.lua so new sets/lines appear.",
-        tip_reset_body  = "DELETES all sets including your own and re-imports the seed sets from RPProcData.lua. Config (chances of the addon, cooldown, UI language) is kept. Same as '/rpp reset sets'.",
+        tip_reseed_body = "Re-imports the seed sets from RPProcDataAlliance.lua into the database. OVERWRITES all in-game changes to seed sets (chances, lines)! Self-created sets remain untouched.",
+        tip_reseed_ex   = "Press after addon updates to RPProcDataAlliance.lua so new sets/lines appear.",
+        tip_reset_body  = "DELETES all sets including your own and re-imports the seed sets from RPProcDataAlliance.lua. Config (chances of the addon, cooldown, UI language) is kept. Same as '/rpp reset sets'.",
         tip_reset_ex    = "Destructive! Your self-made sets and lines are gone for good. Reseed only overwrites seed sets.",
+        tip_base_body   = "Switches which base file this character seeds from: Alliance (RPProcDataAlliance.lua) or Horde (RPProcDataHorde.lua). Affects NEW characters and /rpp reseed + reset. Existing sets stay until reseed/reset.",
+        tip_base_ex     = "Same as '/rpp base horde' and '/rpp base alliance'. Per character.",
         tip_whisper_body = "ON: instead of the line, procs play a murmur emote from the set 'Emote Geflüster' (chat window only, no speech bubble). Chances and cooldown remain untouched.",
         tip_whisper_ex  = "For groups who find the battle chatter too loud - the character stays audible, but unintelligible.",
         tip_self_body   = "A spell that exclusively targets yourself. Target order: macro force > this toggle > mouseover > target.",
@@ -221,6 +227,9 @@ RPProc_UI_TEXTS = {
         debug            = "Debug",
         reseed           = "Reseed",
         reset            = "Reset",
+        base             = "Basis",
+        base_alliance    = "Allianz",
+        base_horde      = "Horde",
         addon            = "Addon",
         whisper          = "Flüstern",
         on               = "An",
@@ -269,6 +278,7 @@ RPProc_UI_TEXTS = {
         -- Tooltip-Titel
         tip_reseed    = "Reseed",
         tip_reset     = "Sets zurücksetzen",
+        tip_base      = "Basis-Datei (Horde/Allianz)",
         tip_whisper   = "Flüstermodus",
         tip_self      = "Ziel: Ich selbst",
         tip_allow_self = "Mich als Freund ansprechen",
@@ -284,10 +294,12 @@ RPProc_UI_TEXTS = {
         tip_ziel      = "Platzhalter {ziel}",
         tip_me        = "Platzhalter {me}",
         -- Tooltip-Texte/Beispiele
-        tip_reseed_body = "Importiert die Seed-Sets aus RPProcData.lua erneut in die Datenbank. ÜBERSCHREIBT alle Ingame-Änderungen an Seed-Sets (Chancen, Zeilen)! Selbst erstellte Sets bleiben unberührt.",
-        tip_reseed_ex   = "Nach AddOn-Updates auf RPProcData.lua drücken, damit neue Sets/Zeilen erscheinen.",
-        tip_reset_body  = "LÖSCHT alle Sets inklusive deinen eigenen und importiert die Seed-Sets aus RPProcData.lua neu. Config (Addon-Einstellungen, Abklingzeit, UI-Sprache) bleibt. Wie '/rpp reset sets'.",
+        tip_reseed_body = "Importiert die Seed-Sets aus RPProcDataAlliance.lua erneut in die Datenbank. ÜBERSCHREIBT alle Ingame-Änderungen an Seed-Sets (Chancen, Zeilen)! Selbst erstellte Sets bleiben unberührt.",
+        tip_reseed_ex   = "Nach AddOn-Updates auf RPProcDataAlliance.lua drücken, damit neue Sets/Zeilen erscheinen.",
+        tip_reset_body  = "LÖSCHT alle Sets inklusive deinen eigenen und importiert die Seed-Sets aus RPProcDataAlliance.lua neu. Config (Addon-Einstellungen, Abklingzeit, UI-Sprache) bleibt. Wie '/rpp reset sets'.",
         tip_reset_ex    = "Destruktiv! Selbst erstellte Sets und Zeilen sind endgültig weg. Reseed überschreibt nur Seed-Sets.",
+        tip_base_body   = "Wechselt, aus welcher Basis-Datei dieser Charakter seedet: Allianz (RPProcDataAlliance.lua) oder Horde (RPProcDataHorde.lua). Wirkt sich auf NEUE Charaktere und /rpp reseed + reset aus. Bestehende Sets bleiben, bis reseed/reset läuft.",
+        tip_base_ex     = "Wie '/rpp base horde' und '/rpp base alliance'. Pro Charakter.",
         tip_whisper_body = "AN: statt der Zeile spielen Procs ein Gemurmel-Emote aus dem Set 'Emote Geflüster' (nur Chatfenster, keine Sprechblase). Chancen und Abklingzeit bleiben unberührt.",
         tip_whisper_ex  = "Für Gruppen, denen die Kampfplauderei zu laut ist - der Charakter bleibt hörbar, aber unverständlich.",
         tip_self_body   = "Ein Zauber, der ausschließlich dich selbst zum Ziel hat. Zielreihenfolge: Makro-Override > dieser Schalter > Mausover > Ziel.",
