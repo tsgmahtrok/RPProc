@@ -32,7 +32,8 @@ local msgPage, msgMaxPage = 1, 1   -- pages of the line list
 local selectedSet = nil            -- name of the selected set
 local catFilter = nil              -- active category filter (nil = all)
 local selectedMsg = nil            -- index of the selected line
-local msgPoolEnemy = false       -- DualMode (engine 2.9.5): false = friend lines (messages), true = enemy lines (messagesEnemy)
+local msgModeFilter = nil       -- 3.0.0 Catalog 3.0: line display filter (nil = all, "friend", "enemy"); lines carry their own mode flag
+local msgLang = nil              -- 2.19.1 Catalog 2.0: language filter of the editor (nil = active UI tag)
 local setRows, msgRows = {}, {}    -- button pools
 local widgets = {}                 -- detail widgets for refresh
 
@@ -60,10 +61,10 @@ SVSync:SetScript("OnEvent", function()
 end)
 
 local SETS_PER_PAGE = 14
-local MSGS_PER_PAGE = 7
+local MSGS_PER_PAGE = 6 -- 2.22.0: 7 -> 6, the freed row holds the line flag row
 
 -- Font objects with fallback (in case one is missing on the client)
-RPProcUI_VERSION = "2.18.66-KeyGrammar"
+RPProcUI_VERSION = "2.23.1-Catalog3"
 
 -- 2.18.17 M0.7: localized UI texts (engine 2.9.14 RPProc_T with
 -- fallback chain lang -> en -> key). RPProc.lua loads first (toc).
@@ -231,11 +232,13 @@ local function CatFromLabel(label, catList)
 end
 
 ---------------------------------------------------------------------
--- 2.18.66 KEY GRAMMAR (engine 2.9.19, decision 347): set keys are
--- "Name@Classname#Language". The language part decides visibility;
--- keys without a #Language part (naked user sets) stay visible in
--- every UI language (safety net so nothing ever disappears).
--- No "all languages" toggle by design.
+-- 2.19.0 KATALOG 2.0 (engine 2.10.0, decisions 360-366): set keys
+-- are "Name@Classname" - no language part. One set serves ALL
+-- languages (the line pools are nested: messages.De/En), so the
+-- old per-language visibility filter is obsolete: a set with any
+-- pool is always visible. The editor edits the pool of the ACTIVE
+-- UI language (created on demand); the engine falls back
+-- active tag -> De -> En at proc time.
 ---------------------------------------------------------------------
 -- Display name for a key: everything from the first "@" or "#"
 -- onwards is stripped - the user never sees the grammar suffixes.
@@ -248,17 +251,18 @@ end
 local function LangVisible(name)
     local s = SETS[name]
     if not s then return false end
-    -- 2.18.66: language from the KEY (#Lang part, engine 347); the
-    -- old s.lang flag only matters for pre-migration leftovers.
-    local tag = string.match(name, "#([%a]+)$")
-    if not tag then tag = s.lang end
-    return tag == nil or tag == RPProc_LangTag()
+    -- 2.19.0 Katalog 2.0: one set, all languages (the line pools
+    -- are nested inside the set). Language filtering is obsolete -
+    -- every existing set stays visible, even pool-less hand-made
+    -- ones (safety net so nothing ever disappears).
+    return true
 end
 
 local function SortedSetNames()
     local keys = {}
     for k in pairs(SETS) do
-        -- 2.18.66: only sets of the active UI language (key grammar)
+        -- 2.19.0: Catalog 2.0 - one set per skill, language pools are
+        -- nested inside the set, every set is always visible.
         if LangVisible(k) then table.insert(keys, k) end
     end
     table.sort(keys, function(a, b)
@@ -268,8 +272,8 @@ local function SortedSetNames()
             if cb == "General" then return false end
             return ca < cb
         end
-        -- 2.18.66: sort by DISPLAY name (suffix stripped), full key
-        -- as tie-breaker so "Riposte#De"/"Riposte#En" stay stable
+        -- 2.19.0: sort by DISPLAY name (key suffix stripped), full key
+        -- as tie-breaker so sets stay stable across reloads
         local da, db = DisplayName(a), DisplayName(b)
         if da ~= db then return da < db end
         return a < b
@@ -279,7 +283,7 @@ end
 
 local function SetCount()
     local n = 0
-    -- 2.18.66: counts only sets visible in the active language
+    -- 2.19.0: counts all sets (Catalog 2.0 - every set is visible)
     for k in pairs(SETS) do
         if LangVisible(k) then n = n + 1 end
     end
@@ -499,8 +503,8 @@ local function RefreshSetList()
             local set = SETS[key]
             -- Name-only display: chance/line count live in the detail
             -- view, the category is signaled by the filter. Keeps the
-            -- row calm. 2.18.66: display name (grammar suffixes
-            -- stripped - the user never sees @/# parts).
+            -- row calm. 2.19.0: display name (the @class part of the
+            -- key is stripped - the user never sees @ parts).
             row:SetText(DisplayName(key))
             row.key = key
             row:Show()
@@ -529,12 +533,98 @@ local function RefreshSetList()
     end
 end
 
--- DualMode (engine 2.9.5): active line pool of the selected set
--- (friend = set.messages, enemy = set.messagesEnemy)
+-- Line pool access of the selected set.
+-- 2.19.0 Katalog 2.0: pools are language-nested (engine 2.10.0).
+-- 2.19.1: the editor works on the pool of the LANGUAGE FILTER
+-- (langBtn right of the pool button, default = active UI language);
+-- a missing pool means "not there yet" (nil), WritablePoolOf
+-- creates it. Legacy flat pools are returned as is.
+-- 2.20.0 Catalog 3.0: ONE pool per set ("messages"). Lines may be
+-- plain strings or objects { text, mode, target, channel, langId,
+-- allowDead, excludeAnimals }; the friend/enemy switch is a DISPLAY
+-- filter now (lines carry mode flags), messagesEnemy is dead.
+local function PoolTagOf(set, field)
+    local t = set[field]
+    if type(t) ~= "table" then return nil, nil end
+    if type(t[1]) == "string" then return t, t end -- legacy flat
+    local tag = msgLang or RPProc_LangTag()
+    if type(t[tag]) == "table" then return t[tag], t end
+    return nil, t
+end
+
+-- 2.20.0: line helpers (mirror the engine's RPProc_LineOf etc.)
+local function LineTextOf(e)
+    if type(e) == "string" then return e end
+    if type(e) == "table" and type(e.text) == "string" then return e.text end
+    return nil
+end
+
+local function LineShown(e)
+    if not msgModeFilter then return true end
+    return type(e) == "table" and e.mode == msgModeFilter
+end
+
+-- Flag abbreviations for the line list (same scheme as /rpp show)
+local function LineFlagsOf(e)
+    if type(e) ~= "table" then return "" end
+    local f = ""
+    if e.mode == "enemy" then f = f .. "[E]" end
+    if e.mode == "friend" then f = f .. "[F]" end
+    if e.target == "self" then f = f .. "[S]" end
+    if e.target == "other" then f = f .. "[O]" end
+    if e.allowDead == true then f = f .. "[T]" end
+    if e.excludeAnimals == true then f = f .. "[A]" end
+    if e.channel then f = f .. "[C:" .. e.channel .. "]" end
+    return f
+end
+
 local function PoolOf(set)
     if not set then return nil end
-    if msgPoolEnemy then return set.messagesEnemy end
-    return set.messages
+    local pool = PoolTagOf(set, "messages")
+    return pool
+end
+
+-- 2.22.0: flag row texts in the unified grammar: booleans as
+-- [x]/[ ] (same colors as the set toggles), enums as "Label: Wert".
+-- Missing flags on string lines show the INHERITED state.
+local CH_SHORT = { SAY = "SAY", EMOTE = "EMO", YELL = "YEL", WHISPER = "WHI" }
+
+local function RefreshFlagRow(e)
+    if not widgets.flagChBtn then return end
+    local isObj = type(e) == "table"
+    local ch  = isObj and e.channel or nil
+    local md  = isObj and e.mode or nil
+    local tg  = isObj and e.target or nil
+    local dd  = isObj and e.allowDead or nil
+    local an  = isObj and e.excludeAnimals or nil
+    local modeTxt = T("lf_both")
+    if md == "friend" then modeTxt = "|cff00ff00" .. T("friend") .. "|r" end
+    if md == "enemy" then modeTxt = "|cffff6666" .. T("enemy") .. "|r" end
+    local tgtTxt = T("all")
+    if tg == "self" then tgtTxt = T("lf_self") end
+    if tg == "other" then tgtTxt = T("lf_other") end
+    widgets.flagModeBtn:SetText(T("lf_mode") .. ": " .. modeTxt)
+    widgets.flagTgtBtn:SetText(T("lf_target") .. ": " .. tgtTxt)
+    widgets.flagChBtn:SetText(T("lf_channel") .. ": " .. (ch and (CH_SHORT[ch] or ch) or "SAY"))
+    widgets.flagDeadBtn:SetText((dd == true and "|cff00ff00[x]|r " or "|cffff6666[ ]|r ") .. T("lf_dead"))
+    widgets.flagAnimalBtn:SetText((an == true and "|cff00ff00[x]|r " or "|cffff6666[ ]|r ") .. T("lf_anim"))
+    -- Enable only with a selected line (mirrors the edit box state)
+    local on = e ~= nil
+    local btns = { widgets.flagChBtn, widgets.flagModeBtn, widgets.flagTgtBtn,
+        widgets.flagDeadBtn, widgets.flagAnimalBtn }
+    for _, b in ipairs(btns) do
+        if on then b:Enable() BtnGray(b, false) else b:Disable() BtnGray(b, true) end
+    end
+end
+
+local function WritablePoolOf(set)
+    if not set then return nil end
+    local pool, t = PoolTagOf(set, "messages")
+    if pool then return pool end
+    if type(t) ~= "table" then t = {} set.messages = t end
+    local tag = msgLang or RPProc_LangTag()
+    if type(t[tag]) ~= "table" then t[tag] = {} end
+    return t[tag]
 end
 
 local function RefreshMessages()
@@ -553,23 +643,38 @@ local function RefreshMessages()
         if widgets.meBtn then widgets.meBtn:Disable() BtnGray(widgets.meBtn, true) end
         for i = 1, MSGS_PER_PAGE do msgRows[i]:Hide() end
         widgets.msgPageLbl:SetText("-")
+        RefreshFlagRow(nil) -- 2.20.0: flag buttons off without a line
         return
     end
     local pool = PoolOf(set)
-    local n = pool and table.getn(pool) or 0
+    -- 2.20.0 Catalog 3.0: the mode switch is a DISPLAY filter. shown
+    -- maps the visible row -> REAL pool index, so Save/Delete keep
+    -- operating on true indices (same numbering as /rpp show).
+    local shown = {}
+    if pool then
+        for i = 1, table.getn(pool) do
+            local e = pool[i]
+            if LineTextOf(e) and LineShown(e) then
+                table.insert(shown, i)
+            end
+        end
+    end
+    local n = table.getn(shown)
     msgMaxPage = math.max(1, math.ceil(n / MSGS_PER_PAGE))
     msgPage = Clamp(msgPage, 1, msgMaxPage)
-    if selectedMsg and (selectedMsg < 1 or selectedMsg > n) then selectedMsg = nil end
-    -- 2.12.5: sets WITHOUT messagesEnemy are "Default" (lines apply to
-    -- all targets), not "Friend". Only true DualMode sets get color coded.
-    local hasEnemy = set.messagesEnemy ~= nil
+    if selectedMsg and (selectedMsg < 1 or not pool or selectedMsg > table.getn(pool)) then
+        selectedMsg = nil
+    end
+    -- 2.20.0: pool button = display filter (all / friend / enemy).
+    -- Lines carry their own mode; untagged lines show everywhere
+    -- EXCEPT in a filtered view (filter = "show only these").
     local poolLbl
-    if hasEnemy then
-        poolLbl = msgPoolEnemy and ("|cffff6666" .. T("enemy") .. "|r") or ("|cff00ff00" .. T("friend") .. "|r")
-    elseif msgPoolEnemy then
-        poolLbl = "|cffff6666" .. T("pool_enemy_new") .. "|r"
+    if msgModeFilter == "enemy" then
+        poolLbl = "|cffff6666" .. T("enemy") .. "|r"
+    elseif msgModeFilter == "friend" then
+        poolLbl = "|cff00ff00" .. T("friend") .. "|r"
     else
-        poolLbl = "|cffbbbbbb" .. T("pool_default") .. "|r"
+        poolLbl = "|cffbbbbbb" .. T("all") .. "|r"
     end
     -- 2.18.26: msgCountLbl gone; the pool button carries the pool name
     widgets.poolBtn:SetText(string.format(T("lines_btn"), poolLbl))
@@ -577,9 +682,14 @@ local function RefreshMessages()
     local first = (msgPage - 1) * MSGS_PER_PAGE
     for i = 1, MSGS_PER_PAGE do
         local row = msgRows[i]
-        local idx = first + i
-        if pool and pool[idx] then
-            row:SetText(idx .. ". " .. string.sub(pool[idx], 1, 100))
+        local vis = first + i
+        local idx = shown[vis]
+        if idx then
+            local e = pool[idx]
+            local txt = LineTextOf(e) or ""
+            local fl = LineFlagsOf(e)
+            if fl ~= "" then txt = fl .. " " .. txt end
+            row:SetText(idx .. ". " .. string.sub(txt, 1, 100))
             row.idx = idx
             row:Show()
             if idx == selectedMsg then
@@ -599,13 +709,85 @@ local function RefreshMessages()
     if widgets.delMsgBtn then widgets.delMsgBtn:Enable() BtnGray(widgets.delMsgBtn, false) end
     if widgets.zielBtn then widgets.zielBtn:Enable() BtnGray(widgets.zielBtn, false) end
     if widgets.meBtn then widgets.meBtn:Enable() BtnGray(widgets.meBtn, false) end
-    if selectedMsg and pool and pool[selectedMsg] then
+    local selEntry = selectedMsg and pool and pool[selectedMsg] or nil
+    if selEntry and LineTextOf(selEntry) then
         if not widgets.msgEditBox:HasFocus() then
-            widgets.msgEditBox:SetText(pool[selectedMsg])
+            widgets.msgEditBox:SetText(LineTextOf(selEntry))
         end
     else
         widgets.msgEditBox:SetText("")
     end
+    RefreshFlagRow(selEntry)
+end
+
+-- 2.20.0 Catalog 3.0: line flag cycling. SelectedLineObj returns the
+-- entry of the selected line as an OBJECT (wrapping a plain string
+-- on demand). A legacy flat pool is wrapped under the active tag
+-- first (mirrors the engine migration, keeps PoolTagOf detection).
+local function SelectedLineObj()
+    local set = selectedSet and SETS[selectedSet]
+    if not set then return nil end
+    local pool = PoolOf(set)
+    if not pool or not selectedMsg or not pool[selectedMsg] then return nil end
+    if pool == set.messages and type(pool[1]) == "string" then
+        local tag = msgLang or RPProc_LangTag()
+        set.messages = { [tag] = pool }
+        pool = set.messages[tag]
+    end
+    local e = pool[selectedMsg]
+    if type(e) == "string" then
+        e = { text = e }
+        pool[selectedMsg] = e
+    end
+    if type(e) ~= "table" then return nil end
+    return e
+end
+
+local CH_SEQ  = { "SAY", "EMOTE", "YELL", "WHISPER" }
+local MD_SEQ  = { "friend", "enemy" }
+local TGT_SEQ = { "self", "other" }
+
+local function CycleLineChannel()
+    local e = SelectedLineObj()
+    if not e then return end
+    -- 3.1.0: no more "inherit" - nil IS SAY. Cycle SAY -> EMO -> YEL
+    -- -> WHI -> SAY (explicit values, the button always shows one).
+    local idx = 1 -- nil channel counts as SAY
+    for i, v in ipairs(CH_SEQ) do if v == e.channel then idx = i end end
+    e.channel = CH_SEQ[(idx % 4) + 1] or "SAY"
+    RefreshMessages()
+end
+
+local function CycleLineMode()
+    local e = SelectedLineObj()
+    if not e then return end
+    local idx = 0
+    for i, v in ipairs(MD_SEQ) do if v == e.mode then idx = i end end
+    e.mode = MD_SEQ[idx + 1] -- 0 (both) -> friend -> enemy -> nil
+    RefreshMessages()
+end
+
+local function CycleLineTarget()
+    local e = SelectedLineObj()
+    if not e then return end
+    local idx = 0
+    for i, v in ipairs(TGT_SEQ) do if v == e.target then idx = i end end
+    e.target = TGT_SEQ[idx + 1] -- 0 (any) -> self -> other -> nil
+    RefreshMessages()
+end
+
+local function ToggleLineDead()
+    local e = SelectedLineObj()
+    if not e then return end
+    if e.allowDead == true then e.allowDead = nil else e.allowDead = true end
+    RefreshMessages()
+end
+
+local function ToggleLineAnimal()
+    local e = SelectedLineObj()
+    if not e then return end
+    if e.excludeAnimals == true then e.excludeAnimals = nil else e.excludeAnimals = true end
+    RefreshMessages()
 end
 
 local function RefreshDetail()
@@ -614,16 +796,20 @@ local function RefreshDetail()
     if not set then
         widgets.setNameLbl:SetText(T("select_hint"))
         widgets.chanceLbl:SetText("-")
-        widgets.modeBtn:Hide()
-        widgets.channelBtn:Hide()
+        widgets.cdLbl:Hide()
+        widgets.cdMinusBtn:Hide()
+        widgets.cdSetLbl:Hide()
+        widgets.cdPlusBtn:Hide()
         widgets.macroLbl:Hide()
         widgets.macroBox:Hide()
         widgets.tglSelfCast:Hide()
         widgets.tglAllowSelf:Hide()
         widgets.tglPetReq:Hide()
         widgets.tglPetFor:Hide()
-        widgets.tglAllowDead:Hide()
-        widgets.tglNoAnimals:Hide()
+        widgets.tglPreferTarget:Hide()
+        -- 2.22.0: flag row moved back to the LINES area (own row
+        -- under the list) -> no hide/show with the detail anymore,
+        -- RefreshFlagRow handles the enable/disable state
         widgets.spellLbl:Hide()
         widgets.spellBox:Hide()
         widgets.langLbl:Hide()
@@ -634,22 +820,26 @@ local function RefreshDetail()
         widgets.catLbl:Hide()
         widgets.catBtn:Hide()
         if widgets.poolBtn then widgets.poolBtn:Hide() end
+        if widgets.poolLangBtn then widgets.poolLangBtn:Hide() end
         if widgets.catMenu then widgets.catMenu:Hide() end
         widgets.delBtn:Hide()
         return
     end
     widgets.setNameLbl:SetText(DisplayName(selectedSet))
     widgets.chanceLbl:SetText((set.chance or 15) .. "%")
-    widgets.modeBtn:Show()
-    widgets.channelBtn:Show()
+    widgets.cdLbl:Show()
+    widgets.cdMinusBtn:Show()
+    widgets.cdSetLbl:Show()
+    widgets.cdPlusBtn:Show()
     widgets.macroLbl:Show()
     widgets.macroBox:Show()
     widgets.tglSelfCast:Show()
     widgets.tglAllowSelf:Show()
     widgets.tglPetReq:Show()
     widgets.tglPetFor:Show()
-    widgets.tglAllowDead:Show()
-    widgets.tglNoAnimals:Show()
+    widgets.tglPreferTarget:Show()
+    -- 2.22.0: flag row shows with the LINES area (always visible),
+    -- see RefreshFlagRow for the enable/disable state
     widgets.spellLbl:Show()
     widgets.spellBox:Show()
     widgets.langLbl:Show()
@@ -659,29 +849,33 @@ local function RefreshDetail()
     widgets.catLbl:Show()
     widgets.catBtn:Show()
     widgets.poolBtn:Show()
+    if widgets.poolLangBtn then
+        -- direct SetText (RefreshLangBtn is defined LATER in the
+        -- file - a call here would resolve as a nil global)
+        widgets.poolLangBtn:SetText(msgLang or RPProc_LangTag())
+    end
     widgets.delBtn:Show()
 
-    -- 2.18.52: value-only buttons, the prefixes are labels now
-    local modeTxt = T("target_all")
-    if set.mode == "friend" then modeTxt = "|cff00ff00" .. T("friend") .. "|r" end
-    if set.mode == "enemy" then modeTxt = "|cffff0000" .. T("enemy") .. "|r" end
-    widgets.modeBtn:SetText(modeTxt)
-    widgets.channelBtn:SetText(set.channel or "SAY")
+    -- 3.1.0: set.channel REMOVED (lines decide the channel, nil = SAY).
+    -- This row shows the per-set proc cooldown instead.
+    local cd = tonumber(set.cooldown) or 0
+    widgets.cdSetLbl:SetText(cd > 0 and (cd .. "s") or T("off"))
 
     local function TglText(on, label)
         return (on and "|cff00ff00[x]|r " or "|cffff6666[ ]|r ") .. label
     end
     if not widgets.macroBox:HasFocus() then
-        -- 2.18.66: macro uses the BARE name (the engine resolves the
-        -- key grammar internally, decision 347)
+        -- 2.19.0: macro uses the BARE name (the engine resolves the
+        -- key grammar Name@Class internally, decision 347ff)
         widgets.macroBox:SetText('/run RPProc("' .. DisplayName(selectedSet) .. '")')
     end
     widgets.tglSelfCast:SetText(TglText(set.selfCast == true, T("tgl_self")))
     widgets.tglAllowSelf:SetText(TglText(set.allowSelf == true, T("tgl_allow_self")))
     widgets.tglPetReq:SetText(TglText(set.petRequired == true, T("tgl_pet_req")))
     widgets.tglPetFor:SetText(TglText(set.petForbidden == true, T("tgl_pet_for")))
-    widgets.tglAllowDead:SetText(TglText(set.allowDead == true, T("tgl_allow_dead")))
-    widgets.tglNoAnimals:SetText(TglText(set.excludeAnimals == true, T("tgl_no_animals")))
+    -- 3.1.1: preferTarget toggle (target-first resolution for heal sets)
+    widgets.tglPreferTarget:SetText(TglText(set.preferTarget == true, T("tgl_prefer")))
+    -- 2.21.0: tglAllowDead/tglNoAnimals removed (line flags now)
 
     if not widgets.spellBox:HasFocus() then
         if set.spell == false then
@@ -760,7 +954,7 @@ end
 local function NewSet()
     local name = Trim(widgets.newSetBox:GetText())
     if name == "" then Msg(T("msg_enter_name")) return end
-    -- 2.18.66 KEY GRAMMAR (decision 347): "@" and "#" are reserved
+    -- 2.19.0 KEY GRAMMAR (Catalog 2.0): "@" and "#" are reserved
     -- engine suffixes, the name would break the key.
     if string.find(name, "@", 1, true) or string.find(name, "#", 1, true) then
         Msg(T("msg_name_invalid"))
@@ -769,19 +963,20 @@ local function NewSet()
     -- 2.18.7: if a class filter is active (e.g. rogue), the new set
     -- inherits that category as a preset (user request).
     -- Without a filter: General as before.
-    -- 2.18.66: the engine key gets @cat and the CURRENT UI language
-    -- appended automatically (decision 347) - the user types the bare
-    -- name, the grammar is invisible machinery.
+    -- 2.19.0 Katalog 2.0: the engine key gets @cat appended; the
+    -- set starts with an empty pool for the CURRENT UI language
+    -- (more languages can be added later, engine falls back
+    -- active tag -> De -> En). The user types the bare name.
     local cat = catFilter or "General"
-    local key = name .. "@" .. cat .. "#" .. RPProc_LangTag()
+    local key = name .. "@" .. cat
     if SETS[key] then Msg(string.format(T("msg_set_exists"), name)) return end
     -- Dup check against the resolution: a seed set with the same
-    -- bare name + category + language would shadow the new set.
+    -- bare name + category would shadow the new set.
     if RPProc_ResolveKey and RPProc_ResolveKey(name) then
         Msg(string.format(T("msg_set_exists"), name))
         return
     end
-    SETS[key] = { chance = 15, messages = {}, cat = cat }
+    SETS[key] = { chance = 15, messages = { [RPProc_LangTag()] = {} }, cat = cat }
     widgets.newSetBox:SetText("")
     selectedSet = key
     selectedMsg = nil
@@ -815,15 +1010,18 @@ local function ChangeChance(delta)
     RefreshSetList()
 end
 
-local function CycleMode()
+-- 3.1.0: per-set proc cooldown (seconds, 0 = off), 5s steps like the
+-- chance. 0 is stored as nil so the SavedTables stay clean.
+local function ChangeSetCooldown(delta)
     local set = selectedSet and SETS[selectedSet]
     if not set then return end
-    if set.mode == nil then set.mode = "friend"
-    elseif set.mode == "friend" then set.mode = "enemy"
-    else set.mode = nil end
+    local cd = Clamp((tonumber(set.cooldown) or 0) + delta, 0, 600)
+    if cd > 0 then set.cooldown = cd else set.cooldown = nil end
     RefreshDetail()
 end
 
+-- 2.20.0 Catalog 3.0: CycleMode REMOVED. set.mode does not exist
+-- anymore (mode is a per-line flag, see the line flag row).
 
 local function ToggleField(field)
     local set = selectedSet and SETS[selectedSet]
@@ -914,29 +1112,8 @@ local function MenuPopup(btn, menuKey, entries, cur, onSelect, tintFn)
     menu:Show()
 end
 
--- 2.18.62: channel is a DROPDOWN now (like language/category), not a
--- forward selector. "SAY" explicitly instead of nil: the entries double
--- as set.channel values, ipairs stops at the FIRST nil -- with nil as
--- the first entry the menu never worked (the original bug of the
--- "we only have SAY" state).
-local CHANNEL_ENTRIES = {
-    "SAY", "YELL", "PARTY", "RAID", "GUILD", "OFFICER",
-    "RAID_WARNING", "EMOTE", "WHISPER",
-}
-
-local function PickChannel(ch)
-    local set = selectedSet and SETS[selectedSet]
-    if not set then return end
-    set.channel = ch
-    RefreshDetail()
-end
-
-local function ToggleChannelMenu()
-    local set = selectedSet and SETS[selectedSet]
-    if not set then return end
-    MenuPopup(widgets.channelBtn, "channelMenu", CHANNEL_ENTRIES,
-        set.channel or "SAY", PickChannel)
-end
+-- 3.1.0: CHANNEL_ENTRIES / PickChannel / ToggleChannelMenu REMOVED.
+-- set.channel is gone (lines decide the channel, nil = SAY).
 
 local function PickLang(label)
     local set = selectedSet and SETS[selectedSet]
@@ -1006,15 +1183,12 @@ local function KnownCats()
     local seen, list = {}, {}
     for _, c in ipairs(CAT_PRESETS) do seen[c] = true table.insert(list, c) end
     for _, set in pairs(SETS) do
-        -- 2.18.65: custom cats only from sets visible in the active language
-        if set.lang and set.lang ~= RPProc_LangTag() then
-            -- skip: other language
-        else
+        -- 2.19.0 Katalog 2.0: one set serves all languages;
+        -- the old per-language skip is obsolete
         local c = set.cat
         if c and c ~= "" and not seen[c] then
             seen[c] = true
             table.insert(list, c)
-        end
         end
     end
     return list
@@ -1059,22 +1233,52 @@ local function ToggleFilterMenu()
         function(label) return CatTintOf(CatFromLabel(label, cats)) end)
 end
 
+-- 2.19.1 Catalog 2.0: language filter for the line list. Cycles
+-- De <-> En; nil (= active UI tag) behaves like the tag it shows.
+local function CurrentLang()
+    return msgLang or RPProc_LangTag()
+end
+
+local function RefreshLangBtn()
+    if widgets.poolLangBtn then widgets.poolLangBtn:SetText(CurrentLang()) end
+end
+
+local function ToggleLang()
+    if CurrentLang() == "De" then
+        msgLang = "En"
+    else
+        msgLang = "De"
+    end
+    selectedMsg = nil
+    msgPage = 1
+    RefreshLangBtn()
+    RefreshMessages()
+end
+
 local function NewMsg()
     local set = selectedSet and SETS[selectedSet]
     if not set then return end
     local text = Trim(widgets.msgEditBox:GetText())
     if text == "" then text = "New line" end
-    local pool
-    if msgPoolEnemy then
-        set.messagesEnemy = set.messagesEnemy or {} -- create enemy pool on demand
-        pool = set.messagesEnemy
+    -- 2.19.0 Katalog 2.0: the new line goes into the pool of the
+    -- ACTIVE UI language (created on demand via WritablePoolOf)
+    -- 2.20.0 Catalog 3.0: with an active mode filter the new line
+    -- becomes an object carrying that mode flag
+    local pool = WritablePoolOf(set)
+    if msgModeFilter then
+        table.insert(pool, { text = text, mode = msgModeFilter })
     else
-        set.messages = set.messages or {}
-        pool = set.messages
+        table.insert(pool, text)
     end
-    table.insert(pool, text)
     selectedMsg = table.getn(pool)
-    msgPage = math.max(1, math.ceil(selectedMsg / MSGS_PER_PAGE))
+    -- 2.20.0: page within the FILTERED view (shown position),
+    -- not the raw pool index
+    local vis = 0
+    for i = 1, selectedMsg do
+        local e = pool[i]
+        if LineTextOf(e) and LineShown(e) then vis = vis + 1 end
+    end
+    msgPage = math.max(1, math.ceil(vis / MSGS_PER_PAGE))
     widgets.msgEditBox:SetText("")
     RefreshDetail()
     RefreshMessages()
@@ -1085,7 +1289,7 @@ local function DeleteMsg()
     local set = selectedSet and SETS[selectedSet]
     if not set or not selectedMsg then return end
     local pool = PoolOf(set)
-    if not pool then return end -- enemy pool does not exist (yet)
+    if not pool then return end -- set has no line pool (yet)
     table.remove(pool, selectedMsg)
     selectedMsg = nil
     RefreshMessages()
@@ -1100,7 +1304,10 @@ local function SaveMsg()
     if not pool then return end
     local text = Trim(widgets.msgEditBox:GetText())
     if text ~= "" then
-        pool[selectedMsg] = text
+        -- 2.20.0: keep object lines as objects (only the text
+        -- changes, the flags survive); strings stay strings
+        local e = pool[selectedMsg]
+        if type(e) == "table" then e.text = text else pool[selectedMsg] = text end
     end
     widgets.msgEditBox:ClearFocus()
     RefreshMessages()
@@ -1111,7 +1318,8 @@ local function SelectMsg(idx)
     local set = selectedSet and SETS[selectedSet]
     local pool = PoolOf(set)
     if pool and pool[idx] then
-        widgets.msgEditBox:SetText(pool[idx])
+        -- 2.20.0: line may be an object -> show its text
+        widgets.msgEditBox:SetText(LineTextOf(pool[idx]) or "")
     end
     RefreshMessages()
 end
@@ -1321,12 +1529,21 @@ local function BuildFrame()
     widgets.chanceLbl:SetWidth(45)
     MakeButton(frame, "+", 24, 445, -100, function() ChangeChance(5) end)
 
-    -- Mode + Channel (2.18.52: labels like the language row,
-    -- buttons carry the value only)
-    widgets.modeLbl = MakeLabel(frame, T("target_lbl"), 510, -177)
-    widgets.modeBtn = MakeButton(frame, "", 130, 620, -177, CycleMode)
-    widgets.channelLbl = MakeLabel(frame, T("channel_lbl"), 780, -177)
-    widgets.channelBtn = MakeButton(frame, "", 80, 855, -177, ToggleChannelMenu)
+    -- 2.22.0: uniform 2-column label/value grid on the right side
+    -- (labels at x 510/780, values at 620/855 - one look, same gaps):
+    -- -128 Zauber | Kategorie, -153 Sprache | Sprach-ID,
+    -- -177 Kanal (Standard) (was at 780/855, now aligned under the
+    -- Sprache row; the mode row it replaced is gone with set.mode).
+    -- 3.1.0: set.channel REMOVED; the -177 row is the per-set proc
+    -- cooldown now, styled like the chance row (-5s | value | +5s)
+    widgets.cdLbl = MakeLabel(frame, T("set_cooldown"), 510, -177)
+    widgets.cdMinusBtn = MakeButton(frame, "-5s", 40, 620, -177,
+        function() ChangeSetCooldown(-5) end)
+    widgets.cdSetLbl = MakeLabel(frame, "-", 668, -177, F_GREEN)
+    widgets.cdSetLbl:SetJustifyH("CENTER")
+    widgets.cdSetLbl:SetWidth(90)
+    widgets.cdPlusBtn = MakeButton(frame, "+5s", 40, 766, -177,
+        function() ChangeSetCooldown(5) end)
 
     -- Toggles (2 per row)
     widgets.macroLbl = MakeLabel(frame, T("macro"), 510, -203)
@@ -1350,10 +1567,14 @@ local function BuildFrame()
     AddTip(widgets.tglPetReq, T("tip_pet_req"), T("tip_pet_req_body"), T("tip_pet_req_ex"))
     widgets.tglPetFor = MakeButton(frame, "", 130, 370, -153, function() ToggleField("petForbidden") end, "LEFT")
     AddTip(widgets.tglPetFor, T("tip_pet_for"), T("tip_pet_for_body"), T("tip_pet_for_ex"))
-    widgets.tglAllowDead = MakeButton(frame, "", 130, 230, -177, function() ToggleField("allowDead") end, "LEFT")
-    AddTip(widgets.tglAllowDead, T("tip_allow_dead"), T("tip_allow_dead_body"), T("tip_allow_dead_ex"))
-    widgets.tglNoAnimals = MakeButton(frame, "", 130, 370, -177, function() ToggleField("excludeAnimals") end, "LEFT")
-    AddTip(widgets.tglNoAnimals, T("tip_no_animals"), T("tip_no_animals_body"), T("tip_no_animals_ex"))
+    -- 3.1.1: preferTarget toggle on the freed -177 row (left column,
+    -- the cooldown widget sits on the right side of the same row)
+    widgets.tglPreferTarget = MakeButton(frame, "", 130, 230, -177, function() ToggleField("preferTarget") end, "LEFT")
+    AddTip(widgets.tglPreferTarget, T("tip_prefer"), T("tip_prefer_body"), "")
+    -- 2.21.0 Catalog 3.0: set-level Tot/Tier toggles REMOVED from the
+    -- detail view. allowDead/excludeAnimals are LINE flags now (flag
+    -- row below, see 2.21.2). The engine still honors old set values
+    -- as inherit defaults (legacy), /rpp opt can still change them.
 
     -- spell + language
     widgets.spellLbl = MakeLabel(frame, T("spell_id"), 510, -128)
@@ -1395,20 +1616,32 @@ local function BuildFrame()
     -- 2.18.26: "Zeilen - Standard (x):" label removed; the Lines-pool
     -- button now sits in its spot (left, same row as the pager)
     widgets.msgPageLbl = MakeLabel(frame, "-", 785, -244, F_HIGH)
-    MakeButton(frame, "<<", 34, 863, -244, function() DoMsgPage(-1) end)
-    MakeButton(frame, ">>", 34, 901, -244, function() DoMsgPage(1) end)
+    MakeButton(frame, "<<", 34, 863, -236, function() DoMsgPage(-1) end)
+    MakeButton(frame, ">>", 34, 901, -236, function() DoMsgPage(1) end)
 
-    -- DualMode (engine 2.9.5): friend/enemy line pool switch
-    widgets.poolBtn = MakeButton(frame, string.format(T("lines_btn"), T("friend")), 200, 230, -244, function()
-        msgPoolEnemy = not msgPoolEnemy
+    -- 2.20.0 Catalog 3.0: display filter of the line list
+    -- (all -> friend -> enemy). Lines carry their own mode flag;
+    -- the filter only narrows the view (and sets the mode of a NEW
+    -- line). Deleting/saving always works on the REAL pool index.
+    widgets.poolBtn = MakeButton(frame, string.format(T("lines_btn"), T("all")), 200, 230, -236, function()
+        if msgModeFilter == nil then msgModeFilter = "friend"
+        elseif msgModeFilter == "friend" then msgModeFilter = "enemy"
+        else msgModeFilter = nil end
         selectedMsg = nil
         msgPage = 1
         RefreshMessages()
     end)
     AddTip(widgets.poolBtn, T("tip_pool"), T("tip_pool_body"), T("tip_pool_ex"))
 
+    -- 2.19.1 Catalog 2.0: language filter for the line list (right of
+    -- the friend/enemy pool switch). Shows De or En, cycling on click.
+    -- NOTE: NOT widgets.langBtn - that name is taken by the set
+    -- language dropdown (set.language) in the detail view.
+    widgets.poolLangBtn = MakeButton(frame, CurrentLang(), 60, 438, -236, ToggleLang)
+    AddTip(widgets.poolLangBtn, T("tip_lang"), T("tip_lang_body"), T("tip_lang_ex"))
+
     for i = 1, MSGS_PER_PAGE do
-        local row = MakeButton(frame, "", 700, 230, -270 - (i - 1) * 21, function(self)
+        local row = MakeButton(frame, "", 700, 230, -262 - (i - 1) * 21, function(self)
             if self.idx then SelectMsg(self.idx) end
         end, "LEFT")
         row:SetHeight(20)
@@ -1439,6 +1672,25 @@ local function BuildFrame()
     end)
     widgets.meBtn = meBtn
     AddTip(meBtn, T("tip_me"), T("tip_me_body"), T("tip_me_ex"))
+
+    -- 2.22.0 Catalog 3.0: LINE FLAG ROW as its own row between the
+    -- line list and the edit box (list shrank 7 -> 6 rows for it).
+    -- ONE grammar everywhere: booleans as [x]/[ ] (like the set
+    -- toggles), enums as "Label: Wert". String lines show the
+    -- inherited values; clicking wraps the line into an object.
+    widgets.flagModeBtn = MakeButton(frame, T("lf_mode") .. ": " .. T("lf_both"), 130, 230, -396, CycleLineMode)
+    AddTip(widgets.flagModeBtn, T("tip_lf_mode"), T("tip_lf_mode_body"), "")
+    widgets.flagTgtBtn = MakeButton(frame, T("lf_target") .. ": " .. T("all"), 130, 370, -396, CycleLineTarget)
+    AddTip(widgets.flagTgtBtn, T("tip_lf_tgt"), T("tip_lf_tgt_body"), "")
+    widgets.flagChBtn = MakeButton(frame, T("lf_channel") .. ": SAY", 130, 510, -396, CycleLineChannel)
+    AddTip(widgets.flagChBtn, T("tip_lf_ch"), T("tip_lf_ch_body"), "")
+    widgets.flagDeadBtn = MakeButton(frame, "|cffff6666[ ]|r " .. T("lf_dead"), 130, 650, -396, ToggleLineDead)
+    AddTip(widgets.flagDeadBtn, T("tip_lf_dead"), T("tip_lf_dead_body"), "")
+    widgets.flagAnimalBtn = MakeButton(frame, "|cffff6666[ ]|r " .. T("lf_anim"), 130, 790, -396, ToggleLineAnimal)
+    AddTip(widgets.flagAnimalBtn, T("tip_lf_anim"), T("tip_lf_anim_body"), "")
+
+    -- 2.22.0: LINE FLAG ROW moved to the LINES area (own row under
+    -- the list, see the lines section below). Nothing here anymore.
 
     RefreshAll()
 end

@@ -42,11 +42,24 @@
          DualMode (2.9.5): a set with a messagesEnemy field picks from
          that pool when the target is hostile, from messages otherwise.
          One macro, one set, two moods - e.g. Magiebannung.
-      6. KEY GRAMMAR (since 2.9.19, decision 347): every set key is
-         "Name@Classname#Language". Duplicate spell names (Riposte in
-         DE/EN, "Krankheit heilen" for priest AND shaman) are simply
+         3.0.0 KATALOG 3.0 "LINE FLAGS" (decisions 371/372): lines may
+         be OBJECTS: { text, mode, target, channel, langId, allowDead,
+         excludeAnimals }. Proc flow: gate (set flags) -> pool pick ->
+         line FILTER (mode vs. friend/enemy, target self/other,
+         allowDead, excludeAnimals) -> random pick among the matches.
+         Line flags inherit from the set when absent; plain strings
+         stay valid (legacy = no flags = inherit everything).
+         messagesEnemy is SUBSUMED: migration 3.0 merges those pools
+         into messages with mode="enemy", set.mode is migrated away.
+      6. KEY GRAMMAR (since 2.10.0, Katalog 2.0, decisions 360-366):
+         every set key is "Name@Classname" (no language part; the
+         DE skill name is the key). Language lines live as nested
+         POOLS: messages = { De = {...}, En = {...} }; pool pick at
+         proc time: active UI language -> De -> En -> first
+         non-empty pool. Duplicate spell names (Riposte in DE/EN,
+         "Krankheit heilen" for priest AND shaman) are simply
          distinct keys. Macros call RPProc with the BARE name; the
-         engine resolves class and language internally.
+         engine resolves the class internally.
 
     STORAGE (since 2.0):
       - Sets + settings live in the SavedVariables (RPProcDB), which
@@ -69,15 +82,16 @@
       /rpp chance "Heilen" 25                    -- set the chance
       /rpp opt "Geisterwolf" selfCast=true       -- set an option
       /rpp opt "Jägermal" petRequired=true
-      /rpp opt "Heilen" mode=friend
-      /rpp opt "Heilen" channel=PARTY
+      /rpp opt "Heilen" cooldown=30
       /rpp opt "Heilen" language=6
       /rpp opt "Heilen" allowDead=true
       /rpp opt "Heilen" spell=false             -- disable the skill check
       /rpp show "Heilen"                        -- inspect a set (with numbers)
       /rpp del "Alter Skill"                    -- delete a set
-      Options: chance, mode(friend/enemy), selfCast, channel, language,
+      Options: chance, selfCast, cooldown, language,
                 petRequired, petForbidden, allowDead, allowSelf, spell
+      3.0.0: mode is a LINE flag now (per line friend/enemy/self/other),
+      not a set option anymore.
       allowSelf: friend sets do NOT proc when you target yourself
                 (default). If you want that (talking to yourself), set
                 /rpp opt "Set" allowSelf=true
@@ -96,7 +110,7 @@
       /rpp langtest 5          -- test a language ID: sends SAY in that language
 =========================================================================]]--
 
-RPProc_Version = "2.9.19-KeyGrammar" -- /run print(RPProc_Version) to check
+RPProc_Version = "3.1.2-Catalog3" -- /run print(RPProc_Version) to check
 -- Data file: /run print(RPProc_DataVersion) shows the seed version
 
 ---------------------------------------------------------------------
@@ -168,10 +182,10 @@ function RPProc_T(key)
     return key
 end
 
--- 2.9.19: language TAG ("De"/"En"/"Fr"/"Es") = the #Language part of the key grammar (347).
--- Same fallback chain as RPProc_T (explicit uiLang -> detected -> en).
--- The UI filter and NewSet use this; the key grammar appends it
--- as the #Language part of every new set key (347).
+-- 2.10.0 Katalog 2.0: language TAG ("De"/"En"/"Fr"/"Es"). Same
+-- fallback chain as RPProc_T (explicit uiLang -> detected -> en).
+-- Selects the language POOL of a set at proc time (active tag
+-- first, then De, then En); the UI filter and NewSet use it too.
 function RPProc_LangTag()
     local cfg = RPProcDB and RPProcDB.config
     local lang = (cfg and (cfg.uiLang or cfg.uiLangDetected)) or "en"
@@ -305,14 +319,17 @@ local function RPProc_MigrateCats(sets)
 end
 RPProc_MigrateCats(RPProcDB.sets)
 
--- 2.9.19 KEY GRAMMAR MIGRATION (decision 347, replaces the 2.9.18
--- lang-flag migration): every set key becomes
--- "Name@Classname#Language". Legacy keys are rewritten in place:
--- naked names, old 2.9.4 "#Classname" class suffixes, old
--- "Emotes#De"/"Emotes#En" whisper pools (-> "Whisper Emotes@..."),
--- and sets still carrying a 2.9.18 lang flag (the flag is removed;
--- the key carries the language now). Idempotent: keys with "@" are
--- never touched again.
+-- 2.10.0 KATALOG 2.0 MIGRATION (decisions 360-366, replaces the
+-- 2.9.19 key-grammar migration): live-DB keys
+-- "Name@Classname#Language" become "Name@Classname"; flat line
+-- pools (messages = {"line", ...}) are wrapped into language
+-- pools (messages = { De = {...}, En = {...} }). When the renamed
+-- target key already exists (the DE twin), the source pools are
+-- MERGED in instead of dropping the set; otherwise the set keeps
+-- its own key (an old #En twin then stays as an En-pool-only
+-- set - no mapping table in the engine; run /rpp reseed to get
+-- the fully merged catalog). Idempotent: keys without "#" and
+-- already wrapped pools are never touched again.
 local RPProc_CLASS_LOCALE_NAMES = {
     WARRIOR  = { "Krieger", "Warrior", "Guerrier", "Guerrero" },
     PALADIN  = { "Paladin", "Paladín" },
@@ -336,28 +353,112 @@ local function RPProc_MigrateKeys(sets)
     if type(sets) ~= "table" then return end
     local renames = {}
     for k, s in pairs(sets) do
-        if type(s) == "table" and not string.find(k, "@", 1, true) then
-            local base, suf = string.match(k, "^(.-)#([^#]+)$")
-            local cls, lang
-            if suf then
-                if RPProc_MIG_LANGS[suf] then lang = suf
-                elseif RPProc_MIG_CLASSES[suf] then cls = RPProc_MIG_CLASSES[suf] end
+        if type(s) == "table" then
+            local lang = string.match(k, "#([^#]+)$")
+            if lang and not RPProc_MIG_LANGS[lang] then lang = nil end
+            -- wrap flat pools; the language comes from the old key
+            -- suffix (if any), else the current UI tag
+            for _, fld in ipairs({ "messages", "messagesEnemy" }) do
+                local t = s[fld]
+                if type(t) == "table" and type(t[1]) == "string" then
+                    s[fld] = { [lang or RPProc_LangTag()] = t }
+                end
             end
-            lang = lang or s.lang or RPProc_LangTag()
-            cls = cls or RPProc_MIG_CLASSES[s.cat or ""] or s.cat or "General"
-            if base == nil then base = k end
-            if base == "Emotes" then base = "Whisper Emotes" end
-            s.lang = nil
-            local nk = base .. "@" .. cls .. "#" .. lang
-            if nk ~= k then renames[#renames + 1] = { k, nk } end
+            if lang then
+                renames[#renames + 1] = { k, string.gsub(k, "#([^#]+)$", "") }
+            end
         end
     end
     for _, r in ipairs(renames) do
-        if sets[r[2]] == nil then sets[r[2]] = sets[r[1]] end
+        if sets[r[2]] == nil then
+            sets[r[2]] = sets[r[1]]
+        else
+            -- target already exists (DE twin): merge the pools in
+            local dst, src = sets[r[2]], sets[r[1]]
+            for _, fld in ipairs({ "messages", "messagesEnemy" }) do
+                local sp = src[fld]
+                if type(sp) == "table" then
+                    if type(dst[fld]) ~= "table" then dst[fld] = {} end
+                    for l, pool in pairs(sp) do
+                        if type(pool) == "table" and dst[fld][l] == nil then
+                            dst[fld][l] = pool
+                        end
+                    end
+                end
+            end
+        end
         sets[r[1]] = nil
     end
 end
+
+-- 3.0.0 KATALOG 3.0 MIGRATION (decisions 371/372, design doc
+-- katalog-3.0-design.md). Idempotent, runs AFTER RPProc_MigrateKeys
+-- at every login/reseed:
+--   1) messagesEnemy pools merge into messages: every enemy line is
+--      appended to the matching language pool with mode="enemy".
+--      Then messagesEnemy is deleted (field is dead in 3.0.0).
+--   2) set.mode ("friend"/"enemy") becomes a per-line mode flag
+--      (lines without their own mode inherit the set's mode), then
+--      set.mode is deleted. Plain strings stay plain unless they
+--      need a mode flag (then they wrap into { text=..., mode=... }).
+local function RPProc_MigrateFlags(sets)
+    if type(sets) ~= "table" then return end
+    for _, s in pairs(sets) do
+        if type(s) == "table" then
+            -- 1) enemy pool merge
+            local me = s.messagesEnemy
+            if type(me) == "table" then
+                if type(s.messages) ~= "table" then s.messages = {} end
+                for l, epool in pairs(me) do
+                    if type(epool) == "table" then
+                        if type(s.messages[l]) ~= "table" then s.messages[l] = {} end
+                        for i = 1, table.getn(epool) do
+                            local e = epool[i]
+                            if type(e) == "string" then
+                                table.insert(s.messages[l], { text = e, mode = "enemy" })
+                            elseif type(e) == "table" and type(e.text) == "string" then
+                                if e.mode == nil then e.mode = "enemy" end
+                                table.insert(s.messages[l], e)
+                            end
+                        end
+                    end
+                end
+                s.messagesEnemy = nil
+            end
+            -- 2) set.mode -> line mode
+            local sm = s.mode
+            if sm == "friend" or sm == "enemy" then
+                local mp = s.messages
+                if type(mp) == "table" then
+                    for l, pool in pairs(mp) do
+                        if type(pool) == "table" then
+                            if type(pool[1]) == "string" then
+                                -- flat pool: wrap it to attach the flag
+                                local wrapped = {}
+                                for i = 1, table.getn(pool) do
+                                    wrapped[i] = { text = pool[i], mode = sm }
+                                end
+                                mp[l] = wrapped
+                            else
+                                for i = 1, table.getn(pool) do
+                                    local e = pool[i]
+                                    if type(e) == "string" then
+                                        pool[i] = { text = e, mode = sm }
+                                    elseif type(e) == "table" and e.mode == nil then
+                                        e.mode = sm
+                                    end
+                                end
+                            end
+                        end
+                    end
+                end
+                s.mode = nil
+            end
+        end
+    end
+end
 RPProc_MigrateKeys(RPProcDB.sets)
+RPProc_MigrateFlags(RPProcDB.sets)
 
 -- All runtime access goes to the database.
 local RPProc_Sets = RPProcDB.sets
@@ -399,10 +500,11 @@ RPProc_SyncFrame:SetScript("OnEvent", function()
         RPProc_MigrateCats(RPProc_Sets)
         RPProc_Debug("SV re-sync: runtime references moved to client table")
     end
-    -- 2.9.19: key-grammar migration on the live table (idempotent;
-    -- runs after the language re-detection above so a missing
-    -- language part matches the CURRENT session language)
+    -- 2.10.0: Katalog-2.0 migration on the live table (idempotent;
+    -- runs after the language re-detection above so flat pools wrap
+    -- under the CURRENT session language tag)
     RPProc_MigrateKeys(RPProc_Sets)
+    RPProc_MigrateFlags(RPProc_Sets)
 end)
 
 ---------------------------------------------------------------------
@@ -410,31 +512,27 @@ end)
 ---------------------------------------------------------------------
 
 local lastSay = 0
+-- 3.1.0: per-set proc cooldown timestamps (in-memory only, GetTime()).
+local lastProc = {}
 
 ---------------------------------------------------------------------
--- 2.9.19 KEY GRAMMAR RESOLUTION (decision 347): set keys are
--- "Name@Classname#Language". Macros, /rpp and proc triggers always
--- call the BARE skill name; this cascade finds the right key:
---   1. exact key (full grammar key or a naked user set)
---   2. player-class variants: Name@Class#Lang
---   3. class-less variants: Name#Lang
--- Language order: UI tag first, then "En", then the rest (FR/ES
--- ready). For spell names that are identical across languages
--- ("Riposte") the UI language decides - the combat log name cannot
--- tell the languages apart (it is identical by definition).
--- Class candidates: the English cat token ("Priest"), the localized
--- class name and all locale names (2.9.13 multi-locale heritage).
+-- 2.10.0 KEY RESOLUTION (Katalog 2.0): set keys are
+-- "Name@Classname" - no language part, the DE name IS the key.
+-- Macros, /rpp and proc triggers always call the BARE skill name;
+-- this cascade finds the right key:
+--   1. exact key (full key or a naked user set)
+--   2. player-class variants: Name@Class
+--   3. class-less General fallback (user sets live there)
+-- The language no longer takes part in the key: lines live as
+-- pools INSIDE the set and are picked at proc time (De -> En
+-- fallback). Class candidates: the English cat token ("Priest"),
+-- the localized class name and all locale names (2.9.13
+-- multi-locale heritage). Sets of OTHER classes are never
+-- resolved; the player's own class wins (checked first).
 ---------------------------------------------------------------------
 function RPProc_ResolveKey(setName)
     if setName == nil then return nil end
     if RPProc_Sets[setName] then return setName end
-    local langs = {}
-    local t = RPProc_LangTag()
-    if t then table.insert(langs, t) end
-    table.insert(langs, "En")
-    for _, l in ipairs({ "De", "Fr", "Es" }) do
-        if l ~= t then table.insert(langs, l) end
-    end
     local classCand = {}
     local locClass, classToken = UnitClass("player")
     if classToken then
@@ -447,18 +545,9 @@ function RPProc_ResolveKey(setName)
             table.insert(classCand, n)
         end
     end
-    -- 2.9.19: sets of OTHER classes are never resolved, but the
-    -- class-less "General" sets are (user sets live there; the
-    -- player's own class wins because it is checked first).
     table.insert(classCand, "General")
     for _, cls in ipairs(classCand) do
-        for _, l in ipairs(langs) do
-            local k = setName .. "@" .. cls .. "#" .. l
-            if RPProc_Sets[k] then return k end
-        end
-    end
-    for _, l in ipairs(langs) do
-        local k = setName .. "#" .. l
+        local k = setName .. "@" .. cls
         if RPProc_Sets[k] then return k end
     end
     return nil
@@ -468,6 +557,97 @@ function RPProc_ResolveSet(setName)
     local k = RPProc_ResolveKey(setName)
     if k then return RPProc_Sets[k] end
     return nil
+end
+
+---------------------------------------------------------------------
+-- 2.10.0 Katalog 2.0 POOL PICKING (decisions 360-366). Line pools
+-- are nested by language: set.messages = { De = {...}, En = {...} }.
+-- RPProc_PickPool returns the array to roll from:
+--   1. legacy flat pool (messages = {"line"}) - returned as is
+--   2. pool of the active UI language tag (if non-empty)
+--   3. De pool, then En pool
+--   4. first non-empty pool of any other language
+--   5. nil (set has no lines at all -> no proc, callers must check)
+-- RPProc_LineCount is the matching line count for status output.
+---------------------------------------------------------------------
+function RPProc_PickPool(set, field)
+    local t = set and set[field]
+    if type(t) ~= "table" then return nil end
+    if type(t[1]) == "string" then return t end -- legacy flat pool
+    local tag = RPProc_LangTag()
+    if type(t[tag]) == "table" and table.getn(t[tag]) > 0 then return t[tag] end
+    if type(t.De) == "table" and table.getn(t.De) > 0 then return t.De end
+    if type(t.En) == "table" and table.getn(t.En) > 0 then return t.En end
+    for _, p in pairs(t) do
+        if type(p) == "table" and table.getn(p) > 0 then return p end
+    end
+    return nil
+end
+
+function RPProc_LineCount(set)
+    local p = RPProc_PickPool(set, "messages")
+    return p and table.getn(p) or 0
+end
+
+---------------------------------------------------------------------
+-- 3.0.0 KATALOG 3.0 LINE FLAGS (decisions 371/372, design doc
+-- katalog-3.0-design.md). Lines may be plain strings (legacy, all
+-- flags inherited) or objects: { text, mode, target, channel,
+-- langId, allowDead, excludeAnimals }. Missing line flags inherit
+-- the SET value, then the engine default.
+-- RPProc_LineOf(entry)      -> text or nil (holes/non-strings drop out)
+-- RPProc_LineMatches(e,ctx) -> situational filter
+-- RPProc_FilterLines(p,ctx) -> all matching entries (keeps objects,
+--                              the caller reads text/channel/langId)
+-- RPProc_PickLine(p,ctx)   -> one random matching entry or nil
+---------------------------------------------------------------------
+function RPProc_LineOf(entry)
+    if type(entry) == "string" then return entry end
+    if type(entry) == "table" and type(entry.text) == "string" then
+        return entry.text
+    end
+    return nil
+end
+
+function RPProc_LineMatches(entry, ctx, set)
+    local isObj = type(entry) == "table"
+    -- mode: nil = friend AND enemy (old "Standard" semantics)
+    local m = isObj and entry.mode or nil
+    if m == "friend" and ctx.isEnemy then return false end
+    if m == "enemy" and not ctx.isEnemy then return false end
+    -- target: nil = any target, "self"/"other" filter on the proc unit
+    local t = isObj and entry.target or nil
+    if t == "self" and not ctx.isSelf then return false end
+    if t == "other" and ctx.isSelf then return false end
+    -- allowDead: inherit set value (line flag wins)
+    local ad = isObj and entry.allowDead or nil
+    if ad == nil then ad = set and set.allowDead end
+    if ctx.isDead and ad ~= true then return false end
+    -- excludeAnimals: inherit set value; fail-safe like the old gate
+    -- (creature type not readable = treated as animal = line drops)
+    local ea = isObj and entry.excludeAnimals or nil
+    if ea == nil then ea = set and set.excludeAnimals end
+    if ea == true and ctx.isAnimal ~= false then return false end
+    return true
+end
+
+function RPProc_FilterLines(pool, ctx, set)
+    local out = {}
+    if type(pool) ~= "table" then return out end
+    for i = 1, table.getn(pool) do
+        local e = pool[i]
+        if RPProc_LineOf(e) and RPProc_LineMatches(e, ctx, set) then
+            table.insert(out, e)
+        end
+    end
+    return out
+end
+
+function RPProc_PickLine(pool, ctx, set)
+    local lines = RPProc_FilterLines(pool, ctx, set)
+    local n = table.getn(lines)
+    if n == 0 then return nil end
+    return lines[random(n)]
 end
 
 local function RPProc_Impl(setName, chance, forceUnit, channel, language)
@@ -480,12 +660,20 @@ local function RPProc_Impl(setName, chance, forceUnit, channel, language)
 
     -- Determine target: selfCast = always the player, else mouseover/target
     local u
-    local targetIsFriend = true -- DualMode (2.9.5): decides the line pool later
+    local targetIsFriend = true -- 3.0.0: feeds the line filter ctx
     if set.selfCast then
         u = "player"
     elseif forceUnit and UnitExists(forceUnit) then
         u = forceUnit -- explicit target from the macro, e.g. "player"
         targetIsFriend = RPProc_SafeCall(UnitIsFriend, "player", u) and true or false
+    elseif set.preferTarget and UnitExists("target")
+        and RPProc_SafeCall(UnitIsFriend, "player", "target") then
+        -- 3.1.2: preferTarget = FRIENDLY target-first (heal sets: the
+        -- tank in MY target wins over whoever the mouse rests on - but
+        -- an ENEMY target (mob targeted, shield cast via mouseover)
+        -- falls through to the mouseover instead).
+        u = "target"
+        targetIsFriend = true
     else
         u = UnitExists("mouseover") and "mouseover" or "target"
         if not UnitExists(u) then RPProc_Debug("No target (mouseover/target)"); return end
@@ -494,28 +682,33 @@ local function RPProc_Impl(setName, chance, forceUnit, channel, language)
         -- WHOLE proc instead of just this check.
         local friendly = RPProc_SafeCall(UnitIsFriend, "player", u)
         targetIsFriend = friendly and true or false
-        if set.mode == "enemy" then
-            if friendly then RPProc_Debug("mode=enemy, but target is friendly"); return end
-        elseif set.mode == "friend" then
-            if UnitIsUnit(u, "player") then
-                if set.allowSelf ~= true then
-                    RPProc_Debug("Target = player yourself, allowSelf not active -> no proc")
-                    return
-                end
-                u = "player" -- only with allowSelf=true: {name} = your name
-            elseif not friendly then
-                RPProc_Debug("mode=friend, but target is hostile"); return end
-        else
-            if UnitIsUnit(u, "player") then RPProc_Debug("Target = player yourself, not allowed without selfCast"); return end
-        end
     end
+    -- 3.0.0 Katalog 3.0: set.mode gate REMOVED (mode is a LINE flag
+    -- now, migration 3.0 converts old set.mode into line flags).
+    -- Self-target stays gated: only selfCast (u = "player" above),
+    -- allowSelf or an EXPLICIT forceUnit (macro override "player",
+    -- like the old code which never gated the forceUnit branch)
+    -- lets a proc address yourself.
+    local forced = forceUnit and UnitExists(forceUnit) and true or false
+    if not set.selfCast and not forced
+        and UnitIsUnit(u, "player") and set.allowSelf ~= true then
+        RPProc_Debug("Target = player yourself, allowSelf not active -> no proc")
+        return
+    end
+    -- Line filter context (3.0.0). isDead is SafeCall'ed like the old
+    -- gate; nil counts as "not dead". isAnimal is filled below (-0.9).
+    local ctx = {
+        isEnemy  = (targetIsFriend == false),
+        isSelf   = UnitIsUnit(u, "player") and true or false,
+        isDead   = RPProc_SafeCall(UnitIsDeadOrGhost, u) and true or false,
+    }
 
-    -- -0.9) excludeAnimals: RP filter, optional per set excludeAnimals = true.
-    --     Wild beasts do not act of free will and cannot be accused
-    --     "in the name of the Light". Blocks procs when the target is
-    --     a beast. Fail-safe: if the creature type is not readable
-    --     (secret value etc.), the proc is blocked as well (rather
-    --     stay silent than accuse the innocent).
+    -- -0.9) excludeAnimals: RP filter, per set excludeAnimals = true OR
+    --     per line excludeAnimals = true (3.0.0). Wild beasts do not
+    --     act of free will and cannot be accused "in the name of the
+    --     Light". Fail-safe: if the creature type is not readable
+    --     (secret value etc.), animal-flagged lines drop out as well
+    --     (rather stay silent than accuse the innocent).
     --     The type string is localized. 2.9.13: multi-locale BEAST
     --     table (DE/EN/FR/ES) instead of the German-only "Wildtier".
     --     Check with: /run print(UnitCreatureType("target"))
@@ -523,15 +716,10 @@ local function RPProc_Impl(setName, chance, forceUnit, channel, language)
         ["Wildtier"] = true, ["Beast"] = true,
         ["Bête"] = true, ["Bestia"] = true,
     }
-    if set.excludeAnimals then
-        local ct = RPProc_SafeCall(UnitCreatureType, u)
-        local isAnimal = RPProc_SafeCall(function(v) return RPProc_BEAST_TYPES[v] == true end, ct)
-        if isAnimal ~= false then
-            RPProc_Debug("excludeAnimals: target type '" .. tostring(ct)
-                .. "' (nil = not readable) -> no proc")
-            return
-        end
-    end
+    -- 3.0.0: no early return anymore - the gate moved into the line
+    -- filter (RPProc_LineMatches). We only compute the fact here.
+    local ct = RPProc_SafeCall(UnitCreatureType, u)
+    ctx.isAnimal = RPProc_SafeCall(function(v) return RPProc_BEAST_TYPES[v] == true end, ct)
 
     -- -1) Pet check: optional per set petRequired = true -> only proc
     --     when a combat pet is active (e.g. "Fass!" on hunter's mark +
@@ -636,11 +824,8 @@ local function RPProc_Impl(setName, chance, forceUnit, channel, language)
             end
         end
 
-        local deadOrGhost = RPProc_SafeCall(UnitIsDeadOrGhost, u)
-        if not set.allowDead and deadOrGhost then
-            RPProc_Debug("Target is dead, allowDead not set")
-            return
-        end
+        -- 3.0.0: the dead-target gate moved into the line filter
+        -- (ctx.isDead + allowDead per line/set, see RPProc_LineMatches).
     end
 
     -- 1) Global proc chance
@@ -657,6 +842,19 @@ local function RPProc_Impl(setName, chance, forceUnit, channel, language)
         return
     end
 
+    -- 2b) 3.1.0: PER-SET cooldown (set.cooldown seconds, 0 = off).
+    --     Sits BEFORE the chance roll: a set on cooldown does not
+    --     consume the proc chance and produces no debug spam.
+    local scd = tonumber(set.cooldown) or 0
+    if scd > 0 then
+        local last = lastProc[setName] or 0
+        if (now - last) < scd then
+            RPProc_Debug("Set cooldown active ('" .. tostring(setName) .. "', "
+                .. string.format("%.1f", scd - (now - last)) .. "s remaining)")
+            return
+        end
+    end
+
     -- 3) Skill/set chance (macro parameter beats set default)
     local c = chance or set.chance or 15
     if random(100) > c then
@@ -664,58 +862,67 @@ local function RPProc_Impl(setName, chance, forceUnit, channel, language)
         return
     end
     RPProc_Debug("PROC! " .. tostring(setName))
+    lastProc[setName] = now -- 3.1.0: stamp per-set cooldown at proc time
 
     -- 3b) Whisper mode (2.9.9): proc roll and throttle still run
     --     through the skill set as before, but instead of the line a
-    --     line from the language-tagged emote pool goes out via the
-    --     EMOTE channel (chat window only, no speech bubble). Override
-    --     principle: one set, all classes, all situations.
-    --     2.9.19: "Whisper Emotes@General#De"/"...#En" via the key
-    --     grammar resolver (347); falls back to #En internally.
+    --     line from the emote pool goes out via the EMOTE channel
+    --     (chat window only, no speech bubble). Override principle:
+    --     one set, all classes, all situations.
+    --     2.10.0: "Whisper Emotes@General"; pool via RPProc_PickPool
+    --     (active tag -> De -> En, Katalog 2.0). 3.0.0: pick through
+    --     the line filter as well (flagged emotes respect the ctx,
+    --     plain strings match every situation).
     if RPProc_Global.whisper then
         local eset = RPProc_ResolveSet("Whisper Emotes")
-        if eset and eset.messages and table.getn(eset.messages) > 0 then
+        local wp = eset and RPProc_PickPool(eset, "messages") or nil
+        local we = eset and RPProc_PickLine(wp, ctx, eset) or nil
+        local wmsg = we and RPProc_LineOf(we) or nil
+        if wmsg then
             lastSay = now
-            local en = table.getn(eset.messages)
-            SendChatMessage(eset.messages[random(en)], "EMOTE")
+            SendChatMessage(wmsg, "EMOTE")
             return
         end
     end
 
     -- 4) Pick a line and replace placeholders
-    --    DualMode (2.9.5): if a set has a messagesEnemy field, the
-    --    engine picks that line pool for hostile targets, and as
-    --    before set.messages for friendly ones (or without
-    --    messagesEnemy). One spell with one macro can speak
-    --    differently depending on the target.
-    local pool = set.messages
-    if targetIsFriend == false and set.messagesEnemy ~= nil then
-        pool = set.messagesEnemy
-        RPProc_Debug("DualMode: enemy line pool active")
+    --    3.0.0 KATALOG 3.0: DualMode is subsumed. ONE pool per set
+    --    (messages, language-nested); the line filter decides which
+    --    lines fit the situation (friend/enemy, self/other, dead,
+    --    animal). Migration 3.0 moved messagesEnemy lines into
+    --    messages with mode="enemy". Empty filtered pool -> silent.
+    local pool = RPProc_PickPool(set, "messages")
+    local entry = pool and RPProc_PickLine(pool, ctx, set) or nil
+    local msg = entry and RPProc_LineOf(entry) or nil
+    if not msg then
+        RPProc_Debug("No matching line for '" .. tostring(setName)
+            .. "' (pool size " .. (pool and table.getn(pool) or 0)
+            .. ", filter: enemy=" .. tostring(ctx.isEnemy)
+            .. " self=" .. tostring(ctx.isSelf)
+            .. " dead=" .. tostring(ctx.isDead)
+            .. " animal=" .. tostring(ctx.isAnimal) .. ") -> no proc")
+        return
     end
-    local n = pool and table.getn(pool) or 0
-    if n == 0 then return end
     -- 2.9.10: set lastSay only AFTER a successful send (below).
     -- It used to sit here: if gsub/SendChatMessage threw an error,
     -- the failure consumed the global cooldown WITHOUT output ->
     -- long fights went silent while proc debug kept running (BFD report).
-    local msg = pool[random(n)]
-    -- 2.9.10: pool hole check. If a pool has a hole (nil entry, e.g.
-    -- after manual edits), random() could hit nil -> gsub(nil) threw
-    -- "bad argument #1" (caught, but a failure without output).
-    if type(msg) ~= "string" then
-        RPProc_Debug("Line pool of '" .. tostring(setName)
-            .. "' has a hole/non-string (pool size " .. n .. ") -> no proc")
-        return
-    end
     msg = gsub(msg, "{name}", UnitName(u) or "")
     msg = gsub(msg, "{ziel}", UnitName(u) or "") -- 2.9.6: readable alias for {name}
     msg = gsub(msg, "{me}", UnitName("player") or "")
 
     -- 5) Output in the configured channel and chosen language
-    --    Priority: macro parameter > set entry > RPProc_Global.language
-    local chan = channel or set.channel or "SAY"
-    local langIdx = RPProc_LanguageIndex(language or set.language or
+    --    Priority: macro parameter > LINE flag (3.1.0: set.channel is
+    --    GONE, a missing line channel means SAY) > RPProc_Global.language.
+    --    Line channel/langId only exist on object lines; plain strings
+    --    inherit SAY.
+    local echan, elang
+    if type(entry) == "table" then
+        echan = entry.channel
+        elang = entry.langId
+    end
+    local chan = channel or echan or "SAY"
+    local langIdx = RPProc_LanguageIndex(language or elang or set.language or
         RPProc_Global.language)
     if chan == "WHISPER" and not set.selfCast then
         SendChatMessage(msg, "WHISPER", langIdx, UnitName(u))
@@ -810,20 +1017,35 @@ local function RPProc_ShowSet(setName)
     local set = RPProc_ResolveSet(setName)
     if not set then RPProc_Msg("Set '" .. tostring(setName) .. "' not found"); return end
     RPProc_Msg("Set \"" .. setName .. "\": chance " .. tostring(set.chance or 15) ..
-        "% | mode " .. tostring(set.mode or "-") ..
-        " | selfCast " .. tostring(set.selfCast or false) ..
-        " | channel " .. tostring(set.channel or "SAY") ..
+        "% | selfCast " .. tostring(set.selfCast or false) ..
+        " | cooldown " .. tostring(tonumber(set.cooldown) or 0) .. "s" ..
+        " | preferTarget " .. tostring(set.preferTarget == true) ..
         " | language " .. tostring(set.language or "-"))
     RPProc_Msg("  petRequired=" .. tostring(set.petRequired or false) ..
         " petForbidden=" .. tostring(set.petForbidden or false) ..
         " allowDead=" .. tostring(set.allowDead or false) ..
         " allowSelf=" .. tostring(set.allowSelf == true) ..
         " spell=" .. tostring(set.spell ~= nil and set.spell or "(set name)"))
-    if not set.messages or table.getn(set.messages) == 0 then
+    local pool = RPProc_PickPool(set, "messages")
+    if not pool or table.getn(pool) == 0 then
         RPProc_Msg("  (no lines, /rpp addmsg \"" .. setName .. "\" <text>)")
     else
-        for i, m in ipairs(set.messages) do
-            RPProc_Msg("  " .. i .. ". " .. m)
+        -- 3.0.0: lines may be objects; show text + flag abbreviations
+        for i, e in ipairs(pool) do
+            local txt = RPProc_LineOf(e)
+            if txt then
+                local f = ""
+                if type(e) == "table" then
+                    if e.mode == "enemy" then f = f .. "[E]" end
+                    if e.mode == "friend" then f = f .. "[F]" end
+                    if e.target == "self" then f = f .. "[S]" end
+                    if e.target == "other" then f = f .. "[O]" end
+                    if e.allowDead == true then f = f .. "[T]" end
+                    if e.excludeAnimals == true then f = f .. "[A]" end
+                    if e.channel then f = f .. "[C:" .. e.channel .. "]" end
+                end
+                RPProc_Msg("  " .. i .. ". " .. f .. " " .. txt)
+            end
         end
     end
 end
@@ -854,7 +1076,8 @@ local function RPProc_EditHandler(args)
             RPProc_Msg("Set names must not contain \"@\" or \"#\" (key grammar, 347)"); return true
         end
         if RPProc_Sets[setName] then RPProc_Msg("Set already exists: \"" .. setName .. "\""); return true end
-        RPProc_Sets[setName] = { chance = 15, messages = {} }
+        -- 2.10.0: new sets get a pool for the ACTIVE UI language
+        RPProc_Sets[setName] = { chance = 15, messages = { [RPProc_LangTag()] = {} } }
         RPProc_Msg("Set created: \"" .. setName .. "\" (chance 15). Lines: /rpp addmsg \"" .. setName .. "\" <text>")
         return true
     end
@@ -874,8 +1097,18 @@ local function RPProc_EditHandler(args)
         local set = setName and RPProc_ResolveSet(setName)
         if not set then RPProc_Msg('Usage: /rpp addmsg "SetName" <line text with {ziel}/{name}/{me}>'); return true end
         if msg == "" then RPProc_Msg("Empty line, nothing added"); return true end
-        table.insert(set.messages, msg)
-        RPProc_Msg("Line added (" .. table.getn(set.messages) .. " total): " .. msg)
+        -- 2.10.0: edit the pool of the ACTIVE UI language; create
+        -- it if the set has none (or only other languages) yet
+        local tag = RPProc_LangTag()
+        if type(set.messages) ~= "table" then set.messages = {} end
+        if type(set.messages[1]) == "string" then
+            -- legacy flat pool: move it under the active tag
+            set.messages = { [tag] = set.messages }
+        end
+        if type(set.messages[tag]) ~= "table" then set.messages[tag] = {} end
+        local pool = set.messages[tag]
+        table.insert(pool, msg)
+        RPProc_Msg("Line added (" .. table.getn(pool) .. " total, pool " .. tag .. "): " .. msg)
         return true
     end
 
@@ -884,12 +1117,13 @@ local function RPProc_EditHandler(args)
         local set = setName and RPProc_ResolveSet(setName)
         local idx = tonumber(idxStr)
         if not set or not idx then RPProc_Msg('Usage: /rpp delmsg "SetName" <no.> (numbers via /rpp show)'); return true end
-        if idx < 1 or idx > table.getn(set.messages) then
-            RPProc_Msg("Number " .. idx .. " does not exist (1 to " .. table.getn(set.messages) .. ")")
+        local pool = RPProc_PickPool(set, "messages")
+        if not pool or idx < 1 or idx > table.getn(pool) then
+            RPProc_Msg("Number " .. idx .. " does not exist (1 to " .. tostring(pool and table.getn(pool) or 0) .. ")")
             return true
         end
-        RPProc_Msg("Line deleted: " .. set.messages[idx])
-        table.remove(set.messages, idx)
+        RPProc_Msg("Line deleted: " .. tostring(RPProc_LineOf(pool[idx]) or pool[idx]))
+        table.remove(pool, idx)
         return true
     end
 
@@ -908,11 +1142,12 @@ local function RPProc_EditHandler(args)
         local set = setName and RPProc_ResolveSet(setName)
         local key, val = string.match(kv, '^(%S+)=(.*)$')
         if not set or not key then
-            RPProc_Msg('Usage: /rpp opt "SetName" key=value | keys: chance mode selfCast channel language petRequired petForbidden allowDead spell')
+            RPProc_Msg('Usage: /rpp opt "SetName" key=value | keys: chance selfCast cooldown preferTarget language petRequired petForbidden allowDead allowSelf spell')
             return true
         end
         key = string.lower(key)
-        local allowed = { chance=true, mode=true, selfcast=true, channel=true,
+        -- 3.0.0: mode removed from the SET options (line flag now)
+        local allowed = { chance=true, selfcast=true, cooldown=true, prefertarget=true,
             language=true, petrequired=true, petforbidden=true, allowdead=true,
             allowself=true, spell=true }
         if not allowed[key] then
@@ -920,9 +1155,12 @@ local function RPProc_EditHandler(args)
             return true
         end
         -- normalize combined keys (selfcast -> selfCast etc.)
-        local fixes = { selfcast="selfCast", petrequired="petRequired",
+        local fixes = { selfcast="selfCast", prefertarget="preferTarget", petrequired="petRequired",
             petforbidden="petForbidden", allowdead="allowDead", allowself="allowSelf" }
         key = fixes[key] or key
+        -- 3.1.0: cooldown must stay a NUMBER (opt cooldown=30)
+        if key == "cooldown" then set[key] = tonumber(set[key]) or 0 end
+        if key == "cooldown" then set[key] = tonumber(set[key]) or 0 end
         set[key] = RPProc_ParseValue(val)
         RPProc_Msg(key .. " = " .. tostring(set[key]) .. " for \"" .. setName .. "\"")
         return true
@@ -1112,8 +1350,8 @@ local function SlashHandler(args)
         local set = RPProc_Sets[k]
         DEFAULT_CHAT_FRAME:AddMessage("  " .. k ..
             " (chance " .. tostring(set.chance or 15) .. "%, " ..
-            tostring(set.messages and table.getn(set.messages) or 0) .. " lines" ..
-            ", channel " .. (set.channel or "SAY") .. ")")
+            tostring(RPProc_LineCount(set)) .. " lines" ..
+            ", cooldown " .. tostring(tonumber(set.cooldown) or 0) .. "s)")
     end
     RPProc_Msg("Usage: /rpp <set name> [chance] | Editor: /rpp help")
 end
