@@ -64,7 +64,7 @@ local SETS_PER_PAGE = 14
 local MSGS_PER_PAGE = 6 -- 2.22.0: 7 -> 6, the freed row holds the line flag row
 
 -- Font objects with fallback (in case one is missing on the client)
-RPProcUI_VERSION = "2.23.1-Catalog3"
+RPProcUI_VERSION = "2.25.2-Catalog3"
 
 -- 2.18.17 M0.7: localized UI texts (engine 2.9.14 RPProc_T with
 -- fallback chain lang -> en -> key). RPProc.lua loads first (toc).
@@ -1174,7 +1174,7 @@ end
 -- strings of the data, not display labels.
 -- 2.18.16: presets anglicized (M0.5, cats are English now).
 local CAT_PRESETS = {
-    "General", "Warrior", "Paladin", "Hunter", "Rogue", "Priest",
+    "General", "Song", "Warrior", "Paladin", "Hunter", "Rogue", "Priest",
     "Death Knight", "Shaman", "Mage", "Warlock",
     "Monk", "Druid", "Demon Hunter", "Evoker",
 }
@@ -1571,6 +1571,8 @@ local function BuildFrame()
     -- the cooldown widget sits on the right side of the same row)
     widgets.tglPreferTarget = MakeButton(frame, "", 130, 230, -177, function() ToggleField("preferTarget") end, "LEFT")
     AddTip(widgets.tglPreferTarget, T("tip_prefer"), T("tip_prefer_body"), "")
+    -- 3.2.0: song mode toggle next to preferTarget (same row)
+    -- below, left column (free spot next to the macro row)
     -- 2.21.0 Catalog 3.0: set-level Tot/Tier toggles REMOVED from the
     -- detail view. allowDead/excludeAnimals are LINE flags now (flag
     -- row below, see 2.21.2). The engine still honors old set values

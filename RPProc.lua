@@ -110,7 +110,7 @@
       /rpp langtest 5          -- test a language ID: sends SAY in that language
 =========================================================================]]--
 
-RPProc_Version = "3.1.2-Catalog3" -- /run print(RPProc_Version) to check
+RPProc_Version = "3.3.3-Catalog3" -- /run print(RPProc_Version) to check
 -- Data file: /run print(RPProc_DataVersion) shows the seed version
 
 ---------------------------------------------------------------------
@@ -514,6 +514,33 @@ end)
 local lastSay = 0
 -- 3.1.0: per-set proc cooldown timestamps (in-memory only, GetTime()).
 local lastProc = {}
+-- 3.3.3 BARD: the SONGBOOK = ALL sets with cat = "Song". A session
+-- starts with a random song (lazy, on the first RPProcSong() call);
+-- when a song is THROUGH, the next proc picks a random NEW one
+-- (avoiding the just-finished song if there is more than one).
+-- Line pointer per current song, in-memory: no persistence.
+local songLine = 0
+local currentSong = nil -- set key of the active song
+
+local function RPProc_Songbook()
+    local list = {}
+    for k, s in pairs(RPProcDB.sets) do
+        if s.cat == "Song" then table.insert(list, k) end
+    end
+    return list
+end
+
+local function RPProc_PickSong()
+    local list = RPProc_Songbook()
+    local n = table.getn(list)
+    if n == 0 then return nil end
+    if currentSong and n > 1 then
+        local i
+        repeat i = random(n) until list[i] ~= currentSong
+        return list[i]
+    end
+    return list[random(n)]
+end
 
 ---------------------------------------------------------------------
 -- 2.10.0 KEY RESOLUTION (Katalog 2.0): set keys are
@@ -945,6 +972,92 @@ function RPProc(setName, chance, forceUnit, channel, language)
         -- failed (field-test diagnosis instead of a blind stack fragment).
         DEFAULT_CHAT_FRAME:AddMessage("RPProc [error] in '" .. tostring(setName)
             .. "': " .. tostring(err))
+    end
+end
+
+---------------------------------------------------------------------
+-- BARD (3.3.1): PARALLEL workflow, completely independent of the
+-- normal set machinery. /run RPProcSong() in a macro advances the
+-- ONE song from the SONGBOOK (all sets with cat = "Song"); a random
+-- one is loaded per session, a finished song hands over randomly.
+-- and says the NEXT line in SAY. No set, no chance roll, no
+-- per-set cooldown - the MACRO decides when a verse is sung. Only
+-- the GLOBAL anti-spam cooldown (RPProc_Global.cooldown) applies.
+--   RPProcSong()              -> next verse, SAY
+--   RPProcSong("target")      -> force the unit for {ziel}/{name}
+--   RPProcSong(nil, "YELL")   -> force the channel
+-- Target: forceUnit > mouseover > target (like 3.1.2). A verse is
+-- always sung - {ziel}/{name} fall back to the player if no unit
+-- exists. Session start = verse 1 (in-memory pointer, no persistence).
+---------------------------------------------------------------------
+local function RPProcSong_Impl(forceUnit, channel)
+    if not RPProc_Global.enabled then RPProc_Debug("Addon is OFF (/rpp on)"); return end
+    -- global anti-spam cooldown only (no chance roll, no set cd)
+    local cd = RPProc_Global.cooldown or 0
+    local now = GetTime()
+    if cd > 0 and (now - lastSay) < cd then
+        RPProc_Debug("BARD: global cooldown active ("
+            .. string.format("%.1f", cd - (now - lastSay)) .. "s remaining)")
+        return
+    end
+    -- 3.3.3: session start = random song from the songbook (cat "Song")
+    if not currentSong then
+        currentSong = RPProc_PickSong()
+        songLine = 0
+        RPProc_Debug("BARD: session starts with song '" .. tostring(currentSong) .. "'")
+    end
+    local set = RPProc_ResolveSet(currentSong)
+    if not set then
+        RPProc_Debug("BARD: song set '" .. tostring(currentSong) .. "' not found")
+        currentSong = nil
+        return
+    end
+    local u
+    if forceUnit and UnitExists(forceUnit) then
+        u = forceUnit
+    elseif UnitExists("mouseover") then
+        u = "mouseover"
+    elseif UnitExists("target") then
+        u = "target"
+    end
+    local pool = RPProc_PickPool(set, "messages")
+    local sn = pool and table.getn(pool) or 0
+    if sn == 0 then
+        -- empty song -> random new one and bail (no infinite loop)
+        RPProc_Debug("BARD: song '" .. tostring(currentSong) .. "' is empty")
+        currentSong = RPProc_PickSong()
+        songLine = 0
+        return
+    end
+    songLine = songLine + 1
+    if songLine > sn then
+        -- 3.3.3: song is THROUGH -> random NEW song, start at verse 1
+        local finished = currentSong
+        currentSong = RPProc_PickSong()
+        songLine = 1
+        RPProc_Debug("BARD: song '" .. tostring(finished) .. "' finished -> next: '"
+            .. tostring(currentSong) .. "'")
+        set = RPProc_ResolveSet(currentSong)
+        if not set then currentSong = nil; return end
+        pool = RPProc_PickPool(set, "messages")
+        sn = pool and table.getn(pool) or 0
+        if sn == 0 then currentSong = RPProc_PickSong(); songLine = 0; return end
+    end
+    local msg = RPProc_LineOf(pool[songLine])
+    if not msg then RPProc_Debug("BARD: empty verse at " .. songLine); return end
+    msg = gsub(msg, "{name}", (u and UnitName(u)) or UnitName("player") or "")
+    msg = gsub(msg, "{ziel}", (u and UnitName(u)) or UnitName("player") or "")
+    msg = gsub(msg, "{me}", UnitName("player") or "")
+    SendChatMessage(msg, channel or "SAY")
+    lastSay = GetTime() -- stamp only after a successful send
+    RPProc_Debug("BARD verse " .. songLine .. "/" .. sn .. " ["
+        .. tostring(channel or "SAY") .. "]: " .. msg)
+end
+
+function RPProcSong(forceUnit, channel)
+    local ok, err = pcall(RPProcSong_Impl, forceUnit, channel)
+    if not ok then
+        DEFAULT_CHAT_FRAME:AddMessage("RPProcSong [error]: " .. tostring(err))
     end
 end
 
