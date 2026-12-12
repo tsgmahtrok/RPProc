@@ -110,7 +110,7 @@
       /rpp langtest 5          -- test a language ID: sends SAY in that language
 =========================================================================]]--
 
-RPProc_Version = "3.6.0-Catalog3" -- /run print(RPProc_Version) to check
+RPProc_Version = "3.6.1-Catalog3" -- /run print(RPProc_Version) to check
 -- Data file: /run print(RPProc_DataVersion) shows the seed version
 
 ---------------------------------------------------------------------
@@ -1073,9 +1073,17 @@ local function RPProc_Impl(setName, chance, forceUnit, channel, language)
     -- It used to sit here: if gsub/SendChatMessage threw an error,
     -- the failure consumed the global cooldown WITHOUT output ->
     -- long fights went silent while proc debug kept running (BFD report).
-    msg = gsub(msg, "{name}", UnitName(u) or "")
-    msg = gsub(msg, "{ziel}", UnitName(u) or "") -- 2.9.6: readable alias for {name}
-    msg = gsub(msg, "{me}", UnitName("player") or "")
+    -- 3.6.1: placeholder replacement made bulletproof: repl strings
+    -- are pre-validated (type-checked) and gsub is called explicitly
+    -- via string.gsub, so no compat-layer quirk of the global gsub
+    -- can report a nil argument #3 anymore (IMG_2670 error report).
+    local replT = UnitName(u)
+    if type(replT) ~= "string" then replT = "" end
+    local replM = UnitName("player")
+    if type(replM) ~= "string" then replM = "" end
+    msg = string.gsub(msg, "{name}", replT)
+    msg = string.gsub(msg, "{ziel}", replT) -- 2.9.6: readable alias for {name}
+    msg = string.gsub(msg, "{me}", replM)
 
     -- 5) Output in the configured channel and chosen language
     --    Priority: macro parameter > LINE flag (3.1.0: set.channel is
@@ -1184,9 +1192,13 @@ local function RPProcSong_Impl(forceUnit, channel)
     end
     local msg = RPProc_LineOf(pool[songLine])
     if not msg then RPProc_Debug("BARD: empty verse at " .. songLine); return end
-    msg = gsub(msg, "{name}", (u and UnitName(u)) or UnitName("player") or "")
-    msg = gsub(msg, "{ziel}", (u and UnitName(u)) or UnitName("player") or "")
-    msg = gsub(msg, "{me}", UnitName("player") or "")
+    local replT2 = (u and UnitName(u)) or UnitName("player")
+    if type(replT2) ~= "string" then replT2 = "" end -- 3.6.1: bulletproof
+    local replM2 = UnitName("player")
+    if type(replM2) ~= "string" then replM2 = "" end
+    msg = string.gsub(msg, "{name}", replT2)
+    msg = string.gsub(msg, "{ziel}", replT2)
+    msg = string.gsub(msg, "{me}", replM2)
     SendChatMessage(msg, channel or "SAY")
     lastSay = GetTime() -- stamp only after a successful send
     RPProc_Debug("BARD verse " .. songLine .. "/" .. sn .. " ["

@@ -616,6 +616,7 @@ RPProc_SeedData = {
                 "Um das wirklich wertvolle Erz zu finden, muss man nur aufmerksam den Spuren folgen.",
                 "Manchmal ist es, als könnte ich das Erz förmlich riechen.",
                 "Der Fels sagt dir, wo seine Reichtümer zu finden sind, wenn du Aufmerksam zuhörst.",
+                "Wenn man den Krümeln folgt, findet man auch den Kuchen, ..oder die Maus.",
             },
             En = {
                 "You can see the ground slowly change near particularly valuable ore veins.",
@@ -623,6 +624,7 @@ RPProc_SeedData = {
                 "To find the truly valuable ore, you only need to follow the signs closely.",
                 "Sometimes it's as if I could smell the ore.",
                 "The rock tells you where its riches lie, if you listen closely.",
+                "If you follow the crumbs, you'll find the cake, ..or the mouse.",
             },
         },
     },
