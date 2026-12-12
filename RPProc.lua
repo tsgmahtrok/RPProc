@@ -110,7 +110,7 @@
       /rpp langtest 5          -- test a language ID: sends SAY in that language
 =========================================================================]]--
 
-RPProc_Version = "3.5.2-Catalog3" -- /run print(RPProc_Version) to check
+RPProc_Version = "3.6.0-Catalog3" -- /run print(RPProc_Version) to check
 -- Data file: /run print(RPProc_DataVersion) shows the seed version
 
 ---------------------------------------------------------------------
@@ -162,6 +162,11 @@ local function RPProc_RebindCharDB()
     end
     RPProc_CharKey = key
     RPProc_CharDB = cd
+    -- 3.6.0: base is AUTO-DETECTED from this character's faction on
+    -- EVERY rebind (Kanon 415) - no manual override anymore. Fallback
+    -- alliance if the API is missing/empty (e.g. chargen screen).
+    local faction = UnitFactionGroup and UnitFactionGroup("player") or nil
+    cd.base = (faction == "Horde") and "horde" or "alliance"
     -- bind this character's data to the top-level runtime aliases
     RPProcDB.sets   = cd.sets   or {}
     RPProcDB.config = cd.config or {}
@@ -199,6 +204,8 @@ do
     end
     RPProc_CharKey = key
     RPProc_CharDB = cd
+    local faction = UnitFactionGroup and UnitFactionGroup("player") or nil
+    cd.base = (faction == "Horde") and "horde" or "alliance" -- 3.6.0 auto
     RPProcDB.sets   = cd.sets   or {}
     RPProcDB.config = cd.config or {}
     RPProcDB.seeded = cd.seeded
@@ -207,14 +214,12 @@ do
     cd.config = RPProcDB.config
 end
 
--- 3.5.0 base helpers (global for the UI): the base toggle is a
--- PER-CHARACTER value inside the account-wide SV.
+-- 3.6.0 base helpers (global for the UI): the base is AUTO-DETECTED
+-- from the character's faction on every rebind (Kanon 415) - there
+-- is no manual override anymore, so only the getter remains.
 function RPProc_GetBase()
     if RPProc_CharDB.base == "horde" then return "horde" end
     return "alliance"
-end
-function RPProc_SetBase(b)
-    if b == "horde" or b == "alliance" then RPProc_CharDB.base = b end
 end
 
 -- strip the runtime aliases on logout: the client writes the SV
@@ -1433,27 +1438,19 @@ local function RPProc_EditHandler(args)
 
     -- 3.4.0 BASE FILES: switch the active seed per character.
     -- /rpp base            -> show which base file is active
-    -- /rpp base horde      -> Horde seed (RPProcDataHorde.lua)
-    -- /rpp base alliance   -> Alliance seed (RPProcDataAlliance.lua)
-    -- Takes effect on /rpp reseed and /rpp reset sets (and for
-    -- brand-new characters). Sets already in the DB stay until
-    -- reseed/reset; the switch itself does not touch the DB.
+    -- 3.6.0: the base is AUTO-DETECTED from this character's faction
+    -- on every login (Kanon 415). Manual switching was removed; an
+    -- argument only prints a hint. The detected base is used for
+    -- first seeding, /rpp reseed and /rpp reset sets.
     if sub == "base" then
         local b = string.lower(string.match(rest or "", "^%s*(%S+)") or "")
         if b == "" then
-            RPProc_Msg("Base file: " .. RPProc_GetBase()
-                .. " (/rpp base horde | /rpp base alliance)")
+            RPProc_Msg("Base file (auto-detected): " .. RPProc_GetBase())
             return true
         end
-        if b ~= "horde" and b ~= "alliance" then
-            RPProc_Msg('Usage: /rpp base horde | /rpp base alliance (current: '
-                .. RPProc_GetBase() .. ")")
-            return true
-        end
-        RPProc_SetBase(b)
-        RPProc_Msg("Base file set to " .. b
-            .. ". Takes effect for new characters and on /rpp reseed"
-            .. " (or /rpp reset sets for a clean slate).")
+        RPProc_Msg("Base is auto-detected from this character's faction"
+            .. " (current: " .. RPProc_GetBase()
+            .. "). Manual switching was removed in 3.6.0.")
         return true
     end
 

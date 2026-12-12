@@ -64,7 +64,7 @@ local SETS_PER_PAGE = 14
 local MSGS_PER_PAGE = 6 -- 2.22.0: 7 -> 6, the freed row holds the line flag row
 
 -- Font objects with fallback (in case one is missing on the client)
-RPProcUI_VERSION = "2.26.2-Catalog3"
+RPProcUI_VERSION = "2.27.0-Catalog3"
 
 -- 2.18.17 M0.7: localized UI texts (engine 2.9.14 RPProc_T with
 -- fallback chain lang -> en -> key). RPProc.lua loads first (toc).
@@ -1469,10 +1469,10 @@ local function BuildFrame()
     end)
     AddTip(widgets.resetBtn, T("tip_reset"), T("tip_reset_body"), T("tip_reset_ex"))
 
-    -- 3.4.0 (engine): base file button (next to the [X] close button,
-    -- top right): switches which seed file (Alliance / Horde) THIS
-    -- character uses for first seeding, /rpp reseed and reset sets.
-    -- Same as '/rpp base horde|alliance'.
+    -- 3.6.0 (engine): base file button (next to the [X] close button,
+    -- top right): INFO ONLY - the base (Alliance / Horde) is
+    -- AUTO-DETECTED from this character's faction on every login
+    -- (Kanon 415). Clicking just re-reads and prints the value.
     local BaseLabel = function()
         if RPProc_GetBase() == "horde" then
             return T("base") .. ": " .. T("base_horde")
@@ -1480,11 +1480,10 @@ local function BuildFrame()
         return T("base") .. ": " .. T("base_alliance")
     end
     widgets.baseBtn = MakeButton(frame, BaseLabel(), 96, 779, -10, function()
-        RPProc_SetBase((RPProc_GetBase() == "horde") and "alliance" or "horde")
+        -- 3.6.0: info only, the faction decides
         widgets.baseBtn:SetText(BaseLabel())
-        DEFAULT_CHAT_FRAME:AddMessage("RPProc: base file set to " .. RPProc_GetBase()
-            .. ". Takes effect for new characters and on /rpp reseed"
-            .. " (or /rpp reset sets for a clean slate).")
+        DEFAULT_CHAT_FRAME:AddMessage("RPProc: base is auto-detected from this"
+            .. " character's faction (current: " .. RPProc_GetBase() .. ").")
     end)
     AddTip(widgets.baseBtn, T("tip_base"), T("tip_base_body"), T("tip_base_ex"))
 
