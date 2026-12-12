@@ -150,26 +150,6 @@ RPProc_SeedDataHorde = {
         },
     },
 
-    ["Heureka!@General"] = {
-        cat = "General",
-        chance = 45,
-        selfCast = true,
-        messages = {
-            De = {
-                "Heureka, Mon! Das ist es!",
-                "HA! Ich hab's gewusst!",
-                "Sieh mal einer an.. wer hätte das gedacht.",
-                "Die Ahnen haben mir geholfen, sonst wär's nicht gelungen.",
-            },
-            En = {
-                "Eureka, mon! That be it!",
-                "HA! I knew it!",
-                "Well, look at that.. who would have guessed.",
-                "The ancestors helped me, else it would have failed.",
-            },
-        },
-    },
-
     -- 408: Horde-Rassen statt Zwergen-Rassials: Berserker (Troll)
     -- ersetzt Steingestalt, Wille der Verlassenen (Untoter) ersetzt
     -- Schatzsucher.
@@ -189,6 +169,22 @@ RPProc_SeedDataHorde = {
                 "My blood boils. Who dies first?",
                 "Fury of the Darkspear!",
                 "Now I strike faster than you can run!",
+            },
+        },
+    },
+
+    ["Rasche Regeneration@General"] = {
+        cat = "General",
+        chance = 60,
+        selfCast = true,
+        messages = {
+            De = {
+                "Brauch 'ne Pause, Mon!",
+                "Erst'ma 'ne Pause, Mon!",
+            },
+            En = {
+                "Need'ta rest, mon!",
+                "First'a rest, mon!",
             },
         },
     },
