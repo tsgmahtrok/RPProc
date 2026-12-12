@@ -19,7 +19,7 @@
 -- After the first start the database counts; changes to this file
 -- only take effect via /rpp reseed (with /rpp base horde active).
 --------------------------------------------------------------------------
-RPProc_DataVersionHorde = "2026-12-12a" -- /run print(RPProc_DataVersionHorde) zum Pruefen
+RPProc_DataVersionHorde = "2026-12-12b" -- /run print(RPProc_DataVersionHorde) zum Pruefen
 
 RPProc_SeedDataHorde = {
 
@@ -90,42 +90,17 @@ RPProc_SeedDataHorde = {
         },
     },
 
-    ["Entfesselungskünstler@General"] = {
-        cat = "General",
-        chance = 45,
-        selfCast = true,
-        messages = {
-            De = {
-                "Hä? Das war gar keine Falle.. oder?",
-                "Ey, fast hätte mich das Ding erwischt!",
-                "Nur die Ruhe - Expertensache.",
-                "Siehst du? Kein Kratzer, Mon.",
-            },
-            En = {
-                "Huh? That was no trap.. or was it?",
-                "Hey, that thing almost got me!",
-                "Stay calm - expert business.",
-                "You see? Not a scratch, mon.",
-            },
-        },
-    },
-
     ["Mineraliensuche@General"] = {
         cat = "General",
         chance = 45,
         selfCast = true,
+        channel = "EMOTE", -- 3.7.0: tracking toggles are quiet emotes
         messages = {
             De = {
-                "Da, ich rieche Erz - die Erde spricht mit mir.",
-                "Die Berge hüten ihre Schätze gut.",
-                "Gold im Auge, Mon, Gold im Auge.",
-                "Diese Ader gehört der Horde.",
+                "untersucht den felsigen Untergrund nach Spuren von wertvollen Metallen.",
             },
             En = {
-                "There, I smell ore - the earth speaks to me.",
-                "The mountains guard their treasures well.",
-                "Gold in me eye, mon, gold in me eye.",
-                "This vein belongs to the Horde.",
+                "examines the rocky ground for traces of valuable metals.",
             },
         },
     },
@@ -134,6 +109,7 @@ RPProc_SeedDataHorde = {
         cat = "General",
         chance = 45,
         selfCast = true,
+        channel = "EMOTE", -- 3.7.0: tracking toggles are quiet emotes
         messages = {
             De = {
                 "Die Geister zeigen mir, wo es wächst.",
@@ -159,16 +135,14 @@ RPProc_SeedDataHorde = {
         selfCast = true,
         messages = {
             De = {
-                "Berserkerwut - jetzt wird's ernst, Mon!",
+                "Jetzt wird's ernst, Mon!",
                 "Mein Blut kocht. Wer stirbt zuerst?",
-                "Raserei der Dunkelspeere!",
-                "Jetzt greif ich schneller an, als du rennen kannst!",
+                "Mein Mojo kocht, Mon!",
             },
             En = {
-                "Berserker rage - now it gets serious, mon!",
+                "Now it gets serious, mon!",
                 "My blood boils. Who dies first?",
-                "Fury of the Darkspear!",
-                "Now I strike faster than you can run!",
+                "My Mojo's boiling, Mon!",
             },
         },
     },
@@ -312,13 +286,13 @@ RPProc_SeedDataHorde = {
         mode = "enemy",
         messages = {
             De = {
-                "Fang, {ziel}!",
+                "Vorsicht, {ziel}, Scharf!",
                 "Wurfaxt fliegt - Kopf runter!",
                 "Meine Hand ist schneller als dein Auge.",
                 "Das bleibt stecken, versprochen.",
             },
             En = {
-                "Catch, {ziel}!",
+                "Attention, {ziel}, sharp!",
                 "Throwing axe incoming - heads down!",
                 "My hand be faster than your eye.",
                 "It will stick, promised.",
@@ -471,27 +445,25 @@ RPProc_SeedDataHorde = {
         mode = "enemy",
         messages = {
             De = {
-                "Oink Oink!",
                 "Ey, {ziel}!",
-                "Kommst du her!",
+                "Kommst du her, Mon!",
                 "Willst du wohl?!",
                 "Schau mich an, {ziel}!",
                 "Dein Kopf, auf 'nem Spieß, {ziel}!",
-                "Kopfnuss gefällig?",
+                "Kopfnuss gefällig, Mon?",
                 "Von dir will ich'n Stück, {ziel}!",
-                "Du willst'n Stück von mir?!",
+                "Du willst'n Stück von mir, Mon?!",
                 "Wer hat noch nich', wer will nochma!",
             },
             En = {
-                "Oink oink!",
                 "Hey, {ziel}!",
-                "Come over here!",
+                "Come over here, mon!",
                 "You want a piece of me?!",
                 "Look at me, {ziel}!",
                 "Your head, on a spike, {ziel}!",
                 "Headbutt, anyone?",
                 "I want a piece of you, {ziel}!",
-                "You want a piece of me?!",
+                "You want a piece of me, mon?!",
                 "Who hasn't had one yet, who wants another!",
             },
         },
@@ -505,11 +477,17 @@ RPProc_SeedDataHorde = {
                 "Aargh!",
                 "Graah!",
                 "TAZ'DINGO!",
+                "Jetzt wird's ernst, Mon!",
+                "Mein Blut kocht. Wer stirbt zuerst?",
+                "Mein Mojo kocht, Mon!",
             },
             En = {
                 "Aargh!",
                 "Graah!",
                 "TAZ'DINGO!",
+                "Now it gets serious, mon!",
+                "My blood boils. Who dies first?",
+                "My Mojo's boiling, Mon!",
             },
         },
     },
@@ -541,13 +519,15 @@ RPProc_SeedDataHorde = {
         messages = {
             De = {
                 "Jetzt knallt's!",
-                "Fels und Stein!",
-                "Na los, tanzen wir!",
+                "Lass' tanzen, Mon!",
+                "TAZ'DINGO!",
+                "Mein Voodoo knallt, Mon!",
             },
             En = {
                 "Now it goes bang!",
-                "Rock and stone!",
-                "Come on, let's dance!",
+                "Let's dance, Mon!",
+                "TAZ'DINGO!",
+                "My Voodoo's explosive, Mon!",
             },
         },
     },
@@ -562,7 +542,6 @@ RPProc_SeedDataHorde = {
                 "Bis hier hin, un' nich' weiter!",
                 "An mir kommst du nich' vorbei!",
                 "Stahl und Stein!",
-                "Wie Fels und Stein!",
                 "Heute ist nich' der Tag!",
                 "Ich bin die Wand, an der du zerschellst!",
             },
@@ -572,7 +551,6 @@ RPProc_SeedDataHorde = {
                 "Up to here, and not one step further!",
                 "You won't get past me!",
                 "Steel and stone!",
-                "Like rock and stone!",
                 "Today is not the day!",
                 "I am the wall you shatter against!",
             },
@@ -584,16 +562,16 @@ RPProc_SeedDataHorde = {
         selfCast = true,
         messages = {
             De = {
-                "Was hab'n wir denn hier?",
-                "Nun zu dir!",
+                "Was stellst'n du dar, Mon?",
+                "Nun zu dir, Mon!",
                 "Und nun zu uns!",
-                "Weiter geht's!",
+                "Weiter geht's, Mon!",
             },
             En = {
-                "What do we have here?",
-                "Now it's your turn!",
+                "So what are you 'bout, Mon?",
+                "Now it's your turn, Mon!",
                 "And now, on with it!",
-                "Keep it going!",
+                "Keep it going, Mon!",
             },
         },
     },
@@ -607,16 +585,12 @@ RPProc_SeedDataHorde = {
             De = {
                 "Nimm das, {ziel}!",
                 "Ich halbier' dich, {ziel}!",
-                "Fels und Stein!",
                 "Dir zeig' ich's, {ziel}!",
-                "Je'n heldenhafteren Stoß gesehen als den hier, {ziel}?",
             },
             En = {
                 "Take that, {ziel}!",
                 "I'll halve you, {ziel}!",
-                "Rock and stone!",
                 "I'll show you, {ziel}!",
-                "Ever seen a more heroic thrust than this one, {ziel}?",
             },
         },
     },
@@ -664,13 +638,13 @@ RPProc_SeedDataHorde = {
             De = {
                 "TAZ'DINGO! Jetzt wird's blutig, Mon!",
                 "Eure Köpfe zieren bald unsere Hütten, Mon!",
-                "Kein Entkommen vor der Axt der Dunkelspeere!",
+                "Kein Entkommen vor der Wut der Dunkelspeere!",
                 "Halloo Mon!",
             },
             En = {
                 "TAZ'DINGO! Now it gets bloody, mon!",
                 "Your heads will soon adorn our huts, mon!",
-                "No escape from the axe of the Darkspear!",
+                "No escape from the rage of the Darkspear!",
                 "Helloo mon!",
             },
         },
@@ -849,7 +823,6 @@ RPProc_SeedDataHorde = {
                 "TAZ'DINGO!",
                 "Euer Voodoo ist schwach! Kämpft gegen mich!",
                 "Für die Dunkelspeere, Mon!",
-                "Taz'dingo! De Dunkelspeere geben niemals auf!",
                 "De Loa fordern euren Tod, Mon!",
                 "Bwonsamdi wartet schon auf eure Seelen!",
             },
@@ -857,7 +830,6 @@ RPProc_SeedDataHorde = {
                 "TAZ'DINGO!",
                 "Your voodoo is weak! Fight me!",
                 "For the Darkspear, mon!",
-                "Taz'dingo! De Darkspear never give up!",
                 "De Loa demand your death, mon!",
                 "Bwonsamdi already awaits your souls!",
             },
@@ -870,34 +842,24 @@ RPProc_SeedDataHorde = {
         mode = "enemy",
         messages = {
             De = {
-                "Hier wird nich' gezaubert!",
-                "Halt den Mund!",
-                "Ich zauber dir gleich'n Ring um die Aug'n!",
-                "Klappe zu!",
-                "Ausgefuchtelt!",
-                "Ausgezaubert!",
+                "Halt den Mund, Mon!",
+                "Ich zauber dir gleich'n Ring um die Aug'n, Mon!",
+                "Klappe zu, Mon!",
+                "Hör' auf zu fuchteln, Mon!",
                 "Ah, ah, ah!",
-                "Friss mein' Schild!",
-                "Haste g'dacht!",
+                "Haste g'dacht, Mon!",
                 "Still!",
-                "Bist du still!",
                 "Ney, so nich'!",
-                "Wirst du wohl!",
             },
             En = {
-                "No spellcasting here!",
-                "Shut your mouth!",
-                "I'll give you a ring around the eyes in a moment!",
-                "Trap shut!",
-                "Outsmarted!",
-                "Out-magicked!",
+                "Shut your mouth, Mon!",
+                "I'll give you a ring around the eyes in a moment, Mon!",
+                "Trap shut, Mon!",
+                "Out-hexed, Mon!",
                 "Ah, ah, ah!",
-                "Eat my shield!",
-                "You wish!",
+                "You wish, Mon!",
                 "Quiet!",
-                "Are you quiet now!",
                 "Nah, not like that!",
-                "Will you behave!",
             },
         },
     },

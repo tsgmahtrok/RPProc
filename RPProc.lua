@@ -110,7 +110,7 @@
       /rpp langtest 5          -- test a language ID: sends SAY in that language
 =========================================================================]]--
 
-RPProc_Version = "3.6.1-Catalog3" -- /run print(RPProc_Version) to check
+RPProc_Version = "3.7.0-Catalog3" -- /run print(RPProc_Version) to check
 -- Data file: /run print(RPProc_DataVersion) shows the seed version
 
 ---------------------------------------------------------------------
@@ -1086,16 +1086,16 @@ local function RPProc_Impl(setName, chance, forceUnit, channel, language)
     msg = string.gsub(msg, "{me}", replM)
 
     -- 5) Output in the configured channel and chosen language
-    --    Priority: macro parameter > LINE flag (3.1.0: set.channel is
-    --    GONE, a missing line channel means SAY) > RPProc_Global.language.
-    --    Line channel/langId only exist on object lines; plain strings
-    --    inherit SAY.
+    --    Priority: macro parameter > LINE flag > SET default (3.7.0:
+    --    set.channel is BACK as a fallback - the Verstohlenheit@Rogue
+    --    seed sets carried a set.channel that was dead since 3.1.0)
+    --    > SAY. Line channel/langId only exist on object lines.
     local echan, elang
     if type(entry) == "table" then
         echan = entry.channel
         elang = entry.langId
     end
-    local chan = channel or echan or "SAY"
+    local chan = channel or echan or set.channel or "SAY" -- 3.7.0: set fallback
     local langIdx = RPProc_LanguageIndex(language or elang or set.language or
         RPProc_Global.language)
     if chan == "WHISPER" and not set.selfCast then

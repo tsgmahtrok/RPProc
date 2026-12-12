@@ -34,7 +34,7 @@
     active lang -> De -> En -> first non-empty pool.
 =========================================================================]]--
 
-RPProc_DataVersion = "2026-12-12a" -- /run print(RPProc_DataVersion) zum Pruefen
+RPProc_DataVersion = "2026-12-12b" -- /run print(RPProc_DataVersion) zum Pruefen
 
 --------------------------------------------------------------------------
 -- M0.7 UI TEXTS (2.9.14 / 2.18.17): localized texts for the editor UI.
@@ -609,22 +609,13 @@ RPProc_SeedData = {
         cat = "General",
         chance = 45,
         selfCast = true,
+        channel = "EMOTE", -- 3.7.0: tracking toggles are quiet emotes
         messages = {
             De = {
-                "Man kann sehen, wie sich der Boden langsam verändert, nahe besonders wertvoller Erzadern.",
-                "Wenn man den Spuren aufmerksam folgt, wird klar, wo man die Erzader findet.",
-                "Um das wirklich wertvolle Erz zu finden, muss man nur aufmerksam den Spuren folgen.",
-                "Manchmal ist es, als könnte ich das Erz förmlich riechen.",
-                "Der Fels sagt dir, wo seine Reichtümer zu finden sind, wenn du Aufmerksam zuhörst.",
-                "Wenn man den Krümeln folgt, findet man auch den Kuchen, ..oder die Maus.",
+                "untersucht den felsigen Untergrund nach Spuren von wertvollen Metallen.",
             },
             En = {
-                "You can see the ground slowly change near particularly valuable ore veins.",
-                "Follow the traces attentively and it becomes clear where to find the ore.",
-                "To find the truly valuable ore, you only need to follow the signs closely.",
-                "Sometimes it's as if I could smell the ore.",
-                "The rock tells you where its riches lie, if you listen closely.",
-                "If you follow the crumbs, you'll find the cake, ..or the mouse.",
+                "examines the rocky ground for traces of valuable metals.",
             },
         },
     },
@@ -632,24 +623,13 @@ RPProc_SeedData = {
         cat = "General",
         chance = 45,
         selfCast = true,
+        channel = "EMOTE", -- 3.7.0: tracking toggles are quiet emotes
         messages = {
             De = {
-                "Wenn man weiß, was die Pflanzen mögen, findet man auch das Kraut, das man sucht.",
-                "Ich acht' immer auf besonders seltene Kräuter.",
-                "Ich hab' ein Näschen für besondere Kräuter.",
-                "Wenn es um Kräuter geht, hab ich ein besonderes Näschen für Qualität.",
-                "Die guten von den schlechten Kräutern zu unterscheiden, das ist die Kunst.",
-                "Ich halte immer die Augen auf, nach den besonders wertvollen Kräutern.",
-                "Kräuter wachsen da, wo der Boden gut ist, das kann man erkennen, wenn man weiß woran.",
+                "hält die Augen nach besonders wertvollen Pflanzen auf.",
             },
             En = {
-                "If you know what plants like, you'll find the herb you're looking for.",
-                "I always keep an eye out for rare herbs.",
-                "I've got a nose for special herbs.",
-                "When it comes to herbs, I've got a fine nose for quality.",
-                "Telling the good herbs from the bad ones, that's the art.",
-                "I always keep my eyes open for the especially valuable herbs.",
-                "Herbs grow where the soil is good - you can tell, if you know what to look for.",
+                "keeps an eye out for particularly valuable herbs.",
             },
         },
     },
