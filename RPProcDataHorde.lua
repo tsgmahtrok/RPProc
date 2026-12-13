@@ -19,7 +19,7 @@
 -- After the first start the database counts; changes to this file
 -- only take effect via /rpp reseed (with /rpp base horde active).
 --------------------------------------------------------------------------
-RPProc_DataVersionHorde = "2026-12-12b" -- /run print(RPProc_DataVersionHorde) zum Pruefen
+RPProc_DataVersionHorde = "2026-12-13a" -- /run print(RPProc_DataVersionHorde) zum Pruefen
 
 RPProc_SeedDataHorde = {
 
@@ -474,16 +474,12 @@ RPProc_SeedDataHorde = {
         selfCast = true,
         messages = {
             De = {
-                "Aargh!",
-                "Graah!",
                 "TAZ'DINGO!",
                 "Jetzt wird's ernst, Mon!",
                 "Mein Blut kocht. Wer stirbt zuerst?",
                 "Mein Mojo kocht, Mon!",
             },
             En = {
-                "Aargh!",
-                "Graah!",
                 "TAZ'DINGO!",
                 "Now it gets serious, mon!",
                 "My blood boils. Who dies first?",
@@ -518,16 +514,18 @@ RPProc_SeedDataHorde = {
         cooldown = 10,
         messages = {
             De = {
-                "Jetzt knallt's!",
+                "Jetzt knallt's, Mon!",
                 "Lass' tanzen, Mon!",
                 "TAZ'DINGO!",
                 "Mein Voodoo knallt, Mon!",
+                "Hört' die Trommeln, Mon!",
             },
             En = {
-                "Now it goes bang!",
+                "Now it goes bang, mon!",
                 "Let's dance, Mon!",
                 "TAZ'DINGO!",
                 "My Voodoo's explosive, Mon!",
+                "Listen to the drums, Mon!",
             },
         },
     },
@@ -537,22 +535,22 @@ RPProc_SeedDataHorde = {
         selfCast = true,
         messages = {
             De = {
-                "Ich werde nich' wanken!",
-                "Ich werde nich' straucheln!",
-                "Bis hier hin, un' nich' weiter!",
-                "An mir kommst du nich' vorbei!",
-                "Stahl und Stein!",
-                "Heute ist nich' der Tag!",
-                "Ich bin die Wand, an der du zerschellst!",
+                "Ich werd' nich' wanken, Mon!",
+                "Ich werd' nich' straucheln, Mon!",
+                "Bis hier hin, un' nich' weiter, Mon!",
+                "An mir kommst du nich' vorbei, Mon!",
+                "Kraft und Ehre, Mon!",
+                "Heute ist nich' der Tag, Mon!",
+                "Ich bin die Wand, an der du zerschellst, Mon!",
             },
             En = {
-                "I will not falter!",
-                "I will not stumble!",
-                "Up to here, and not one step further!",
-                "You won't get past me!",
-                "Steel and stone!",
-                "Today is not the day!",
-                "I am the wall you shatter against!",
+                "I will not falter, mon!",
+                "I will not stumble, mon!",
+                "Up to here, and not one step further, mon!",
+                "You won't get past me, mon!",
+                "Strength and Honor, mon!",
+                "Today is not the day, mon!",
+                "I'm da wall you shatter against, mon!",
             },
         },
     },
@@ -562,16 +560,16 @@ RPProc_SeedDataHorde = {
         selfCast = true,
         messages = {
             De = {
-                "Was stellst'n du dar, Mon?",
-                "Nun zu dir, Mon!",
-                "Und nun zu uns!",
-                "Weiter geht's, Mon!",
+                "Der Mojo gehört mir, Mon.",
+                "Nächster, Mon.",
+                "Atme, Mon. Gleich geht's weiter.",
+                "Ein wenig haben's die Loa erlaubt.",
             },
             En = {
-                "So what are you 'bout, Mon?",
-                "Now it's your turn, Mon!",
-                "And now, on with it!",
-                "Keep it going, Mon!",
+                "Da mojo's mine now, mon.",
+                "Next, mon.",
+                "Breathe, mon. We go again soon.",
+                "De loa allowed a little of dat.",
             },
         },
     },
@@ -583,11 +581,13 @@ RPProc_SeedDataHorde = {
         excludeAnimals = true,
         messages = {
             De = {
+                "Friss das, {ziel}!",
                 "Nimm das, {ziel}!",
                 "Ich halbier' dich, {ziel}!",
                 "Dir zeig' ich's, {ziel}!",
             },
             En = {
+                "Eat that, {ziel}!",
                 "Take that, {ziel}!",
                 "I'll halve you, {ziel}!",
                 "I'll show you, {ziel}!",
@@ -602,12 +602,12 @@ RPProc_SeedDataHorde = {
         messages = {
             De = {
                 "Stirb!",
-                "ZERSCHMETTERT! Wie altes Tongeschirr!",
+                "ZERSCHMETTERT!",
                 "Deine Knochen brechen wie trockne Zweige, {ziel}!",
             },
             En = {
                 "Die!",
-                "SHATTERED! Like old clay pots!",
+                "SHATTERED!",
                 "Your bones break like dry twigs, {ziel}!",
             },
         },
@@ -620,12 +620,18 @@ RPProc_SeedDataHorde = {
             De = {
                 "Kommt nur her!",
                 "Ich nehm's mit euch allen auf!",
-                "Zu langsam, Mon!",
+                "Ich hack' euch in Stücke!",
+                "Nich' mit mir, Mon.",
+                "Gerade nochma'.",
+                "Euer Voodoo is zu langsam, Mon.",
             },
             En = {
                 "Just come over here!",
                 "I'll take on all of you!",
-                "Too slow, mon!",
+                "I'll shredd' ya'll to pieces!",
+                "Not with me, mon.",
+                "Once more, den.",
+                "Your voodoo's too slow, mon.",
             },
         },
     },
@@ -639,13 +645,15 @@ RPProc_SeedDataHorde = {
                 "TAZ'DINGO! Jetzt wird's blutig, Mon!",
                 "Eure Köpfe zieren bald unsere Hütten, Mon!",
                 "Kein Entkommen vor der Wut der Dunkelspeere!",
-                "Halloo Mon!",
+                "Stehn bleiben, {ziel}. Dauert nur kurz.",
+                "Rennt, Mon. Ich mag's, wenn's weh tut.",
             },
             En = {
                 "TAZ'DINGO! Now it gets bloody, mon!",
                 "Your heads will soon adorn our huts, mon!",
                 "No escape from the rage of the Darkspear!",
-                "Helloo mon!",
+                "Hold still, {ziel}. Won't take long.",
+                "Run, mon. I like it when it hurts.",
             },
         },
     },
@@ -656,14 +664,18 @@ RPProc_SeedDataHorde = {
         excludeAnimals = true,
         messages = {
             De = {
-                "Stirb, {ziel}!",
-                "Das's dein Ende, {ziel}!",
+                "Bwonsamdi wartet.",
                 "Sag den Ahnen, ich lasse schön grüßen.",
+                "Zu spät, {ziel}.",
+                "War einfacher als g'dacht, {ziel}.",
+                "Und jetz' stirb', {ziel}.",
             },
             En = {
-                "Die, {ziel}!",
-                "This is your end, {ziel}!",
+                "Bwonsamdi is waiting.",
                 "Tell the ancestors I send my regards.",
+                "Too late, {ziel}.",
+                "Easier than expected, {ziel}.",
+                "And now die, {ziel}.",
             },
         },
     },

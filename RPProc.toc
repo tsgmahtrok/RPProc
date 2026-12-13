@@ -3,6 +3,7 @@
 ## Notes: Rollenspiel-Sprueche per Makro mit globaler und skillbasierter Proc-Chance, im Spiel editierbar (SavedVariables + UI)
 ## Author: Sebastian
 ## SavedVariables: RPProcDB
+RPProcLocale.lua
 RPProcDataAlliance.lua
 RPProcDataHorde.lua
 RPProc.lua
