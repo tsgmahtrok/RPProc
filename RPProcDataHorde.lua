@@ -7,14 +7,16 @@
 -- decided by RPProcDB.base (per character, default alliance) via
 -- /rpp base horde|alliance or the UI button.
 --
--- Content rules (Kanon 406/408/409):
---   - slimmer than the Alliance seed: 3-4 lines per set and language
---   - Troll warrior flavor: "Mon!" slang (Darkspear)
+-- Content rules (Kanon 406/408/409, updated 437):
+--   - Troll warrior flavor: "Mon!" slang (Darkspear), dry one-liners
 --   - Warlock: demonic core like the Alliance lock, no Alliance flavor
 --   - Paladin = UNDEAD (only option on WoW Forever): fights "fuer die
 --     Verlassenen!"/"fuer Sylvanas!" but USES THE LIGHT (kept)
 --   - Rogue/Mage: Orc or Troll, kept neutral
 --   - everything else: generic Horde (Orc/Troll/Undead mix)
+--   - similar skills MAY share lines (438): weapon sets are never
+--     active at the same time
+--   - ".." is a deliberate stylistic ellipsis, NOT a typo (439)
 --
 -- After the first start the database counts; changes to this file
 -- only take effect via /rpp reseed (with /rpp base horde active).

@@ -93,9 +93,9 @@ RPProc_SeedData = {
             De = {
                 "Gut gezielt ist halb getroffen..",
                 "Achtung, Blattschuß.",
-                "Ruhe, Ich ziele..",
+                "Ruhe, ich ziele..",
                 "Ziel im Visier.",
-                "Der trifft, und zwar Zwischen die Augen!",
+                "Der trifft, und zwar zwischen die Augen!",
                 "Man nennt mich nich' umsonst 'Volltreffer {me}'!",
             },
             En = {
@@ -529,9 +529,9 @@ RPProc_SeedData = {
             De = {
                 "Gut gezielt ist halb getroffen..",
                 "Achtung, Blattschuß.",
-                "Ruhe, Ich ziele..",
+                "Ruhe, ich ziele..",
                 "Ziel im Visier.",
-                "Der trifft, und zwar Zwischen die Augen!",
+                "Der trifft, und zwar zwischen die Augen!",
                 "Man nennt mich nich' umsonst 'Volltreffer {me}'!",
             },
             En = {
