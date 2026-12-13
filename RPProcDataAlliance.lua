@@ -282,6 +282,8 @@ RPProc_SeedData = {
         cat = "Song",
         messages = {
             De = {
+                "Hört die Geschichte vom Zorn der Esse,",
+                "vom Feuer, das nimmer erlischt.",
                 "Schürt das Feuer, facht die Glut,",
                 "In den Adern kocht das Blut!",
                 "Jeder Hieb ein Hammerschlag,",
@@ -296,6 +298,8 @@ RPProc_SeedData = {
                 "Bis der letzte Schatten liegt!",
             },
             En = {
+                "Hear the tale of the wrath of the forge,",
+                "of a fire that never dies.",
                 "Stoke the fire, feed the glow,",
                 "In our veins the blood must flow!",
                 "Every strike a hammer's blow,",
@@ -317,6 +321,8 @@ RPProc_SeedData = {
         cat = "Song",
         messages = {
             De = {
+                "Vernehmt die Geschichte der Alten, tief aus dem Berg,",
+                "vom Lied der Ahnen, das keiner verstummen lässt.",
                 "Spürt die Wärme tief im Kern,",
                 "Eure Ahnen sind nicht fern.",
                 "Aus den Tiefen steigt die Kraft,",
@@ -331,6 +337,8 @@ RPProc_SeedData = {
                 "Dieser Sieg wird unser sein!",
             },
             En = {
+                "Heed the tale of the elders, deep from the mountain,",
+                "of the song of ancestors no one silences.",
                 "Feel the warmth deep in your core,",
                 "Your ancestors are near once more.",
                 "From the depths the power streams,",
@@ -352,6 +360,8 @@ RPProc_SeedData = {
         cat = "Song",
         messages = {
             De = {
+                "Hört die Sage vom Berg, der niemals weicht,",
+                "und von denen, die hinter seinem Schild steh'n.",
                 "Hört den Herzschlag tief im Stein,",
                 "Keiner steht hier heut allein!",
                 "Eisenhaut und Granitblut,",
@@ -366,6 +376,8 @@ RPProc_SeedData = {
                 "Bricht kein Schild in dieser Stund’!",
             },
             En = {
+                "Hear the legend of the mountain that never yields,",
+                "and of those who stand behind his shield.",
                 "Hear the heartbeat deep in stone,",
                 "No one stands here all alone!",
                 "Iron skin and granite blood,",
@@ -385,6 +397,8 @@ RPProc_SeedData = {
         cat = "Song",
         messages = {
             De = {
+                "Hört die Geschichte von Schattenfang,",
+                "fünf Schatten, ein Licht in des Grauß eigenem Wall.",
                 "Eisenschmiede-Stahl und ein eiserner Wille,",
                 "fünf Schatten schreiten durch des Silberwalds Stille.",
                 "Der Paladin voran, das Licht in der Hand,",
@@ -406,6 +420,8 @@ RPProc_SeedData = {
                 "Bringt das Heilige Licht, wo die Finsternis wacht!",
             },
             En = {
+                "Hear the tale of Shadowfang,",
+                "five shadows, one light in the heart of dread.",
                 "Ironforge steel and an iron-forged will,",
                 "five shadows cross over Silverpine's chill.",
                 "The Paladin steps with the Light in his hand,",

@@ -216,6 +216,8 @@ RPProc_SeedDataHorde = {
         selfCast = true,
         messages = {
             De = {
+                "Hört, Brüder, hört das Lied der Horde,",
+                "von Verbannten, die sich eine Heimat erstritten.",
                 "Von Orgrimmar rufen die Trommeln, tief in der Nacht,",
                 "wo der Kriegshammer hallt und das Feuer noch lacht.",
                 "Wir kamen als Verbannte, zerstreut und allein,",
@@ -226,6 +228,8 @@ RPProc_SeedDataHorde = {
                 "für Sylvanas, für Thrall und das dunkle Blut.",
             },
             En = {
+                "Hear, brothers, hear the song of the Horde,",
+                "of exiles who won themselves a home.",
                 "From Orgrimmar the war drums are calling through the night,",
                 "where the hammer is ringing and torches burn bright.",
                 "We came as exiles, scattered and lone,",
