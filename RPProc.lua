@@ -111,7 +111,7 @@
       /rpp songs               -- list the songbook with proc commands
 =========================================================================]]--
 
-RPProc_Version = "3.7.1-Catalog3" -- /run print(RPProc_Version) to check
+RPProc_Version = "3.7.2-Catalog3" -- /run print(RPProc_Version) to check
 -- Data file: /run print(RPProc_DataVersion) shows the seed version
 
 ---------------------------------------------------------------------
@@ -886,7 +886,13 @@ local function RPProc_Impl(setName, chance, forceUnit, channel, language)
     -- 3.0.0: no early return anymore - the gate moved into the line
     -- filter (RPProc_LineMatches). We only compute the fact here.
     local ct = RPProc_SafeCall(UnitCreatureType, u)
-    ctx.isAnimal = RPProc_SafeCall(function(v) return RPProc_BEAST_TYPES[v] == true end, ct)
+    -- 3.7.2: secret/protected values (Forever client) cannot be used
+    -- as table keys. The old SafeCall logged an "API error" debug
+    -- line for EVERY proc (Bregar report) - a silent pcall keeps the
+    -- fail-safe semantic (animal lines drop out) without the spam.
+    local okAnimal, anAnimal = pcall(
+        function(v) return RPProc_BEAST_TYPES[v] == true end, ct)
+    ctx.isAnimal = (okAnimal and anAnimal) or false
 
     -- -1) Pet check: optional per set petRequired = true -> only proc
     --     when a combat pet is active (e.g. "Fass!" on hunter's mark +
@@ -1046,8 +1052,11 @@ local function RPProc_Impl(setName, chance, forceUnit, channel, language)
         local we = eset and RPProc_PickLine(wp, ctx, eset) or nil
         local wmsg = we and RPProc_LineOf(we) or nil
         if wmsg then
-            lastSay = now
+            -- 3.7.2: stamp only AFTER a successful send (same rule as
+            -- the normal output below - a failed EMOTE must not
+            -- consume the global cooldown)
             SendChatMessage(wmsg, "EMOTE")
+            lastSay = now
             return
         end
     end
@@ -1078,13 +1087,26 @@ local function RPProc_Impl(setName, chance, forceUnit, channel, language)
     -- are pre-validated (type-checked) and gsub is called explicitly
     -- via string.gsub, so no compat-layer quirk of the global gsub
     -- can report a nil argument #3 anymore (IMG_2670 error report).
+    -- 3.7.2: the Forever client can return SECRET/protected values
+    -- from UnitName: type() reports "string", but gsub REJECTS them
+    -- as a replacement (Bregar report: "bad argument #3 to 'gsub'",
+    -- every affected proc died AFTER a successful chance roll ->
+    -- the proc drought). pcall-wrapped gsub; a rejected replacement
+    -- falls back to the empty string so the line is still sent.
+    local function safeGsub(s, pat, repl)
+        local ok, res = pcall(string.gsub, s, pat, repl)
+        if ok then return res end
+        ok, res = pcall(string.gsub, s, pat, "")
+        if ok then return res end
+        return s
+    end
     local replT = UnitName(u)
     if type(replT) ~= "string" then replT = "" end
     local replM = UnitName("player")
     if type(replM) ~= "string" then replM = "" end
-    msg = string.gsub(msg, "{name}", replT)
-    msg = string.gsub(msg, "{ziel}", replT) -- 2.9.6: readable alias for {name}
-    msg = string.gsub(msg, "{me}", replM)
+    msg = safeGsub(msg, "{name}", replT)
+    msg = safeGsub(msg, "{ziel}", replT) -- 2.9.6: readable alias for {name}
+    msg = safeGsub(msg, "{me}", replM)
 
     -- 5) Output in the configured channel and chosen language
     --    Priority: macro parameter > LINE flag > SET default (3.7.0:
