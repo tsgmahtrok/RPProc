@@ -64,7 +64,7 @@ local SETS_PER_PAGE = 14
 local MSGS_PER_PAGE = 6 -- 2.22.0: 7 -> 6, the freed row holds the line flag row
 
 -- Font objects with fallback (in case one is missing on the client)
-RPProcUI_VERSION = "2.27.0-Catalog3"
+RPProcUI_VERSION = "2.28.0-Catalog3"
 
 -- 2.18.17 M0.7: localized UI texts (engine 2.9.14 RPProc_T with
 -- fallback chain lang -> en -> key). RPProc.lua loads first (toc).
@@ -865,9 +865,18 @@ local function RefreshDetail()
         return (on and "|cff00ff00[x]|r " or "|cffff6666[ ]|r ") .. label
     end
     if not widgets.macroBox:HasFocus() then
-        -- 2.19.0: macro uses the BARE name (the engine resolves the
-        -- key grammar Name@Class internally, decision 347ff)
-        widgets.macroBox:SetText('/run RPProc("' .. DisplayName(selectedSet) .. '")')
+        -- 3.7.1/2.28.0: SONG sets show the BARD command instead of the
+        -- proc trigger (verse by verse), tooltip swaps with it
+        if set.cat == "Song" then
+            widgets.macroBox:SetText('/run RPProcSong(nil,nil,"'
+                .. DisplayName(selectedSet) .. '")')
+            widgets.macroBox.tipKey = "tip_song"
+        else
+            -- 2.19.0: macro uses the BARE name (the engine resolves the
+            -- key grammar Name@Class internally, decision 347ff)
+            widgets.macroBox:SetText('/run RPProc("' .. DisplayName(selectedSet) .. '")')
+            widgets.macroBox.tipKey = "tip_macro"
+        end
     end
     widgets.tglSelfCast:SetText(TglText(set.selfCast == true, T("tgl_self")))
     widgets.tglAllowSelf:SetText(TglText(set.allowSelf == true, T("tgl_allow_self")))
@@ -1574,8 +1583,27 @@ local function BuildFrame()
     -- field (855 + 80 = 935), so width 935 - 640 = 295
     widgets.macroBox = MakeEditBox(frame, 315, 620, -201)
     -- 2.18.50: tooltip explaining that this line goes into an
-    -- ingame macro (one click = select all, then Ctrl+C)
-    AddTip(widgets.macroBox, T("tip_macro"), T("tip_macro_body"), T("tip_macro_ex"))
+    -- ingame macro (one click = select all, then Ctrl+C).
+    -- 2.28.0: tooltip is DYNAMIC - song sets swap it to the bard
+    -- explanation (tipKey is set in the set refresh above).
+    widgets.macroBox.tipKey = "tip_macro"
+    do
+        local mb = widgets.macroBox
+        mb:SetScript("OnEnter", function(self)
+            HoverBG(self)
+            if not GameTooltip then return end
+            local k = self.tipKey or "tip_macro"
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetText(T(k), 1, 0.82, 0)
+            GameTooltip:AddLine(T(k .. "_body"), 1, 1, 1, 1)
+            GameTooltip:AddLine(T(k .. "_ex"), 0.4, 0.9, 0.4, 1)
+            GameTooltip:Show()
+        end)
+        mb:SetScript("OnLeave", function(self)
+            BaseBG(self)
+            if GameTooltip then GameTooltip:Hide() end
+        end)
+    end
     widgets.macroBox:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
     -- Clipboard substitute: WoW has NO clipboard API. One click
     -- selects the complete macro text, then Ctrl+C is enough.

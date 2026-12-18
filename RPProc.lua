@@ -108,9 +108,10 @@
       /rpp globalchance 100   -- global throttle
       /rpp langs               -- list available languages
       /rpp langtest 5          -- test a language ID: sends SAY in that language
+      /rpp songs               -- list the songbook with proc commands
 =========================================================================]]--
 
-RPProc_Version = "3.7.0-Catalog3" -- /run print(RPProc_Version) to check
+RPProc_Version = "3.7.2-Catalog3" -- /run print(RPProc_Version) to check
 -- Data file: /run print(RPProc_DataVersion) shows the seed version
 
 ---------------------------------------------------------------------
@@ -885,7 +886,13 @@ local function RPProc_Impl(setName, chance, forceUnit, channel, language)
     -- 3.0.0: no early return anymore - the gate moved into the line
     -- filter (RPProc_LineMatches). We only compute the fact here.
     local ct = RPProc_SafeCall(UnitCreatureType, u)
-    ctx.isAnimal = RPProc_SafeCall(function(v) return RPProc_BEAST_TYPES[v] == true end, ct)
+    -- 3.7.2: secret/protected values (Forever client) cannot be used
+    -- as table keys. The old SafeCall logged an "API error" debug
+    -- line for EVERY proc (Bregar report) - a silent pcall keeps the
+    -- fail-safe semantic (animal lines drop out) without the spam.
+    local okAnimal, anAnimal = pcall(
+        function(v) return RPProc_BEAST_TYPES[v] == true end, ct)
+    ctx.isAnimal = (okAnimal and anAnimal) or false
 
     -- -1) Pet check: optional per set petRequired = true -> only proc
     --     when a combat pet is active (e.g. "Fass!" on hunter's mark +
@@ -1045,8 +1052,11 @@ local function RPProc_Impl(setName, chance, forceUnit, channel, language)
         local we = eset and RPProc_PickLine(wp, ctx, eset) or nil
         local wmsg = we and RPProc_LineOf(we) or nil
         if wmsg then
-            lastSay = now
+            -- 3.7.2: stamp only AFTER a successful send (same rule as
+            -- the normal output below - a failed EMOTE must not
+            -- consume the global cooldown)
             SendChatMessage(wmsg, "EMOTE")
+            lastSay = now
             return
         end
     end
@@ -1077,13 +1087,26 @@ local function RPProc_Impl(setName, chance, forceUnit, channel, language)
     -- are pre-validated (type-checked) and gsub is called explicitly
     -- via string.gsub, so no compat-layer quirk of the global gsub
     -- can report a nil argument #3 anymore (IMG_2670 error report).
+    -- 3.7.2: the Forever client can return SECRET/protected values
+    -- from UnitName: type() reports "string", but gsub REJECTS them
+    -- as a replacement (Bregar report: "bad argument #3 to 'gsub'",
+    -- every affected proc died AFTER a successful chance roll ->
+    -- the proc drought). pcall-wrapped gsub; a rejected replacement
+    -- falls back to the empty string so the line is still sent.
+    local function safeGsub(s, pat, repl)
+        local ok, res = pcall(string.gsub, s, pat, repl)
+        if ok then return res end
+        ok, res = pcall(string.gsub, s, pat, "")
+        if ok then return res end
+        return s
+    end
     local replT = UnitName(u)
     if type(replT) ~= "string" then replT = "" end
     local replM = UnitName("player")
     if type(replM) ~= "string" then replM = "" end
-    msg = string.gsub(msg, "{name}", replT)
-    msg = string.gsub(msg, "{ziel}", replT) -- 2.9.6: readable alias for {name}
-    msg = string.gsub(msg, "{me}", replM)
+    msg = safeGsub(msg, "{name}", replT)
+    msg = safeGsub(msg, "{ziel}", replT) -- 2.9.6: readable alias for {name}
+    msg = safeGsub(msg, "{me}", replM)
 
     -- 5) Output in the configured channel and chosen language
     --    Priority: macro parameter > LINE flag > SET default (3.7.0:
@@ -1133,11 +1156,13 @@ end
 --   RPProcSong()              -> next verse, SAY
 --   RPProcSong("target")      -> force the unit for {ziel}/{name}
 --   RPProcSong(nil, "YELL")   -> force the channel
+--   3.7.1: RPProcSong(nil, nil, "Name") -> force/switch the session
+--   song ("Name" or "Name@Song"; listed via /rpp songs)
 -- Target: forceUnit > mouseover > target (like 3.1.2). A verse is
 -- always sung - {ziel}/{name} fall back to the player if no unit
 -- exists. Session start = verse 1 (in-memory pointer, no persistence).
 ---------------------------------------------------------------------
-local function RPProcSong_Impl(forceUnit, channel)
+local function RPProcSong_Impl(forceUnit, channel, songName)
     if not RPProc_Global.enabled then RPProc_Debug("Addon is OFF (/rpp on)"); return end
     -- global anti-spam cooldown only (no chance roll, no set cd)
     local cd = RPProc_Global.cooldown or 0
@@ -1146,6 +1171,20 @@ local function RPProcSong_Impl(forceUnit, channel)
         RPProc_Debug("BARD: global cooldown active ("
             .. string.format("%.1f", cd - (now - lastSay)) .. "s remaining)")
         return
+    end
+    -- 3.7.1: explicit song request -> force/switch the session song
+    if songName and songName ~= "" then
+        local key = songName
+        if not RPProcDB.sets[key] then key = songName .. "@Song" end
+        local s = RPProcDB.sets[key]
+        if not s or s.cat ~= "Song" then
+            DEFAULT_CHAT_FRAME:AddMessage("RPProcSong [error]: no song '"
+                .. tostring(songName) .. "' (see /rpp songs)")
+            return
+        end
+        currentSong = key
+        songLine = 0
+        RPProc_Debug("BARD: session forced to song '" .. key .. "'")
     end
     -- 3.3.3: session start = random song from the songbook (cat "Song")
     if not currentSong then
@@ -1205,8 +1244,8 @@ local function RPProcSong_Impl(forceUnit, channel)
         .. tostring(channel or "SAY") .. "]: " .. msg)
 end
 
-function RPProcSong(forceUnit, channel)
-    local ok, err = pcall(RPProcSong_Impl, forceUnit, channel)
+function RPProcSong(forceUnit, channel, songName)
+    local ok, err = pcall(RPProcSong_Impl, forceUnit, channel, songName)
     if not ok then
         DEFAULT_CHAT_FRAME:AddMessage("RPProcSong [error]: " .. tostring(err))
     end
@@ -1566,7 +1605,7 @@ local function RPProc_EditHandler(args)
     end
 
     if sub == "help" then
-        RPProc_Msg("Editor: /rpp ui | reseed | reset sets/all | langtest | add/del/addmsg/delmsg/chance/opt/show + cooldown/globalchance + uilang de/en/fr/es | Test: /rpp <set> [chance] | see file header")
+        RPProc_Msg("Editor: /rpp ui | reseed | reset sets/all | langtest | songs | add/del/addmsg/delmsg/chance/opt/show + cooldown/globalchance + uilang de/en/fr/es | Test: /rpp <set> [chance] | see file header")
         return true
     end
 
@@ -1586,6 +1625,30 @@ local function SlashHandler(args)
             end
         end
         RPProc_Msg("Forever: use language IDs as numbers (6 = Dwarvish per research)")
+        return
+    end
+    if name == "songs" then
+        -- 3.7.1: list the songbook with copy-pasteable proc commands
+        RPProc_Msg('Songbook (cat "Song") - proc commands:')
+        local list = RPProc_Songbook()
+        table.sort(list)
+        local n = table.getn(list)
+        if n == 0 then
+            RPProc_Msg("  (empty - no cat=\"Song\" sets, /rpp reseed?)")
+        else
+            for i = 1, n do
+                local key = list[i]
+                local s = RPProc_ResolveSet(key)
+                local pool = s and RPProc_PickPool(s, "messages") or nil
+                local verses = pool and table.getn(pool) or 0
+                local mark = (key == currentSong) and " [ACTIVE]" or ""
+                DEFAULT_CHAT_FRAME:AddMessage("  " .. key .. " (" .. verses
+                    .. " verses)" .. mark)
+                DEFAULT_CHAT_FRAME:AddMessage('    /run RPProcSong(nil,nil,"'
+                    .. key .. '")')
+            end
+        end
+        RPProc_Msg('Random song: /run RPProcSong() | loud: /run RPProcSong(nil,"YELL")')
         return
     end
     if name == "on" or name == "off" or name == "toggle" then
