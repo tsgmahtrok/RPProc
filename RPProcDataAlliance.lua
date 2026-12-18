@@ -560,6 +560,30 @@ RPProc_SeedData = {
             },
         },
     },
+    ["Bogenschuss@General"] = {
+        cat = "General",
+        chance = 25,
+        selfCast = false,
+        mode = "enemy",
+        messages = {
+            De = {
+                "Gut gezielt ist halb getroffen..",
+                "Achtung, Blattschuß.",
+                "Ruhe, ich ziele..",
+                "Ziel im Visier.",
+                "Der trifft, und zwar zwischen die Augen!",
+                "Man nennt mich nich' umsonst 'Volltreffer {me}'!",
+            },
+            En = {
+                "Well aimed is half hit..",
+                "Careful, loose shot.",
+                "Quiet, I'm aiming..",
+                "Target in my sights.",
+                "That one lands right between the eyes!",
+                "They don't call me 'Bullseye {me}' for nothing!",
+            },
+        },
+    },
     ["Werfen@General"] = {
         cat = "General",
         chance = 25,
@@ -2078,6 +2102,21 @@ RPProc_SeedData = {
             },
         },
     },
+    ["Göttliches Eingreifen"] = {
+        cat = "Paladin",
+        preferTarget = true, -- 3.1.1: target-first (heal sets)
+        chance = 95,
+        selfCast = false,
+        mode = "friend",
+        messages = {
+            De = {
+                "Licht, rette {ziel}, akzeptiere mein Opfer!",
+            },
+            En = {
+                "Light, rescue {ziel}, accept my offering!",
+            },
+        },
+    },
     ["Göttlicher Schutz@Paladin"] = {
         cat = "Paladin",
         chance = 95,
@@ -2094,6 +2133,19 @@ RPProc_SeedData = {
                 "Though I walk through the darkest path, I shall feel no fear, for the Light dwells within me!",
                 "Those who follow the path of the Light shall not fear the darkness!",
                 "Those who follow the path of righteousness be filled with the Light!",
+            },
+        },
+    },
+    ["Göttliche Gunst@Paladin"] = {
+        cat = "Paladin",
+        chance = 95,
+        selfCast = true,
+        messages = {
+            De = {
+                "Ich kann das Licht spüren!",
+            },
+            En = {
+                "I can feel the Light!",
             },
         },
     },
@@ -2473,6 +2525,21 @@ RPProc_SeedData = {
             },
         },
     },
+    ["Siegel des Lichts@Paladin"] = {
+        cat = "Paladin",
+        chance = 15,
+        selfCast = false,
+        mode = "enemy",
+        excludeAnimals = true,
+        messages = {
+            De = {
+                "Für das Licht!",
+            },
+            En = {
+                "For the Light!",
+            },
+        },
+    },
     ["Siegel des Furors@Paladin"] = {
         cat = "Paladin",
         chance = 15,
@@ -2551,19 +2618,6 @@ RPProc_SeedData = {
                 "The righteous shall walk in the Light!",
                 "The righteous shall not walk in the darkness!",
                 "I bear the seal of righteousness!",
-            },
-        },
-    },
-    ["Untote spüren@Hunter"] = {
-        cat = "Hunter",
-        chance = 45,
-        selfCast = true,
-        messages = {
-            De = {
-                "Ich spüre die Anwesenheit der untoten Abnormitäten.",
-            },
-            En = {
-                "I sense the presence of the undead abominations.",
             },
         },
     },
